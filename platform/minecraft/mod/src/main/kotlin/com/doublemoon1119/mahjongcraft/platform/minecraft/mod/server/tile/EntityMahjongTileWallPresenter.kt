@@ -104,7 +104,7 @@ class EntityMahjongTileWallPresenter(
             )
             assemblyPosition to MahjongTileEntity(world = world).apply {
                 setUUID(tileId.toJavaUuid())
-                moveTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
+                absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
                 tilePose = if (restoresFinalStateImmediately && tileId in presentation.revealedTileIds) {
                     MahjongTilePose.FACE_UP
                 } else {

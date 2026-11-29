@@ -49,7 +49,7 @@ internal class HistoryReplayBuffer(
      *
      * @param step 新的步數，超出範圍時夾到第一步或最後一步。
      */
-    fun moveTo(step: Int) {
+    fun absSnapTo(step: Int) {
         current = step.coerceIn(0, stepCount - 1)
         val window = window()
         states.keys.retainAll { it in window }

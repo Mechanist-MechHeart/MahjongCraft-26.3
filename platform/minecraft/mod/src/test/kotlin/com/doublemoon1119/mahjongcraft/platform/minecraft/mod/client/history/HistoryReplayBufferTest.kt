@@ -49,7 +49,7 @@ class HistoryReplayBufferTest {
         buffer.markRequested(first)
         buffer.accept(first.start, states(first))
 
-        buffer.moveTo(50)
+        buffer.absSnapTo(50)
         val forward = assertNotNull(buffer.nextRequest())
         buffer.markRequested(forward)
         buffer.accept(forward.start, states(forward))

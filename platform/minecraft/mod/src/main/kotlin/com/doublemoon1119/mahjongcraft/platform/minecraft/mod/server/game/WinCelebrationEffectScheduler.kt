@@ -68,7 +68,7 @@ class WinCelebrationEffectScheduler(private val spawnGateway: EntitySpawnGateway
                 endGameTime = endGameTime,
             )
             WinCelebrationEffectSteps.sounds(startGameTime).forEach { enqueue(step = it) }
-            moveTo(tile.x, tile.y, tile.z, 0.0f, 0.0f)
+            absSnapTo(tile.x, tile.y, tile.z, 0.0f, 0.0f)
         }
         val task = Task(
             world = world,

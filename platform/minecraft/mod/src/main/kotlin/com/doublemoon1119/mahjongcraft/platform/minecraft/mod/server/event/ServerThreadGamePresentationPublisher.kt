@@ -293,7 +293,7 @@ class ServerThreadGamePresentationPublisher(
             tableFacing = resolved.facing,
         )[actorSeatIndex]
         val entity = MahjongSoundTimelineEntity(world = resolved.world).apply {
-            moveTo(seat.x, seat.y + SEATED_HEAD_HEIGHT, seat.z, seat.yaw, 0.0f)
+            absSnapTo(seat.x, seat.y + SEATED_HEAD_HEIGHT, seat.z, seat.yaw, 0.0f)
             configure(gameId, sound.soundId, sound.volume, sound.pitch, playAtGameTime)
         }
         if (!spawnGateway.spawn(resolved.world, entity, "game-action-sound", gameId)) {

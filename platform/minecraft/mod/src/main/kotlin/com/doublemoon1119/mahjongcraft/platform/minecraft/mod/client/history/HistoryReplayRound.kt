@@ -63,9 +63,9 @@ internal class HistoryReplayRound(
      *
      * @param step 新的步數。知道總步數後超出範圍時夾到第一步或最後一步。
      */
-    fun moveTo(step: Int) {
+    fun absSnapTo(step: Int) {
         requestedStep = step
-        buffer?.moveTo(step)
+        buffer?.absSnapTo(step)
     }
 
     /**
@@ -142,7 +142,7 @@ internal class HistoryReplayRound(
      * @param transactionCount 本局交易總數。
      * @return 牌面暫存。
      */
-    private fun createBuffer(transactionCount: Int): HistoryReplayBuffer = HistoryReplayBuffer(stepCount = transactionCount + 1).also { it.moveTo(requestedStep) }
+    private fun createBuffer(transactionCount: Int): HistoryReplayBuffer = HistoryReplayBuffer(stepCount = transactionCount + 1).also { it.absSnapTo(requestedStep) }
 }
 
 /** 回放向伺服器要的一項資料。 */

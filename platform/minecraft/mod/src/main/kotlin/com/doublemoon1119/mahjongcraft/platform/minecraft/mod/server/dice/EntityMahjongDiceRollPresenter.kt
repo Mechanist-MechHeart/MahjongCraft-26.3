@@ -61,7 +61,7 @@ class EntityMahjongDiceRollPresenter(
         val endGameTime = revealGameTime + DiceRollAnimationSpec.EXTRA_VIEWING_TICKS
         val newDice = placements.zip(presentation.dice).map { (placement, dicePresentation) ->
             MahjongDiceEntity(world = world).apply {
-                moveTo(
+                absSnapTo(
                     placement.finalPosition.x,
                     placement.finalPosition.y,
                     placement.finalPosition.z,
@@ -79,7 +79,7 @@ class EntityMahjongDiceRollPresenter(
             }
         }
         val stage = DiceRollPresentationEntity(world = world).apply {
-            moveTo(
+            absSnapTo(
                 controllerPos.x + BLOCK_CENTER,
                 controllerPos.y + TABLETOP_HEIGHT + DiceRollPresentationEntity.HEIGHT_ABOVE_TABLETOP,
                 controllerPos.z + BLOCK_CENTER,

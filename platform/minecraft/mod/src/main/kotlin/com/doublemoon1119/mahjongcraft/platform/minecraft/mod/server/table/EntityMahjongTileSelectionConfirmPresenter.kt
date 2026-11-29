@@ -62,7 +62,7 @@ class EntityMahjongTileSelectionConfirmPresenter(
                     segmentIndex = segmentIndex,
                     isPrimary = segmentIndex == primarySegmentIndex,
                 )
-                moveTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
+                absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
             }
             if (!spawnGateway.spawn(world, panel, "tile-selection-confirm", presentation.tableId)) {
                 spawned.forEach { it.discard() }

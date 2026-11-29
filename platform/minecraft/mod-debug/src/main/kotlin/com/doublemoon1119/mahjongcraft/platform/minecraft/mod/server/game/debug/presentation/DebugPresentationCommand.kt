@@ -789,7 +789,7 @@ class DebugPresentationCommand(
         }
         layout.meldPlacements(previewMelds).forEach { (tileId, tilePlacement) ->
             previewMeldTiles.flatten().first { it.uuid.toKotlinUuid() == tileId }
-                .moveTo(tilePlacement.x, tilePlacement.y, tilePlacement.z, tilePlacement.yaw, 0.0f)
+                .absSnapTo(tilePlacement.x, tilePlacement.y, tilePlacement.z, tilePlacement.yaw, 0.0f)
         }
         val handShifts = mutableMapOf<Int, Double>()
         val previewTilesBySeat = List(playerCount) { seat ->

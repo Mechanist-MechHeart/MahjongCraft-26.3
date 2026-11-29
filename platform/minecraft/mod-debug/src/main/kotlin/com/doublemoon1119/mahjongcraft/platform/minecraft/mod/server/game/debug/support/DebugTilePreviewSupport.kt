@@ -109,7 +109,7 @@ class DebugTilePreviewSupport(private val tileAssetRegistry: MinecraftTileAssetR
     ): MahjongTileEntity {
         val tile = MahjongTileEntity(world = world).apply {
             setUUID(Uuid.random().toJavaUuid())
-            moveTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
+            absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
             tilePose = pose
             tileAssetKey = assetKey
         }

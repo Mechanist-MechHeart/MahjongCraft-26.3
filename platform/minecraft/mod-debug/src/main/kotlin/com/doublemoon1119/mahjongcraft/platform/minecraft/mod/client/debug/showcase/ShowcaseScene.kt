@@ -517,10 +517,10 @@ internal class ShowcaseScene(private val context: AutotestContext) {
         if (!context.check("The player sits on a stool", seat != null) || seat == null) return false
         val center = Vec3.atBottomCenterOf(site)
         val yaw = Math.toDegrees(atan2(-(center.x - seat.x), center.z - seat.z)).toFloat()
-        val standInSeat = MahjongStoolSeatEntity(world = level).apply { moveTo(seat.x, seat.y, seat.z, yaw, 0f) }
+        val standInSeat = MahjongStoolSeatEntity(world = level).apply { absSnapTo(seat.x, seat.y, seat.z, yaw, 0f) }
         addClientOnlyEntity(level, standInSeat)
         val standIn = ShowcaseStandIn(level).apply {
-            moveTo(seat.x, seat.y, seat.z, yaw, STAND_IN_PITCH)
+            absSnapTo(seat.x, seat.y, seat.z, yaw, STAND_IN_PITCH)
             yHeadRot = yaw
             yHeadRotO = yaw
             yBodyRot = yaw

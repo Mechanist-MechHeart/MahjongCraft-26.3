@@ -44,11 +44,11 @@ class EntityMahjongRoundInfoPresenter(
         val existing = findManagedDisplay(world, presentation.tableId, controllerPos)
         if (existing != null) {
             existing.applyPresentation(presentation)
-            existing.moveTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
+            existing.absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
         } else {
             val display = MahjongRoundInfoEntity(world = world).apply {
                 applyPresentation(presentation)
-                moveTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
+                absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
                 assignToTable(presentation.tableId)
             }
             if (!spawnGateway.spawn(world, display, "round-info", presentation.tableId)) {

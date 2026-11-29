@@ -37,7 +37,7 @@ class EntityMahjongPlayerInfoPresenter(private val serverHolder: ServerHolder, p
             ?: return MahjongPlayerInfoPresentationResult.TABLE_NOT_FOUND
 
         val entity = find(world, presentation.tableId, controllerPos) ?: MahjongPlayerInfoEntity(world = world).apply {
-            moveTo(controllerPos.x + 0.5, controllerPos.y.toDouble(), controllerPos.z + 0.5, 0f, 0f)
+            absSnapTo(controllerPos.x + 0.5, controllerPos.y.toDouble(), controllerPos.z + 0.5, 0f, 0f)
             assignToTable(presentation.tableId, controllerPos)
             if (!spawnGateway.spawn(world, this, "player-info", presentation.tableId)) return MahjongPlayerInfoPresentationResult.SPAWN_FAILED
         }

@@ -55,7 +55,7 @@ class MahjongScoringStickItem(settings: Properties) : Item(settings) {
         val entity = MahjongScoringStickEntity(world = world).apply {
             denomination = readDenomination(context.itemInHand)
             val hitPos = context.clickLocation
-            moveTo(hitPos.x, hitPos.y, hitPos.z, context.rotation + 180.0f, 0.0f)
+            absSnapTo(hitPos.x, hitPos.y, hitPos.z, context.rotation + 180.0f, 0.0f)
         }
         val intersectsBlock = world.getBlockCollisions(entity, entity.boundingBox).iterator().hasNext()
         if (intersectsBlock || !world.addFreshEntity(entity)) return InteractionResult.FAIL

@@ -54,7 +54,7 @@ class MahjongLobbyInfoPresenter(
         entity.ruleModuleId = moduleRegistry.getModule(config.ruleConfig).id
         entity.playerCount = playerCount
         entity.maximumPlayerCount = config.ruleConfig.maxPlayers
-        entity.moveTo(placement.x, placement.y, placement.z, placement.yaw, 0f)
+        entity.absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0f)
         return true
     }
 

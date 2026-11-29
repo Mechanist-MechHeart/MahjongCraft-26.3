@@ -122,7 +122,7 @@ class DebugAnimationCommand(
         val endGameTime = revealGameTime + DiceRollAnimationSpec.EXTRA_VIEWING_TICKS
         val dice = placements.map { placement ->
             MahjongDiceEntity(world = world).apply {
-                moveTo(
+                absSnapTo(
                     placement.finalPosition.x,
                     placement.finalPosition.y,
                     placement.finalPosition.z,
@@ -142,7 +142,7 @@ class DebugAnimationCommand(
             )
         }
         val stage = DiceRollPresentationEntity(world = world).apply {
-            moveTo(
+            absSnapTo(
                 layout.controllerX + DEBUG_BLOCK_CENTER,
                 layout.controllerY + DEBUG_TABLETOP_HEIGHT + DiceRollPresentationEntity.HEIGHT_ABOVE_TABLETOP,
                 layout.controllerZ + DEBUG_BLOCK_CENTER,

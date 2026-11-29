@@ -60,7 +60,7 @@ class MahjongTileItem(settings: Properties) : Item(settings) {
             tileAssetKey = readTileAssetKey(context.itemInHand)
             tilePose = MahjongTilePose.STANDING
             val hitPos = context.clickLocation
-            moveTo(hitPos.x, hitPos.y, hitPos.z, context.rotation + 180.0f, 0.0f)
+            absSnapTo(hitPos.x, hitPos.y, hitPos.z, context.rotation + 180.0f, 0.0f)
         }
         val intersectsBlock = world.getBlockCollisions(entity, entity.boundingBox).iterator().hasNext()
         if (intersectsBlock || !world.addFreshEntity(entity)) return InteractionResult.FAIL

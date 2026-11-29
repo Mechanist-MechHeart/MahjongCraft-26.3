@@ -35,7 +35,7 @@ object ScoringStickTablePropKind : TablePropKind {
             ?: return null
         return MahjongScoringStickEntity(world = world).apply {
             tablePropRuleModuleId = target.ruleModuleId
-            moveTo(target.x, target.y, target.z, target.yaw, 0.0f)
+            absSnapTo(target.x, target.y, target.z, target.yaw, 0.0f)
             tablePropPlacementId = target.id
             this.denomination = denomination
             assignToTable(tableId)

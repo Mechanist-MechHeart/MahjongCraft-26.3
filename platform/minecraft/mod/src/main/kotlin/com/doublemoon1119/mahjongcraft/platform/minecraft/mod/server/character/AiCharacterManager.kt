@@ -433,7 +433,7 @@ class AiCharacterManager internal constructor(
                     }
                 }
             },
-            position = { geometry -> actor.entity.moveTo(geometry.x, geometry.y, geometry.z, geometry.yaw, 0f) },
+            position = { geometry -> actor.entity.absSnapTo(geometry.x, geometry.y, geometry.z, geometry.yaw, 0f) },
             spawn = { spawnGateway.spawn(seating.world, actor.entity, SPAWN_SOURCE, tableId) },
             seat = {
                 val result = seating.coordinator.assign(seating.world, actor.entity, request)

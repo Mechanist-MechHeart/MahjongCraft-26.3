@@ -17,7 +17,7 @@ internal fun spawnTableTile(
 ): MahjongTileEntity? {
     val tile = MahjongTileEntity(world = world).apply {
         setUUID(tileId.toJavaUuid())
-        moveTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
+        absSnapTo(placement.x, placement.y, placement.z, placement.yaw, 0.0f)
         assignToTable(tableId)
         isInvisible = true
     }

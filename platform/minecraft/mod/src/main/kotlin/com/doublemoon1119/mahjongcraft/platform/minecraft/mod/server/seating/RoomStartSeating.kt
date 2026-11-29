@@ -79,7 +79,7 @@ internal class RoomStartSeating(
                     original.pitch,
                 )
             } else {
-                rider.moveTo(
+                rider.absSnapTo(
                     original.x,
                     original.y,
                     original.z,

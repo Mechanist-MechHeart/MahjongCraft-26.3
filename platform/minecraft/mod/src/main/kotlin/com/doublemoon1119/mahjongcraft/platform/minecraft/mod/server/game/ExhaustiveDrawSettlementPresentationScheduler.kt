@@ -82,7 +82,7 @@ class ExhaustiveDrawSettlementPresentationScheduler(
                 reasonId = request.reasonId,
                 players = playerSnapshots,
             )
-            moveTo(placement.x, placement.y + STAGE_HEIGHT_OFFSET, placement.z, placement.yaw, 0f)
+            absSnapTo(placement.x, placement.y + STAGE_HEIGHT_OFFSET, placement.z, placement.yaw, 0f)
         }
         if (!spawnGateway.spawn(world, stage, "exhaustive-draw-settlement", tableId)) return null
         val endGameTime = startGameTime + ExhaustiveDrawSettlementPresentationEntity.durationTicks(playerSnapshots)

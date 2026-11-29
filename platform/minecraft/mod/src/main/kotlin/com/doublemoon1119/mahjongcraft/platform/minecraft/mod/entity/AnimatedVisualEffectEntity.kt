@@ -128,7 +128,7 @@ abstract class AnimatedVisualEffectEntity(
         val serverWorld = level() as? ServerLevel ?: return
         val targetId = targetEntityId ?: return
         val target = serverWorld.getEntity(targetId.toJavaUuid()) ?: return
-        moveTo(target.x, target.y, target.z, 0.0f, 0.0f)
+        absSnapTo(target.x, target.y, target.z, 0.0f, 0.0f)
     }
 
     /** 初始化所有視覺效果共用的 tracked data。 */

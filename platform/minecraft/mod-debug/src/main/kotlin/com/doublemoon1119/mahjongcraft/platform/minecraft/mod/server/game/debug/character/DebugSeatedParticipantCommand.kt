@@ -42,7 +42,7 @@ internal class DebugSeatedParticipantCommand(
         }
         for (request in seating.requests) {
             val actor = ArmorStand(seating.world, request.seat.x, request.seat.y, request.seat.z)
-            actor.moveTo(request.seat.x, request.seat.y, request.seat.z, request.seat.yaw, 0f)
+            actor.absSnapTo(request.seat.x, request.seat.y, request.seat.z, request.seat.yaw, 0f)
             actor.addTag(DebugSeatedParticipantAdapter.TAG)
             actor.addTag("${DebugSeatedParticipantAdapter.OWNER_TAG_PREFIX}${player.uuid.toKotlinUuid()}")
             if (!seating.canSeat(actor, request)) continue

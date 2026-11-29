@@ -134,7 +134,7 @@ class WinSettlementPresentationScheduler(
                 revealTiming = timing,
                 customSoundCues = soundCues,
             )
-            moveTo(placement.x, placement.y + STAGE_HEIGHT_OFFSET, placement.z, placement.yaw, 0f)
+            absSnapTo(placement.x, placement.y + STAGE_HEIGHT_OFFSET, placement.z, placement.yaw, 0f)
         }
         if (!spawnGateway.spawn(world, stage, "win-settlement", tableId)) return null
         if (!request.includesWinnerDetails) {

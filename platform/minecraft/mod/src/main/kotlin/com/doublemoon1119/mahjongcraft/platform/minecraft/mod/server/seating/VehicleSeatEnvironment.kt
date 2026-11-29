@@ -167,7 +167,7 @@ internal class VehicleSeatEnvironment : SeatEnvironment<ServerLevel, Entity, Veh
         if (rider is ServerPlayer) {
             rider.teleportTo(world, x, y, z, yaw, pitch)
         } else if (rider.level() === world) {
-            rider.moveTo(x, y, z, yaw, pitch)
+            rider.absSnapTo(x, y, z, yaw, pitch)
         } else {
             return false
         }

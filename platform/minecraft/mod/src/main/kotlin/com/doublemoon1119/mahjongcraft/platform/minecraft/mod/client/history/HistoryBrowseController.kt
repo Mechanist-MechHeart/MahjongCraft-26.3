@@ -558,7 +558,7 @@ internal class HistoryBrowseController(
     fun replayTo(step: Int): Boolean {
         if (!available() || state.value.page != HistoryBrowsePage.ROUND_REPLAY) return false
         val round = replayRound ?: return false
-        round.moveTo(step)
+        round.absSnapTo(step)
         if (pending?.intent is Intent.ReplayStates) {
             // 還沒送出的預先讀取以舊位置決定範圍，換成以新位置決定的下一段。
             pending = null

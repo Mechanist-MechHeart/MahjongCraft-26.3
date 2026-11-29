@@ -49,7 +49,7 @@ internal class FaceUpTileTablePropKind(
             assetKey = content.face.toAssetKey(tileAssets)
             appearanceId = appearance.id
             tablePropRuleModuleId = target.ruleModuleId
-            moveTo(target.x, target.y, target.z, target.yaw, 0f)
+            absSnapTo(target.x, target.y, target.z, target.yaw, 0f)
         }
     }
 }

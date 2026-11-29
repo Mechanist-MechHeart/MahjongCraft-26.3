@@ -148,7 +148,7 @@ abstract class AnimatedMahjongEntity<C>(
         result.appliedInstantSteps.forEach { step ->
             when (step) {
                 is AnimationStep.Teleport -> {
-                    moveTo(step.x, step.y, step.z, step.yaw, 0.0f)
+                    absSnapTo(step.x, step.y, step.z, step.yaw, 0.0f)
                     pendingTrackerResyncGameTime = level().gameTime + TRACKER_RESYNC_DELAY_TICKS
                 }
 

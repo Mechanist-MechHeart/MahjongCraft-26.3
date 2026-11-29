@@ -68,7 +68,7 @@ class MatchSettlementPresentationScheduler(
         }
         val stage = MatchSettlementPresentationEntity(world = world).apply {
             configure(tableId, startGameTime, snapshots, template)
-            moveTo(placement.x, placement.y + STAGE_HEIGHT_OFFSET, placement.z, placement.yaw, 0f)
+            absSnapTo(placement.x, placement.y + STAGE_HEIGHT_OFFSET, placement.z, placement.yaw, 0f)
         }
         if (!spawnGateway.spawn(world, stage, "match-settlement", tableId)) return null
         val endGameTime = stage.endGameTime

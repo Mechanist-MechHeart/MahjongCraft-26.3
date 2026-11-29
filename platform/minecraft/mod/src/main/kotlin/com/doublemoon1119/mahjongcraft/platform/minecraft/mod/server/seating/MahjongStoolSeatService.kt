@@ -60,7 +60,7 @@ class MahjongStoolSeatService(
 
         val seatTopY = stoolPos.y + stool.design.seatHeight
         val seat = MahjongStoolSeatEntity(world = world).apply {
-            moveTo(
+            absSnapTo(
                 stoolPos.x + HALF_BLOCK,
                 MahjongStoolSeatGeometry.seatY(seatTopY),
                 stoolPos.z + HALF_BLOCK,
@@ -120,7 +120,7 @@ class MahjongStoolSeatService(
                 entity.xRot,
             )
         } else {
-            entity.moveTo(
+            entity.absSnapTo(
                 entity.x,
                 entity.y,
                 entity.z,

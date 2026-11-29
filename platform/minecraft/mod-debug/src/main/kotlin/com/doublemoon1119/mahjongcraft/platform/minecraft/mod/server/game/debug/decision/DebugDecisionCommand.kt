@@ -143,7 +143,7 @@ class DebugDecisionCommand(
             val direction = player.lookAngle
             MahjongTileEntity(world = source.level).also { tile ->
                 tile.setUUID(Uuid.random().toJavaUuid())
-                tile.moveTo(
+                tile.absSnapTo(
                     player.x + direction.x * 2.0,
                     player.eyeY - 0.5,
                     player.z + direction.z * 2.0,

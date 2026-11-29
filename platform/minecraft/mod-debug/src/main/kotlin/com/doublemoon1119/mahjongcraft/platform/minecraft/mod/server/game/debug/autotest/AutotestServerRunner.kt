@@ -337,7 +337,7 @@ internal class AutotestServerRunner(private val koin: Koin) {
         val orphans = ownedEntities(Uuid.random())
         val owned = ownedEntities(checkNotNull(table.tableId))
         for ((_, entity) in orphans + owned) {
-            entity.moveTo(table.position.x + 0.5, table.position.y + CLEANUP_SPAWN_HEIGHT, table.position.z + 0.5, 0f, 0f)
+            entity.absSnapTo(table.position.x + 0.5, table.position.y + CLEANUP_SPAWN_HEIGHT, table.position.z + 0.5, 0f, 0f)
             level.addFreshEntity(entity)
         }
         for ((name, entity) in orphans) {

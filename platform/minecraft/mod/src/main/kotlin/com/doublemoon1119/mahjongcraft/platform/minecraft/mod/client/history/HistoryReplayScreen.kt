@@ -1319,7 +1319,7 @@ internal class HistoryReplayScreen(
     }
 
     /** 回到初始牌面。 */
-    private fun first() = moveTo(0)
+    private fun first() = absSnapTo(0)
 
     /** 上一筆交易。 */
     private fun previous() = moveBy(-1)
@@ -1330,7 +1330,7 @@ internal class HistoryReplayScreen(
     /** 最後一筆交易。 */
     private fun last() {
         val stepCount = session.controller.state.value.replay?.stepCount ?: return
-        moveTo(stepCount - 1)
+        absSnapTo(stepCount - 1)
     }
 
     /**
@@ -1340,7 +1340,7 @@ internal class HistoryReplayScreen(
      */
     private fun moveBy(delta: Int) {
         val replay = session.controller.state.value.replay ?: return
-        moveTo(replay.step + delta)
+        absSnapTo(replay.step + delta)
     }
 
     /**
@@ -1348,7 +1348,7 @@ internal class HistoryReplayScreen(
      *
      * @param step 新的步數。
      */
-    private fun moveTo(step: Int) {
+    private fun absSnapTo(step: Int) {
         val stepCount = session.controller.state.value.replay?.stepCount ?: return
         if (session.controller.replayTo(step.coerceIn(0, stepCount - 1))) playback.moved(measuringTimeNow())
     }
@@ -1412,7 +1412,7 @@ internal class HistoryReplayScreen(
         val stepCount = replay.stepCount
         if (stepCount != null && controlsShown() && mouseX >= progress.x && mouseX <= progress.right && mouseY >= progress.y - PROGRESS_HIT_MARGIN && mouseY < progress.bottom + PROGRESS_HIT_MARGIN) {
             draggingProgress = true
-            moveTo(stepAt(mouseX, stepCount))
+            absSnapTo(stepAt(mouseX, stepCount))
             return true
         }
         if (!layout.fullscreen && (layout.wide || listOpen)) {
@@ -1427,7 +1427,7 @@ internal class HistoryReplayScreen(
             }
             if (mouseX >= list.x && mouseX < list.right && mouseY >= list.y && mouseY < list.bottom) {
                 val index = ((mouseY - list.y + listScroll) / ROW_STEP).toInt()
-                if (index in rows(replay).indices) moveTo(index + 1)
+                if (index in rows(replay).indices) absSnapTo(index + 1)
                 return true
             }
         }
@@ -1540,7 +1540,7 @@ internal class HistoryReplayScreen(
         when {
             draggingProgress -> replay?.stepCount?.let { stepCount ->
                 val step = stepAt(mouseX, stepCount)
-                if (step != replay.step) moveTo(step)
+                if (step != replay.step) absSnapTo(step)
             }
             draggingListBar -> replay?.let {
                 dragListBar(mouseY, rows(it).size * ROW_STEP)
