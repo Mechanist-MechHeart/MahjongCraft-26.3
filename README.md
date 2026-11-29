@@ -11,6 +11,12 @@ it. Each mahjong rule is a rule module registered through the extension API. The
 and the [Minecraft guide](platform/minecraft/README.md) lists the supported Minecraft versions and
 loaders.
 
+> **This repository is a personal build of the Minecraft 26.3 / Fabric port.**
+> The upstream project lives at [doublemoon1119/MahjongCraft](https://github.com/doublemoon1119/MahjongCraft);
+> everything here comes from that project, with the Minecraft 26.3 target finished on top.
+> Please report issues in the upstream tracker unless they are specific to this port,
+> and prefer the upstream project for anything other than testing this port.
+
 The project is under active development. This documentation describes the code that exists today and
 does not promise future rules, platforms, interfaces, or release schedules.
 
