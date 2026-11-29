@@ -216,14 +216,14 @@ class MahjongAuthoritativeSavedData private constructor(
             codec: AuthoritativeStatePersistenceCodec,
             registry: AiCharacterRegistry,
         ): MahjongAuthoritativeSavedData {
-            require(nbt.contains(NBT_KEY_STATE, Tag.TAG_BYTE_ARRAY.toInt())) { "Authoritative saved state is missing its byte array payload" }
-            val decoded = codec.decode(nbt.getByteArray(NBT_KEY_STATE).decodeToString())
+            require(nbt.contains(NBT_KEY_STATE)) { "Authoritative saved state is missing its byte array payload" }
+            val decoded = codec.decode(nbt.getByteArray(NBT_KEY_STATE).orElse(ByteArray(0)).decodeToString())
             val snapshot = AuthoritativeStateSnapshot(decoded.rooms, decoded.games, decoded.historyRecordingState)
             val original = nbt.get(NBT_KEY_CHARACTERS)?.copy()
             var failure: Throwable? = null
             val metadata = try {
-                require(nbt.contains(NBT_KEY_CHARACTERS, Tag.TAG_BYTE_ARRAY.toInt())) { "Character saved state is missing its byte array payload" }
-                AiCharacterMetadataCodec().decode(nbt.getByteArray(NBT_KEY_CHARACTERS).decodeToString(throwOnInvalidSequence = true)).also { loaded ->
+                require(nbt.contains(NBT_KEY_CHARACTERS)) { "Character saved state is missing its byte array payload" }
+                AiCharacterMetadataCodec().decode(nbt.getByteArray(NBT_KEY_CHARACTERS).orElse(ByteArray(0)).decodeToString(throwOnInvalidSequence = true)).also { loaded ->
                     val rosters = snapshot.rooms.mapValues { (_, room) -> room.aiPlayerStrategyKeys.keys } +
                         snapshot.games.mapValues { (_, game) -> game.aiPlayerStrategyKeys.keys }
                     require(loaded.selections.mapValues { (_, players) -> players.keys } == rosters) { "Character selections do not match the saved rosters" }

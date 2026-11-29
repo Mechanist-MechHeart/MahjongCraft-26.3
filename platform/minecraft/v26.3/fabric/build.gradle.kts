@@ -32,6 +32,11 @@ repositories {
     mavenCentral()
 }
 
+// mod 與 fabric 兩個模組都帶著 access widener，打包時以 fabric 的那份為準。
+tasks.withType<ProcessResources>().configureEach {
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}
+
 loom {
     accessWidenerPath = file("src/main/resources/mahjongcraft.accesswidener")
 
@@ -68,6 +73,9 @@ dependencies {
 
     minecraftModLibraries.addTo("implementation")
     minecraftModLibraries.addTo("include", excludeRuntimeProvided = true)
+
+    // ModMenu 整合只對 ModMenu 的 API 編譯；玩家有安裝 ModMenu 時才會載入整合的進入點。
+    compileOnly(mc263.mod.menu)
 
     testImplementation(kotlin("test"))
     testImplementation(libs.kotlinx.coroutines.test)

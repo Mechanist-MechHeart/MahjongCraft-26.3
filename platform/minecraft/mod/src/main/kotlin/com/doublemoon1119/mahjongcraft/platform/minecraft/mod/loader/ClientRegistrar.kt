@@ -1,12 +1,13 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader
 
-import net.minecraft.client.color.item.ItemColor
+import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import net.minecraft.client.renderer.item.ClampedItemPropertyFunction
 import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.item.Item
+import net.minecraft.world.item.ItemStack
 
 /**
  * 載入器提供的用戶端繪製與模型登記。
@@ -28,7 +29,7 @@ interface ClientRegistrar {
      * @param color 依物品與圖層決定顏色的函式。
      * @param items 套用這個顏色的物品。
      */
-    fun registerItemColor(color: ItemColor, items: Collection<Item>)
+    fun registerItemColor(items: Collection<Item>, color: ItemTint)
 
     /**
      * 登記物品模型依數值切換時使用的屬性。
@@ -37,7 +38,7 @@ interface ClientRegistrar {
      * @param id 屬性 ID，物品模型以它選擇覆寫。
      * @param property 依物品計算 0 到 1 之間的屬性值。
      */
-    fun registerItemProperty(item: Item, id: Identifier, property: ClampedItemPropertyFunction)
+    fun registerItemProperty(item: Item, id: Identifier, property: ItemProperty)
 
     /**
      * 登記以程式繪製的物品。
@@ -54,3 +55,9 @@ interface ClientRegistrar {
      */
     fun <T : Any> registerModelLoading(loading: ModelLoading<T>)
 }
+
+/** 依物品決定某一層的顏色。 */
+typealias ItemTint = (ItemStack, Int) -> Int
+
+/** 依物品計算 0 到 1 之間的模型屬性值。 */
+typealias ItemProperty = (ItemStack, ClientLevel?, LivingEntity?, Int) -> Float

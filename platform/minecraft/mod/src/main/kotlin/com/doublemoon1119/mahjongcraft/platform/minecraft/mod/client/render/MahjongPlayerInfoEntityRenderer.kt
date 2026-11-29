@@ -6,18 +6,18 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.Mahj
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player.ClientPlayerDisplayNameResolver
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player.playerInfoDisplayName
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongPlayerInfoEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.MahjongPlayerInfoEntry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.MahjongTableSeatLayout
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.shownDeltaFor
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftMessageKeys
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import kotlin.math.max
 import kotlin.uuid.Uuid
 
@@ -36,20 +36,20 @@ class MahjongPlayerInfoEntityRenderer(
     private val indicatorTextResolver: PublicPlayerIndicatorTextResolver,
     private val configStore: MahjongClientConfigStore,
     private val displayNames: ClientPlayerDisplayNameResolver,
-) : EntityRenderer<MahjongPlayerInfoEntity>(context) {
+) : BridgedEntityRenderer<MahjongPlayerInfoEntity>(context) {
     private val textRenderer = context.font
 
-    override fun render(
+    override fun renderEntity(
         entity: MahjongPlayerInfoEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongPlayerInfoEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (!configStore.current.presentationVisibility.playerInfoEnabled) return
         if (entity.isInvisible) return
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
         WorldPanelDeferral.draw(matrices, vertexConsumers) { panelMatrices, panelConsumers ->
             renderPanels(entity, panelMatrices, panelConsumers, light) { true }
         }
@@ -97,10 +97,10 @@ class MahjongPlayerInfoEntityRenderer(
             matrices.pushPose()
             val offset = sideOffset(side)
             matrices.translate(offset.first, PANEL_HEIGHT, offset.second)
-            matrices.mulPose(Axis.YP.rotationDegrees(sideYaw(side)))
+            matrices.applyRotation(Axis.YP.rotationDegrees(sideYaw(side)))
             matrices.scale(-TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE)
             // 兩面背對背，只畫觀看者那一側的一面，兩面不會互相透出或閃爍。
-            if (!WorldPanelRenderer.facesViewer(matrices)) matrices.mulPose(Axis.YP.rotationDegrees(180f))
+            if (!WorldPanelRenderer.facesViewer(matrices)) matrices.applyRotation(Axis.YP.rotationDegrees(180f))
             renderFace(
                 player = player,
                 isDealer = entity.dealerPlayerId == player.playerId,
@@ -260,7 +260,7 @@ class MahjongPlayerInfoEntityRenderer(
     }
 
     /** 繪製不使用單一材質。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongPlayerInfoEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongPlayerInfoEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     private companion object {
         const val TEXT_SCALE = 0.014f

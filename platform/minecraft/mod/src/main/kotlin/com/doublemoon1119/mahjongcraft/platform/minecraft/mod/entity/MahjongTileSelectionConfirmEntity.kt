@@ -2,13 +2,20 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.animation.AnimationStep
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongTileTableLayout
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 
 /**
@@ -94,7 +101,7 @@ class MahjongTileSelectionConfirmEntity(
     }
 
     /** 純互動用途，不提供物理阻擋、不參與推擠。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     override fun isPushable(): Boolean = false
 
@@ -160,13 +167,14 @@ class MahjongTileSelectionConfirmEntity(
      *
      * @param nbt entity 的持久化資料。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        holderId = nbt.getString(NBT_KEY_HOLDER_ID)
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
+        holderId = nbt.getStringOr(NBT_KEY_HOLDER_ID, "")
             .takeIf(String::isNotBlank)
             ?.let { encoded -> runCatching { Uuid.parse(encoded) }.getOrNull() }
         managedTableId = ManagedTableNbt.read(nbt)
-        isPrimary = nbt.getBoolean(NBT_KEY_IS_PRIMARY)
-        segmentIndex = nbt.getInt(NBT_KEY_SEGMENT_INDEX)
+        isPrimary = nbt.getBooleanOr(NBT_KEY_IS_PRIMARY, false)
+        segmentIndex = nbt.getIntOr(NBT_KEY_SEGMENT_INDEX, 0)
     }
 
     /**
@@ -174,11 +182,14 @@ class MahjongTileSelectionConfirmEntity(
      *
      * @param nbt 接收 entity 持久化資料的 NBT。
      */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         holderId?.let { nbt.putString(NBT_KEY_HOLDER_ID, it.toString()) }
         ManagedTableNbt.write(nbt, managedTableId)
         nbt.putBoolean(NBT_KEY_IS_PRIMARY, isPrimary)
         nbt.putInt(NBT_KEY_SEGMENT_INDEX, segmentIndex)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -218,4 +229,7 @@ class MahjongTileSelectionConfirmEntity(
         private val SEGMENT_INDEX: EntityDataAccessor<Int> =
             SynchedEntityData.defineId(MahjongTileSelectionConfirmEntity::class.java, EntityDataSerializers.INT)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

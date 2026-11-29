@@ -4,6 +4,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractButton
 import net.minecraft.client.gui.narration.NarrationElementOutput
+import net.minecraft.client.input.InputWithModifiers
 import net.minecraft.network.chat.Component
 
 /**
@@ -40,17 +41,17 @@ internal class TabWidget(
     /** 頁籤名稱的跑馬燈進度。 */
     private val labelMarquee = MarqueeState()
 
+    override fun onPress(input: InputWithModifiers) {
+        if (!selected) onSelect()
+    }
+
     override fun setFocused(focused: Boolean) {
         val gainedFocus = focused && !isFocused
         super.setFocused(focused)
         if (gainedFocus) onFocus()
     }
 
-    override fun onPress() {
-        if (!selected) onSelect()
-    }
-
-    override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractContents(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val visibleLeft = x.coerceAtLeast(clipLeft)
         val visibleRight = (x + width).coerceAtMost(clipRight)
         if (visibleLeft >= visibleRight) return
@@ -82,8 +83,6 @@ internal class TabWidget(
         )
         context.disableScissor()
     }
-
-    override fun clicked(mouseX: Double, mouseY: Double): Boolean = mouseX >= clipLeft && mouseX < clipRight && super.clicked(mouseX, mouseY)
 
     override fun isMouseOver(mouseX: Double, mouseY: Double): Boolean = mouseX >= clipLeft && mouseX < clipRight && super.isMouseOver(mouseX, mouseY)
 

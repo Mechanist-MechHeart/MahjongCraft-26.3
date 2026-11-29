@@ -1,6 +1,7 @@
 package com.doublemoon1119.mahjongcraft.example.minecraft.mod.table
 
 import com.doublemoon1119.mahjongcraft.example.minecraft.presentation.ExampleTablePropDefinitions
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.renderer.MultiBufferSource
@@ -32,7 +33,7 @@ class ExampleHandRevealChipRenderer(
         light: Int,
     ) {
         matrices.pushPose()
-        matrices.mulPose(Axis.YP.rotationDegrees(-entity.yRot))
+        matrices.applyRotation(Axis.YP.rotationDegrees(-entity.yRot))
         val dimensions = ExampleTablePropDefinitions.HAND_REVEAL_CHIP.dimensions
         matrices.scale(dimensions.width.toFloat(), dimensions.height.toFloat(), dimensions.depth.toFloat())
         matrices.translate(-0.5, 0.0, -0.5)

@@ -1,12 +1,8 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.metadata.MinecraftModMetadata
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.model.FixedMahjongTileModelPreparedData
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.model.MahjongTileModelLoadingPlugin
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.item.MahjongTileItem
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientModels
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ItemStackRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
@@ -15,68 +11,89 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setLight
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setNormal
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setOverlay
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setUv
+import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.BuiltInMinecraftTileAppearances
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileAssetRegistry
-import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileSetAppearanceDefinition
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.UNKNOWN_TILE_ASSET_KEY
-import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.tileModelResourceId
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.tileTextureAssetPath
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.tileTextureResourceId
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
+import com.mojang.math.Transformation
 import net.minecraft.client.Minecraft
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.resources.model.BakedModel
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
-import net.minecraft.world.item.ItemStack
+import org.joml.Quaternionf
 import org.joml.Vector3f
 import org.koin.core.context.GlobalContext
 
 /**
- * 麻將牌 item 的 runtime renderer。依 NBT 存的 asset key 動態選擇材質，不使用固定的 item model predicate override 清單，
- * 內建與第三方 registry 註冊的牌面都能正確顯示。
+ * 麻將牌的自訂繪製入口。
  *
- * - 所有 asset key（見 `allTileAssetKeys`）透過 [MahjongTileModelLoadingPlugin] 登記為可獨立查詢的已烘焙模型，
- *   直接重繪其原始 quad，保留模型本身的幾何與 UV。
- * - 找不到已烘焙模型的 asset key，改為手繪與內建模型相同的立方體幾何。
- *   正面材質直接綁定 runtime 解析的 [Identifier]，不經過 atlas。
- * - 缺少材質時退回內建 unknown 牌面，不靜默顯示錯誤畫面。
+ * - 依 NBT 存的 asset key 動態選擇材質，不使用固定的 item model predicate override 清單，
+ *   內建與第三方 registry 註冊的牌面都能正確顯示。
+ * - 幾何固定為與 `mahjong_tile_base.json` 相同的立方體：正面綁定 runtime 解析的貼圖，
+ *   其餘五面沿用牌組共用的 cover 貼圖。
+ * - 26.3 的 item 模型改由 `ItemModels`／`SpecialModelRenderer` 決定。這個版本先保留世界中的牌
+ *   （entity 渲染器）與其他自訂外觀繪製用的入口；item 形式的動態牌面要另外接上新的模型系統。
  */
-object MahjongTileItemRenderer : ItemStackRenderer {
+object MahjongTileItemRenderer {
     private val logger = mahjongCraftLogger(MahjongTileItemRenderer::class)
 
     /** 已回報缺少材質警告的 asset key，避免同一個 key 每幀重複記錄。 */
     private val reportedMissingTextureKeys = mutableSetOf<String>()
 
-    /** vanilla 供已烘焙模型使用的共用材質 atlas，item／block model 的 sprite 皆繪製於此。 */
-    private val BLOCK_ATLAS_TEXTURE: Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
-
     /** 半透明牌繪製時的縮放倍率。略小於 1，避免貼著桌面的面與桌面重疊閃爍，肉眼看不出大小差異。 */
     private const val TRANSLUCENT_TILE_SCALE: Float = 0.995f
 
-    override fun render(
-        stack: ItemStack,
-        mode: ItemDisplayContext,
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        light: Int,
-        overlay: Int,
-    ) {
-        renderInternal(
-            assetKey = MahjongTileItem.readTileAssetKey(stack),
-            appearanceId = null,
-            mode = mode,
-            matrices = matrices,
-            vertexConsumers = vertexConsumers,
-            light = light,
-            overlay = overlay,
-        )
+    /** 角度換算弧度用的比例。 */
+    private const val DEGREES_TO_RADIANS: Float = (Math.PI / 180.0).toFloat()
+
+    /**
+     * 依 [ItemDisplayContext] 對應 `mahjong_tile_base.json` 的 display 設定。
+     *
+     * 26.3 的 item 模型會自己套用 display transform，這個對照表只給世界中的牌與其他自行擺放牌面的呼叫端使用。
+     *
+     * @param mode Minecraft item 顯示模式。
+     * @return 對應的座標轉換。
+     */
+    private fun displayTransform(mode: ItemDisplayContext): Transformation = when (mode) {
+        ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND ->
+            transformation(rotateY = -180f, scale = 0.15f)
+        ItemDisplayContext.FIRST_PERSON_RIGHT_HAND, ItemDisplayContext.FIRST_PERSON_LEFT_HAND ->
+            transformation(rotateY = -180f, translateY = 0.75f, scale = 0.15f)
+        ItemDisplayContext.GROUND -> transformation(translateY = 2f, scale = 0.15f)
+        ItemDisplayContext.GUI -> transformation(rotateX = 15f, rotateY = 150f, scale = 0.7f)
+        ItemDisplayContext.HEAD -> transformation(scale = 0.15f)
+        ItemDisplayContext.FIXED -> transformation(translateZ = -3f, scale = 1f)
+        else -> transformation(scale = 1f)
     }
 
     /**
-     * 以公開牌組外觀繪製一張可見牌。牌的幾何與 display 仍由固定模型模板提供。
+     * 建立單一 display 設定。
+     *
+     * @param rotateX X 軸旋轉角度（度）。
+     * @param rotateY Y 軸旋轉角度（度）。
+     * @param translateY Y 軸位移。
+     * @param translateZ Z 軸位移。
+     * @param scale 三軸縮放。
+     * @return 對應的座標轉換。
+     */
+    private fun transformation(
+        rotateX: Float = 0f,
+        rotateY: Float = 0f,
+        translateY: Float = 0f,
+        translateZ: Float = 0f,
+        scale: Float = 1f,
+    ): Transformation = Transformation(
+        Vector3f(0f, translateY, translateZ),
+        Quaternionf().rotationXYZ(rotateX * DEGREES_TO_RADIANS, rotateY * DEGREES_TO_RADIANS, 0f),
+        Vector3f(scale, scale, scale),
+        null,
+    )
+
+    /**
+     * 依牌面 key 與牌組外觀繪製一張牌。
      *
      * @param appearanceId 牌組共用外觀的完整識別碼。
      * @param assetKey 牌面素材 key。
@@ -136,21 +153,9 @@ object MahjongTileItemRenderer : ItemStackRenderer {
         matrices.pushPose()
         matrices.translate(-0.5, -0.5, -0.5)
         try {
-            val registry = GlobalContext.get().get<MinecraftTileAssetRegistry>()
-            val appearance = registry.findAppearance(appearanceId)?.let(MahjongTileModelLoadingPlugin::effectiveAppearance)
-                ?: return renderInternal(
-                    assetKey = UNKNOWN_TILE_ASSET_KEY,
-                    appearanceId = null,
-                    mode = mode,
-                    matrices = matrices,
-                    vertexConsumers = vertexConsumers,
-                    light = light,
-                    overlay = overlay,
-                )
-            renderModel(
-                model = findBakedModel(FixedMahjongTileModelPreparedData.syntheticUnknownModelId(appearance.id)),
-                fallbackTextureId = resourceId(appearance.unknownFaceTextureId),
-                coverTextureId = resourceId(appearance.coverTextureId),
+            renderInternal(
+                assetKey = UNKNOWN_TILE_ASSET_KEY,
+                appearanceId = appearanceId,
                 mode = mode,
                 matrices = matrices,
                 vertexConsumers = vertexConsumers,
@@ -163,11 +168,11 @@ object MahjongTileItemRenderer : ItemStackRenderer {
     }
 
     /**
-     * 以公開牌組外觀繪製這張牌時是否使用半透明圖層。與 [renderWithAppearance] 選擇圖層的依據相同。
+     * 這張牌是否需要以半透明圖層繪製。
      *
      * @param appearanceId 牌組共用外觀的完整識別碼。
      * @param assetKey 牌面素材 key。
-     * @return 牌身外觀為半透明時為 true。
+     * @return 這個外觀需要半透明繪製時為 true。
      */
     fun isTranslucent(appearanceId: String, assetKey: String): Boolean {
         val registry = GlobalContext.get().get<MinecraftTileAssetRegistry>()
@@ -175,25 +180,24 @@ object MahjongTileItemRenderer : ItemStackRenderer {
     }
 
     /**
-     * 一張牌實際使用的牌身外觀：牌面指定的牌身外觀優先，其次是規則的牌組外觀。
+     * 解析實際使用的牌組外觀。
      *
-     * @param registry 牌面素材登記表。
+     * @param registry 牌面資源登記表。
      * @param assetKey 牌面素材 key。
-     * @param appearanceId 規則的牌組外觀識別碼。未指定時為 null。
-     * @return 生效的外觀。兩者都沒有時為 null。
+     * @param appearanceId 呼叫端指定的外觀識別碼。
+     * @return 實際使用的外觀，沒有指定也沒有牌身樣式時為 null。
      */
     private fun effectiveAppearance(
         registry: MinecraftTileAssetRegistry,
         assetKey: String,
         appearanceId: String?,
-    ): MinecraftTileSetAppearanceDefinition? = (registry.findBodyAppearance(assetKey) ?: appearanceId?.let(registry::findAppearance))
-        ?.let(MahjongTileModelLoadingPlugin::effectiveAppearance)
+    ) = registry.findAppearance(appearanceId ?: registry.findBodyAppearance(assetKey)?.id ?: BuiltInMinecraftTileAppearances.DEFAULT.id)
 
     /**
-     * 依牌面 key 與牌組外觀選擇已烘焙或固定幾何 fallback 後繪製牌面。外觀樣式指定牌身時改用該牌身外觀。
+     * 依牌面 key 與牌組外觀繪製牌面。外觀樣式指定牌身時改用該牌身外觀。
      *
      * @param assetKey 牌面素材 key。
-     * @param appearanceId 規則的牌組外觀識別碼。未指定且樣式沒有指定牌身時使用原生模型。
+     * @param appearanceId 規則的牌組外觀識別碼。
      * @param mode Minecraft item 顯示模式。
      * @param matrices 目前的模型矩陣。
      * @param vertexConsumers 頂點緩衝提供者。
@@ -218,102 +222,36 @@ object MahjongTileItemRenderer : ItemStackRenderer {
             ?: resourceId(tileTextureResourceId(assetKey, registry))
         val coverTextureId = appearance?.coverTextureId?.let(::resourceId)
             ?: resourceId(MinecraftModMetadata.MOD_ID, tileTextureAssetPath("cover"))
-        val bakedModel = if (appearance != null) {
-            findBakedModel(FixedMahjongTileModelPreparedData.syntheticModelId(appearance.id, assetKey))
-        } else {
-            findBakedModel(assetKey)
-        }
-        val fallbackModel = appearance?.let {
-            findBakedModel(FixedMahjongTileModelPreparedData.syntheticUnknownModelId(it.id))
-        }
-        renderModel(
-            model = bakedModel,
-            fallbackModel = fallbackModel,
-            fallbackTextureId = textureId,
-            coverTextureId = coverTextureId,
-            mode = mode,
-            matrices = matrices,
-            vertexConsumers = vertexConsumers,
-            light = light,
-            overlay = overlay,
-            assetKey = assetKey,
-            translucent = appearance?.translucent == true,
-            alpha = alpha,
-        )
-    }
-
-    /**
-     * 套用 item 模型 transform 並繪製已烘焙模型或動態固定幾何。
-     *
-     * @param model 已驗證的牌面模型。缺少時使用 fallback。
-     * @param fallbackModel 同牌組的隱藏模型 fallback。
-     * @param fallbackTextureId 缺少模型時使用的正面貼圖。
-     * @param coverTextureId 缺少模型時使用的牌組共用牌體貼圖。
-     * @param mode Minecraft item 顯示模式。
-     * @param matrices 目前的模型矩陣。
-     * @param vertexConsumers 頂點緩衝提供者。
-     * @param light 世界光照值。
-     * @param overlay 覆蓋貼圖座標。
-     * @param assetKey 用於缺少資源警告的素材 key。
-     * @param translucent 是否以半透明方式繪製，牌面從背面也看得到。用於帶半透明貼圖的牌身外觀。
-     * @param alpha 0 到 1 之間的不透明度。
-     */
-    private fun renderModel(
-        model: BakedModel?,
-        fallbackModel: BakedModel? = null,
-        fallbackTextureId: Identifier,
-        coverTextureId: Identifier,
-        mode: ItemDisplayContext,
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        light: Int,
-        overlay: Int,
-        assetKey: String = UNKNOWN_TILE_ASSET_KEY,
-        translucent: Boolean = false,
-        alpha: Float = 1f,
-    ) {
-        val client = Minecraft.getInstance()
+        val translucent = appearance?.translucent == true
 
         matrices.pushPose()
-        // vanilla ItemRenderer.render(...BakedModel) 在呼叫 builtin renderer 前，已經對「這個
-        // ItemStack 解析到的模型」（本身沒有 display 區塊的 builtin/entity marker，等同 identity
-        // transform）無條件做過一次 translate(-0.5,-0.5,-0.5) 置中，此時已疊加在 matrices 最外層。
-        // 若直接在這層之上套用子模型 transform，等同「先縮放旋轉、再置中」，順序與原本「先置中、
-        // 再套用子模型 transform」相反，縮放後的極小幾何會被整整位移 0.5，造成明顯偏移。
-        // 這裡先用 +0.5 抵銷 vanilla 疊加的置中，把 matrices 還原成呼叫此 render() 之前的狀態，
-        // 再依原本順序（子模型 transform → 置中）重建，維持與遷移前完全相同的組合結果。
+        // 呼叫端已經置中過一次；先抵銷再依 display 設定重建，維持與遷移前相同的組合順序。
         matrices.translate(0.5, 0.5, 0.5)
-        // 所有內建子模型共用同一個 display transform；找不到已烘焙模型時借用 unknown 子模型的
-        // transform，避免手動抄寫 mahjong_tile_base.json 的 8 組數值造成打字誤差。
-        val referenceTransform = (model ?: fallbackModel ?: findBakedModel(UNKNOWN_TILE_ASSET_KEY))?.transforms
-        referenceTransform?.getTransform(mode)?.apply(false, matrices)
+        matrices.mulPose(displayTransform(mode))
         // 半透明牌貼著桌面的面若與桌面同一平面會閃爍；以模型中心略微縮小，讓每一面都離開所接觸的平面。
         if (translucent) matrices.scale(TRANSLUCENT_TILE_SCALE, TRANSLUCENT_TILE_SCALE, TRANSLUCENT_TILE_SCALE)
         matrices.translate(-0.5, -0.5, -0.5)
 
-        if (model != null) {
-            drawBakedModel(model, matrices, vertexConsumers, light, overlay, translucent, alpha)
-        } else if (fallbackModel != null && !client.resourceManager.getResource(fallbackTextureId).isPresent) {
-            drawBakedModel(fallbackModel, matrices, vertexConsumers, light, overlay, translucent, alpha)
-        } else {
-            if (client.resourceManager.getResource(fallbackTextureId).isPresent) {
-                drawDynamicCuboid(fallbackTextureId, coverTextureId, matrices, vertexConsumers, light, overlay, translucent, alpha)
-            } else {
-                if (reportedMissingTextureKeys.add(assetKey)) {
-                    logger.warn("No mahjong tile texture found for asset key '{}'; falling back to unknown", assetKey)
-                }
-                findBakedModel(UNKNOWN_TILE_ASSET_KEY)?.let { unknownModel ->
-                    drawBakedModel(unknownModel, matrices, vertexConsumers, light, overlay, alpha = alpha)
-                }
-            }
+        if (Minecraft.getInstance().resourceManager.getResource(textureId).isPresent) {
+            drawDynamicCuboid(
+                faceTextureId = textureId,
+                coverTextureId = coverTextureId,
+                matrices = matrices,
+                vertexConsumers = vertexConsumers,
+                light = light,
+                overlay = overlay,
+                translucent = translucent,
+                alpha = alpha,
+            )
+        } else if (reportedMissingTextureKeys.add(assetKey)) {
+            logger.warn("No mahjong tile texture found for asset key '{}'; falling back to unknown", assetKey)
         }
-
         matrices.popPose()
     }
 
     /**
-     * 牌使用的頂點緩衝：一般牌用鏤空圖層。半透明牌用不剔除背面的半透明圖層，讓牌面從背面也看得到。淡化的牌用剔除背面的
-     * 半透明圖層並把不透明度乘上比例，與原版畫看得見的隱形生物相同。
+     * 牌使用的頂點緩衝：一般牌用鏤空圖層。半透明牌用不剔除背面的半透明圖層，讓牌面從背面也看得到。
+     * 淡化的牌用剔除背面的半透明圖層並把不透明度乘上比例，與原版畫看得見的隱形生物相同。
      *
      * @param vertexConsumers 頂點緩衝提供者。
      * @param texture 圖層使用的貼圖。
@@ -322,71 +260,16 @@ object MahjongTileItemRenderer : ItemStackRenderer {
      * @return 頂點緩衝。
      */
     private fun tileBuffer(vertexConsumers: MultiBufferSource, texture: Identifier, translucent: Boolean, alpha: Float): VertexConsumer = when {
-        alpha < 1f -> AlphaVertexConsumer(vertexConsumers.getBuffer(RenderType.itemEntityTranslucentCull(texture)), alpha)
-        translucent -> vertexConsumers.getBuffer(RenderType.entityTranslucent(texture))
-        else -> vertexConsumers.getBuffer(RenderType.entityCutout(texture))
+        alpha < 1f -> AlphaVertexConsumer(vertexConsumers.getBuffer(RenderTypes.itemTranslucent(texture)), alpha)
+        translucent -> vertexConsumers.getBuffer(RenderTypes.entityTranslucent(texture))
+        else -> vertexConsumers.getBuffer(RenderTypes.entityCutout(texture))
     }
 
     /**
-     * 依 asset key 查詢 [MahjongTileModelLoadingPlugin] 登記的已烘焙模型。
-     *
-     * @param assetKey 要查詢的牌面資產 key。
-     * @return 找到的有效烘焙模型。缺少或為 missing model 時回傳 `null`。
-     */
-    private fun findBakedModel(assetKey: String): BakedModel? {
-        val registry = GlobalContext.get().get<MinecraftTileAssetRegistry>()
-        return findBakedModel(resourceId(tileModelResourceId(assetKey, registry)))
-    }
-
-    /**
-     * 依完整 model ID 查詢已烘焙模型。
-     *
-     * @param modelId 要查詢的模型 ID。
-     * @return 找到的有效烘焙模型。缺少或為 missing model 時回傳 `null`。
-     */
-    private fun findBakedModel(modelId: Identifier): BakedModel? {
-        val model = ClientModels.find(modelId) ?: return null
-        return if (model === Minecraft.getInstance().modelManager.missingModel) null else model
-    }
-
-    /**
-     * 以原版物品繪製模型 quad 的同一個方法，把已烘焙模型寫入自選圖層，沿用 atlas sprite，不重算幾何。
-     *
-     * - 光影或效能模組會接手這個方法，補上它們需要的額外頂點資料。
-     * - 直接寫入頂點緩衝，可能缺少這些資料。
-     *
-     * @param model 要繪製的烘焙模型。
-     * @param matrices 目前的模型矩陣。
-     * @param vertexConsumers 提供 atlas 頂點緩衝。
-     * @param light 世界光照值。
-     * @param overlay 覆蓋貼圖座標。
-     * @param translucent 是否以不剔除背面的半透明圖層繪製。
-     * @param alpha 0 到 1 之間的不透明度。
-     */
-    private fun drawBakedModel(
-        model: BakedModel,
-        matrices: PoseStack,
-        vertexConsumers: MultiBufferSource,
-        light: Int,
-        overlay: Int,
-        translucent: Boolean = false,
-        alpha: Float = 1f,
-    ) {
-        Minecraft.getInstance().itemRenderer.renderModelLists(
-            model,
-            ItemStack.EMPTY,
-            light,
-            overlay,
-            matrices,
-            tileBuffer(vertexConsumers, BLOCK_ATLAS_TEXTURE, translucent, alpha),
-        )
-    }
-
-    /**
-     * 找不到有效的已烘焙模型時，以內建立方體作為回退外觀，正面綁定登記的貼圖。
-     * 其餘五面沿用內建牌體材質圖集。有效自訂模型的各面材質與 UV 則由模型自行定義。
+     * 以內建立方體畫出牌面，正面綁定登記的貼圖，其餘五面沿用牌體材質圖集。
      *
      * @param faceTextureId 動態解析的正面貼圖。
+     * @param coverTextureId 牌組共用牌體貼圖。
      * @param matrices 目前的模型矩陣。
      * @param vertexConsumers 提供正面貼圖與牌體材質圖集的頂點緩衝。
      * @param light 世界光照值。
@@ -404,8 +287,6 @@ object MahjongTileItemRenderer : ItemStackRenderer {
         translucent: Boolean = false,
         alpha: Float = 1f,
     ) {
-        // 此處只處理缺少有效模型的回退立方體，非正面五面沿用牌組共用 cover 牌體材質圖集。
-        // 有效的自訂模型不經此流程，其各面材質與 UV 由模型 JSON 定義。
         val entry = matrices.last()
         val faceBuffer = tileBuffer(vertexConsumers, faceTextureId, translucent, alpha)
         val coverBuffer = tileBuffer(vertexConsumers, coverTextureId, translucent, alpha)
@@ -440,7 +321,7 @@ object MahjongTileItemRenderer : ItemStackRenderer {
         val usesFaceTexture: Boolean,
     ) {
         /**
-         * 依頂點索引取得對應 UV。前三個索引對應前三角，其他值使用左下角座標。四角依序對應 uvRect 的 (u0,v0)/(u1,v0)/(u1,v1)/(u0,v1)。
+         * 依頂點索引取得對應 UV。四角依序對應 uvRect 的 (u0,v0)/(u1,v0)/(u1,v1)/(u0,v1)。
          *
          * @param index 頂點在面內的索引。
          * @return 對應的 U、V 座標。

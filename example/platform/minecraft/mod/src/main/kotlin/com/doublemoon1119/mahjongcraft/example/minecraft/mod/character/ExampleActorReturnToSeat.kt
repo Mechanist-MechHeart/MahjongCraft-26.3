@@ -26,7 +26,7 @@ internal object ExampleActorReturnToSeat {
      */
     fun tryReturn(actor: ExampleActorEntity, request: SeatRequest) {
         val world = actor.level() as? ServerLevel ?: return
-        if (!actor.control.isActive || !actor.isAlive || actor.isPassenger || world.dimension().location().toString() != request.dimensionId) return
+        if (!actor.control.isActive || !actor.isAlive || actor.isPassenger || world.dimension().identifier().toString() != request.dimensionId) return
         val seat = request.seat
         if (!isNear(
                 x = actor.x,

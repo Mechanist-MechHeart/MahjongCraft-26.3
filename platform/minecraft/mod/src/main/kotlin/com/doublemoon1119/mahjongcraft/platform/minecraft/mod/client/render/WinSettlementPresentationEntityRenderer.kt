@@ -9,7 +9,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.WinSettleme
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.WinSettlementRankingSnapshot
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.WinSettlementWinnerSnapshot
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.winSettlementTileGroups
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.cameraFacingRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setColor
@@ -43,13 +46,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TILE_BACK_PREVIEW
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.backAppearance
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.gui.Font
-import net.minecraft.client.renderer.LightTexture
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.util.LightCoordsUtil
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -77,7 +77,7 @@ class WinSettlementPresentationEntityRenderer(
     private val indicatorTextResolver: PublicPlayerIndicatorTextResolver,
     private val tileAppearanceResolver: ClientTileAppearanceResolver,
     private val tileAssets: MinecraftTileAssetRegistry,
-) : EntityRenderer<WinSettlementPresentationEntity>(context) {
+) : BridgedEntityRenderer<WinSettlementPresentationEntity>(context) {
     private val textRenderer = context.font
 
     /** 宣告式版面的量測與配置。文字寬度用本 renderer 的字型量測。 */
@@ -93,18 +93,18 @@ class WinSettlementPresentationEntityRenderer(
     /** 目前這次 [render] 呼叫所屬的桌子 ID，[playerName] 解析名稱時查詢用。每次 render 開頭重設。 */
     private var currentTableId: Uuid? = null
 
-    override fun render(
+    override fun renderEntity(
         entity: WinSettlementPresentationEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<WinSettlementPresentationEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (!configStore.current.presentationVisibility.winSettlementEnabled) return
         currentTableId = entity.managedTableId
         val appearance = tileAppearanceResolver.resolve(entity.managedTableId)
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
         val elapsed = entity.elapsedTicks(tickDelta)
         if (elapsed < 0.0 || elapsed > entity.endGameTime - entity.startGameTime) return
         WorldPanelDeferral.draw(matrices, vertexConsumers) { panelMatrices, panelConsumers ->
@@ -112,7 +112,7 @@ class WinSettlementPresentationEntityRenderer(
             currentTableId = entity.managedTableId
             panelMatrices.pushPose()
             panelMatrices.translate(0.0, 0.55, 0.0)
-            panelMatrices.mulPose(entityRenderDispatcher.cameraFacingRotation())
+            panelMatrices.applyRotation(entityRenderDispatcher.cameraFacingRotation())
             panelMatrices.scale(-SCALE, -SCALE, SCALE)
             val rankingStart = entity.rankingStartTick().toDouble()
             if (elapsed < rankingStart) {
@@ -940,7 +940,7 @@ class WinSettlementPresentationEntityRenderer(
             Align.CENTER -> -width / 2f
             Align.RIGHT -> -width
         }
-        textRenderer.drawInBatch(text, localX, 0f, color, false, matrices.last().pose(), consumers, Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT)
+        consumers.submitText(matrices, localX, 0f, text.visualOrderText, false, Font.DisplayMode.NORMAL, LightCoordsUtil.FULL_BRIGHT, color, 0, -1)
         matrices.popPose()
     }
 
@@ -954,7 +954,7 @@ class WinSettlementPresentationEntityRenderer(
     private fun color(rgb: Int, alpha: Float) = WorldPanelRenderer.withAlpha(rgb, alpha)
 
     /** 繪製不使用單一材質。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: WinSettlementPresentationEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: WinSettlementPresentationEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     /** 文字相對水平錨點的對齊方式。 */
     private enum class Align {

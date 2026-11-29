@@ -21,12 +21,11 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.KeyEvent
 
 /**
  * 歷史對局分頁列表。查詢生命週期由共用瀏覽 session 管理。
@@ -159,8 +158,8 @@ internal class HistoryListScreen(
         ) { index -> selectSort(fields[index]) }
     }
 
-    override fun resize(client: Minecraft, width: Int, height: Int) {
-        super.resize(client, width, height)
+    override fun resize(width: Int, height: Int) {
+        super.resize(width, height)
         session.controller.rememberListPosition(scroll)
     }
 
@@ -172,7 +171,6 @@ internal class HistoryListScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -195,11 +193,10 @@ internal class HistoryListScreen(
                 if (session.openSummary(matchId)) return true
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -210,11 +207,10 @@ internal class HistoryListScreen(
             updateDragScroll(mouseY)
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -222,18 +218,17 @@ internal class HistoryListScreen(
         val button = event.button()
         val handled = scrollDragging && button == 0
         scrollDragging = false
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-
         val keyCode = event.key()
 
         val scanCode = 0
 
         val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
-        return super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(event)
     }
 
     /**
@@ -403,20 +398,22 @@ internal class HistoryListScreen(
         scopeButton?.active = canQuery && availableScopes().size > 1
         sortButton?.active = canQuery
         directionButton?.active = canQuery
-        filterButton?.tooltip = Tooltip.create(appliedFiltersTooltip())
+        filterButton?.setTooltip(Tooltip.create(appliedFiltersTooltip()))
         sortButton?.message = sortText()
         directionButton?.message = directionText()
         directionButton?.icon = directionIcon()
-        scopeButton?.tooltip = Tooltip.create(scopeTooltip())
-        sortButton?.tooltip = Tooltip.create(sortTooltip())
-        directionButton?.tooltip = Tooltip.create(directionTooltip())
-        refreshButton?.tooltip = Tooltip.create(
-            Component.translatable(
-                when {
-                    loading -> MinecraftHistoryScreenKeys.QUERY_LOADING_TOOLTIP
-                    session.controller.isRefreshCoolingDown() -> MinecraftHistoryScreenKeys.QUERY_COOLDOWN_TOOLTIP
-                    else -> MinecraftHistoryScreenKeys.REFRESH_TOOLTIP
-                },
+        scopeButton?.setTooltip(Tooltip.create(scopeTooltip()))
+        sortButton?.setTooltip(Tooltip.create(sortTooltip()))
+        directionButton?.setTooltip(Tooltip.create(directionTooltip()))
+        refreshButton?.setTooltip(
+            Tooltip.create(
+                Component.translatable(
+                    when {
+                        loading -> MinecraftHistoryScreenKeys.QUERY_LOADING_TOOLTIP
+                        session.controller.isRefreshCoolingDown() -> MinecraftHistoryScreenKeys.QUERY_COOLDOWN_TOOLTIP
+                        else -> MinecraftHistoryScreenKeys.REFRESH_TOOLTIP
+                    },
+                ),
             ),
         )
         previousButton?.active = canQuery && list.previousCursor != null
@@ -432,11 +429,11 @@ internal class HistoryListScreen(
             else -> null
         }
         listOf(scopeButton to scopeTooltip(), sortButton to sortTooltip(), directionButton to directionTooltip()).forEach { (button, tooltip) ->
-            button?.tooltip = Tooltip.create(tooltip.copy().also { text -> queryHint?.let { text.append("\n").append(it.copy().withStyle(ChatFormatting.YELLOW)) } })
+            button?.setTooltip(Tooltip.create(tooltip.copy().also { text -> queryHint?.let { text.append("\n").append(it.copy().withStyle(ChatFormatting.YELLOW)) } }))
         }
-        previousButton?.tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_PREVIOUS_PAGE, MinecraftHistoryScreenKeys.HINT_FIRST_PAGE, queryHint))
-        nextButton?.tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_PAGE, MinecraftHistoryScreenKeys.HINT_LAST_PAGE, queryHint))
-        retryButton?.tooltip = queryHint?.let(Tooltip::create)
+        previousButton?.setTooltip(Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_PREVIOUS_PAGE, MinecraftHistoryScreenKeys.HINT_FIRST_PAGE, queryHint)))
+        nextButton?.setTooltip(Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_PAGE, MinecraftHistoryScreenKeys.HINT_LAST_PAGE, queryHint)))
+        retryButton?.setTooltip(queryHint?.let(Tooltip::create))
         HistoryScreenText.archiveStatus(archiveStatus)?.let { message ->
             context.centeredText(font, message, width / 2, layout.statusY, 0xffff55)
         }
@@ -471,7 +468,7 @@ internal class HistoryListScreen(
             )
         }
         renderWidgets(context, pointerX, pointerY, delta)
-        hoveredEntry?.let { context.renderComponentTooltip(font, it, mouseX, mouseY) }
+        hoveredEntry?.let { context.setComponentTooltipForNextFrame(font, it, mouseX, mouseY) }
         dropdown.render(context, font, height, mouseX, mouseY)
     }
 
@@ -617,10 +614,6 @@ internal class HistoryListScreen(
     }
 
     /** 下拉清單展開時，暫停底層控制項的提示框。 */
-    override fun setTooltipForNextRenderPass(lines: List<FormattedCharSequence>, positioner: ClientTooltipPositioner, focused: Boolean) {
-        if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
-    }
-
     override fun isPauseScreen(): Boolean = false
 
     override fun onClose() {

@@ -1,5 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Matrix3f
 import org.joml.Quaternionf
@@ -13,7 +14,7 @@ class PoseScalingTest {
     @Test
     fun `stretching keeps the previous normal transform`() {
         val matrices = PoseStack()
-        matrices.mulPose(Quaternionf().rotateY(0.5f))
+        matrices.applyRotation(Quaternionf().rotateY(0.5f))
         val before = Matrix3f(matrices.last().normal())
 
         matrices.scaleKeepingNormals(0.2f, 0.4f, 0.3f)

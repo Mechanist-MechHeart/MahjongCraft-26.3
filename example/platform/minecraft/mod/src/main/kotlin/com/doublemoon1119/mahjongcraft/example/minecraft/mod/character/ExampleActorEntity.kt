@@ -3,6 +3,8 @@ package com.doublemoon1119.mahjongcraft.example.minecraft.mod.character
 import com.doublemoon1119.mahjongcraft.example.minecraft.character.ExampleActorControl
 import com.doublemoon1119.mahjongcraft.example.minecraft.mod.character.ExampleActorPose
 import com.doublemoon1119.mahjongcraft.platform.minecraft.api.seating.SeatRequest
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.core.Rotations
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.InteractionHand
@@ -15,6 +17,8 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.GameRules
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.Vec3
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
@@ -68,19 +72,23 @@ class ExampleActorEntity(type: EntityType<out ArmorStand>, world: Level) : Armor
         if (ownerId != player.uuid.toKotlinUuid()) return false
         stopRiding()
         discard()
-        if (!player.abilities.instabuild && level().gameRules.getBoolean(GameRules.RULE_DOENTITYDROPS)) spawnAtLocation(ItemStack(ExampleActors.item))
+        if (!player.abilities.instabuild && level().gameRules.getBooleanOr(GameRules.RULE_DOENTITYDROPS, false)) spawnAtLocation(ItemStack(ExampleActors.item))
         return true
     }
 
     /** 保存放置者，借用期間的暫時姿態仍以接管前狀態保存。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         super.addAdditionalSaveData(nbt)
         ownerId?.let { nbt.putUUID(OWNER_KEY, it.toJavaUuid()) }
         control.savedState?.writeOriginal(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     /** 缺少或無效的放置者保持未授權，不推測或重新指定主人。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         super.readAdditionalSaveData(nbt)
         ownerId = if (nbt.hasUUID(OWNER_KEY)) nbt.getUUID(OWNER_KEY).toKotlinUuid() else null
         setShowArms(true)

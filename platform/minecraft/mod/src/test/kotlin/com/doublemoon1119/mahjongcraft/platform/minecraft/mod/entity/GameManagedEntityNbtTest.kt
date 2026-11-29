@@ -71,7 +71,7 @@ class GameManagedEntityNbtTest {
 
         GameManagedEntityNbt.write(nbt, managedByGame = false, tableId = null)
 
-        assertEquals("value", nbt.getString("OtherKey"))
+        assertEquals("value", nbt.getStringOr("OtherKey", ""))
     }
 
     /** 保留 NBT 原生數值布林的讀取行為，不把已管理物件因數值型別不同而解鎖。 */

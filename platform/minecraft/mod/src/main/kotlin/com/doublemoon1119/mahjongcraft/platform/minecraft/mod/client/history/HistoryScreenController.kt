@@ -255,14 +255,14 @@ class HistoryScreenController internal constructor(
     override fun automationReplayTo(step: Int): Boolean = active?.controller?.replayTo(step) == true
 
     override fun automationOpenReplayVisibility(): Boolean {
-        val replay = Minecraft.getInstance().screen as? HistoryReplayScreen ?: return false
+        val replay = Minecraft.getInstance().gui.screen() as? HistoryReplayScreen ?: return false
         replay.openVisibility()
-        return Minecraft.getInstance().screen is HistoryReplayVisibilityScreen
+        return Minecraft.getInstance().gui.screen() is HistoryReplayVisibilityScreen
     }
 
     override fun automationShowReplayPanels(shown: Boolean): Boolean {
         val session = active ?: return false
-        if (Minecraft.getInstance().screen !is HistoryReplayScreen) return false
+        if (Minecraft.getInstance().gui.screen() !is HistoryReplayScreen) return false
         val players = session.controller.state.value.replay?.state?.players ?: return false
         session.replayVisibility.roundInfo = shown
         players.forEach { player -> session.replayVisibility.setPlayerInfo(player.initialSeatIndex, shown) }

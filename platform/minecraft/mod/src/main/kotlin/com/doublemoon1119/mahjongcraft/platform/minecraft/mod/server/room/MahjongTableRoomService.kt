@@ -60,8 +60,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerPlayer
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
@@ -354,7 +354,7 @@ class MahjongTableRoomService internal constructor(
      */
     private fun isTableReachable(tableId: Uuid, player: ServerPlayer): Boolean {
         val location = tableLocationRegistry.get(tableId)?.location ?: return false
-        if (player.serverLevel().dimension().location().toString() != location.dimensionId) return false
+        if (player.level().dimension().identifier().toString() != location.dimensionId) return false
         return player.distanceToSqr(location.x + 0.5, location.y + 0.5, location.z + 0.5) <= MAX_ROOM_SCREEN_DISTANCE_SQUARED
     }
 

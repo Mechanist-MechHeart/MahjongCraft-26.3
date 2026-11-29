@@ -48,7 +48,7 @@ class SeatPlacementContext private constructor(
     fun canModify(box: AABB): Boolean {
         check(world.server.isSameThread) { "Seat placement requires the server thread" }
         if (player.isSpectator || !player.abilities.mayBuild || player.level() !== world) return false
-        if (box.minY < world.minBuildHeight || box.maxY >= world.maxBuildHeight || !world.worldBorder.isWithinBounds(box)) return false
+        if (box.minY < world.minY || box.maxY >= world.maxY || !world.worldBorder.isWithinBounds(box)) return false
         val minimum = BlockPos.containing(box.minX - 1.0, box.minY - 1.0, box.minZ - 1.0)
         val maximum = BlockPos.containing(box.maxX + 1.0, box.maxY, box.maxZ + 1.0)
         for (x in (minimum.x shr 4)..(maximum.x shr 4)) {
@@ -76,7 +76,7 @@ class SeatPlacementContext private constructor(
             SeatCollisionPolicy.blocks(
                 removed = it.isRemoved,
                 spectator = it.isSpectator,
-                physical = it is LivingEntity || it.canBeCollidedWith(),
+                physical = it is LivingEntity || it.canBeCollidedWith(null),
             )
         }.isEmpty()
 

@@ -11,6 +11,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModItems
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.event.TablePresentationBusyTracker
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.game.MahjongTableGameActionService
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.tile.EntityMahjongTileWallPresenter
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftPlayerFeedback
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftPlayerFeedbackPublisher
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongTileDimensions
@@ -23,10 +25,12 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
+import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityDimensions
 import net.minecraft.world.entity.EntityType
@@ -34,6 +38,9 @@ import net.minecraft.world.entity.Pose
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
+import net.minecraft.world.phys.Vec3
 import org.koin.core.context.GlobalContext
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
@@ -331,7 +338,7 @@ class MahjongTileEntity(
     }
 
     /** 還原姿態名稱，非法值使用安全預設。 */
-    override fun deserializeCustomStep(nbt: CompoundTag): MahjongTilePose = MahjongTilePose.fromNameOrDefault(nbt.getString(NBT_KEY_POSE))
+    override fun deserializeCustomStep(nbt: CompoundTag): MahjongTilePose = MahjongTilePose.fromNameOrDefault(nbt.getStringOr(NBT_KEY_POSE, ""))
 
     /**
      * 將牌標記為指定正式牌局桌子管理。[tileAssetKey] 的 setter 會因此自動鎖定為 [UNKNOWN_TILE_ASSET_KEY]。
@@ -361,7 +368,7 @@ class MahjongTileEntity(
     }
 
     /** 依 server policy 決定是否提供物理阻擋。展示交接後的隱形牌不得繼續形成看不見的牆。 */
-    override fun canBeCollidedWith(): Boolean = !isInvisible && physicalCollisionEnabled
+    override fun canBeCollidedWith(other: Entity?): Boolean = !isInvisible && physicalCollisionEnabled
 
     /** 麻將牌彼此永遠不產生物理碰撞，其他 entity 則依目前 server policy 與原版規則處理。 */
     override fun canCollideWith(other: Entity): Boolean = !isInvisible &&
@@ -406,7 +413,7 @@ class MahjongTileEntity(
      * @param player 互動的玩家。
      * @param hand 使用的手。此 entity 的互動不區分主手與副手。
      */
-    override fun interact(player: Player, hand: InteractionHand): InteractionResult {
+    override fun interact(player: Player, hand: InteractionHand, location: Vec3): InteractionResult {
         if (managedByGame) return interactManaged(player)
         if (level().isClientSide) return InteractionResult.SUCCESS
 
@@ -463,7 +470,7 @@ class MahjongTileEntity(
         val player = attacker as? Player ?: return false
         if (!level().isClientSide) {
             if (!player.abilities.instabuild) {
-                spawnAtLocation(asItemStack())
+                spawnAtLocation(level() as ServerLevel, asItemStack())
             }
             playSound(SoundEvents.ITEM_FRAME_BREAK, 1.0f, 1.0f)
             discard()
@@ -510,22 +517,24 @@ class MahjongTileEntity(
      * （[readAnimationQueueFromNbt]），動畫播放中離開世界時牌才不會卡在半空——佇列裡
      * 還沒播完的 step 會在世界重新載入、entity 開始被 tick 之後自動接續播放，不需要另外觸發。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         val management = GameManagedEntityNbt.read(nbt)
         managedByGame = management.managedByGame
         managedTableId = management.tableId
-        tileAssetKey = nbt.getString(NBT_KEY_TILE)
-        tilePose = MahjongTilePose.fromNameOrDefault(nbt.getString(NBT_KEY_POSE))
+        tileAssetKey = nbt.getStringOr(NBT_KEY_TILE, "")
+        tilePose = MahjongTilePose.fromNameOrDefault(nbt.getStringOr(NBT_KEY_POSE, ""))
         entityData.set(ACTION_POPUP_KIND, TileActionPopupKindNbt.read(nbt, NBT_KEY_ACTION_POPUP_KIND).name)
-        entityData.set(ACTION_POPUP_START_GAME_TIME, nbt.getLong(NBT_KEY_ACTION_POPUP_START_GAME_TIME))
-        entityData.set(ACTION_POPUP_END_GAME_TIME, nbt.getLong(NBT_KEY_ACTION_POPUP_END_GAME_TIME))
-        entityData.set(MELD_ACTION_POPUP_TILES, nbt.getString(NBT_KEY_MELD_ACTION_POPUP_TILES))
+        entityData.set(ACTION_POPUP_START_GAME_TIME, nbt.getLongOr(NBT_KEY_ACTION_POPUP_START_GAME_TIME, 0L))
+        entityData.set(ACTION_POPUP_END_GAME_TIME, nbt.getLongOr(NBT_KEY_ACTION_POPUP_END_GAME_TIME, 0L))
+        entityData.set(MELD_ACTION_POPUP_TILES, nbt.getStringOr(NBT_KEY_MELD_ACTION_POPUP_TILES, ""))
         nonBlockingPresentationUntilGameTime = NonBlockingPresentationLeaseCodec.read(nbt)
         readAnimationQueueFromNbt(nbt)
     }
 
     /** 將牌面、姿態、管理狀態與動畫佇列寫入世界存檔，理由同 [readAdditionalSaveData]。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         nbt.putString(NBT_KEY_TILE, tileAssetKey)
         nbt.putString(NBT_KEY_POSE, tilePose.name)
         GameManagedEntityNbt.write(nbt, managedByGame, managedTableId)
@@ -535,6 +544,8 @@ class MahjongTileEntity(
         nbt.putString(NBT_KEY_MELD_ACTION_POPUP_TILES, entityData[MELD_ACTION_POPUP_TILES])
         NonBlockingPresentationLeaseCodec.write(nbt, nonBlockingPresentationUntilGameTime)
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -653,4 +664,7 @@ class MahjongTileEntity(
         private val ANIMATION_LEAN: EntityDataAccessor<Float> =
             SynchedEntityData.defineId(MahjongTileEntity::class.java, EntityDataSerializers.FLOAT)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

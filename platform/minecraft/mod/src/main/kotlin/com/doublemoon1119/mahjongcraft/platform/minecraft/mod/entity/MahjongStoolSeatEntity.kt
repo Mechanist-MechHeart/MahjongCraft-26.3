@@ -3,13 +3,15 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.block.MahjongStoolBlock
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
 import net.minecraft.core.BlockPos
-import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.vehicle.DismountHelper
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
@@ -83,7 +85,7 @@ class MahjongStoolSeatEntity(
      * @param amount 傷害量。此座位一律不受傷害。
      * @return 一律回傳 `false`，表示傷害未造成效果。
      */
-    override fun hurt(source: DamageSource, amount: Float): Boolean = false
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 
     override fun defineSyncedData(data: SyncedDataDefiner) = Unit
 
@@ -92,14 +94,14 @@ class MahjongStoolSeatEntity(
      *
      * @param nbt 未使用的 entity 持久化資料。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun readAdditionalSaveData(input: ValueInput) = Unit
 
     /**
      * 座位不保存額外資料。
      *
      * @param nbt 未使用的 entity 持久化資料。
      */
-    override fun addAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun addAdditionalSaveData(output: ValueOutput) = Unit
 
     /** 座位的查詢。 */
     companion object {

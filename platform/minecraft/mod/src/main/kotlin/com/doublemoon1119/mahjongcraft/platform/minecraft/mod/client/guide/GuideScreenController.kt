@@ -1,7 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.guide
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.catalogue.BuiltInRuleCatalogueCategoryIds
-import com.doublemoon1119.mahjongcraft.platform.minecraft.config.MinecraftClientConfigScreenKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.guide.MinecraftGuideScreenKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.catalogue.RuleCatalogueScreenController
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.MahjongClientConfigScreenController
@@ -15,6 +14,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.resources.Identifier
 
 /**
  * 開啟「如何開始」畫面：麻將手冊入口、按鍵（預設未綁定）與指令。
@@ -61,9 +61,9 @@ class GuideScreenController internal constructor(
         openKeyBinding = events.registerKeyMapping(
             mapping = KeyMapping(
                 MinecraftGuideScreenKeys.OPEN_KEY,
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 InputConstants.UNKNOWN.value,
-                MinecraftClientConfigScreenKeys.KEY_CATEGORY,
+                keyCategory,
             ),
         )
         events.onClientTickEnd(::tick)
@@ -105,7 +105,7 @@ class GuideScreenController internal constructor(
      * @param returnScreen 返回時回到的畫面。關回遊戲時為 null。
      */
     private fun open(client: Minecraft, returnScreen: Screen?) {
-        client.setScreenAndShow(
+        client.gui.setScreen(
             GuideScreen(
                 tileFaces = tileFaces,
                 hudPreview = hudPreview,
@@ -132,4 +132,8 @@ class GuideScreenController internal constructor(
             GuideAction.RULE_BASICS -> ruleCatalogueScreens.openFrom(returnScreen = returnScreen, categoryId = BuiltInRuleCatalogueCategoryIds.BASICS)
         }
     }
+
+    /** 26.3 的按鍵分類要先登記，標籤取自 `key.category.<識別碼>` 的翻譯。 */
+    private val keyCategory: KeyMapping.Category =
+        KeyMapping.Category.register(Identifier.fromNamespaceAndPath("mahjongcraft", "config"))
 }

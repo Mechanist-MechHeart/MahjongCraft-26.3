@@ -32,7 +32,7 @@ class MahjongStoolSeatProvider(
      * @return 位置已載入且確實為麻將凳時的單一目標，否則為空列表。
      */
     override fun resolve(world: ServerLevel, request: SeatRequest): List<SeatTarget<ServerLevel, Entity>> {
-        if (request.dimensionId != world.dimension().location().toString()) return emptyList()
+        if (request.dimensionId != world.dimension().identifier().toString()) return emptyList()
         val stoolPos = BlockPos.containing(
             request.seat.x,
             request.seat.y,
@@ -67,7 +67,7 @@ private class MahjongStoolSeatTarget(
 ) : SeatTarget<ServerLevel, Entity> {
     /** 以維度、方塊座標與單一子座位識別這張凳子。 */
     override val identity: SeatIdentity = SeatIdentity(
-        dimensionId = world.dimension().location().toString(),
+        dimensionId = world.dimension().identifier().toString(),
         kind = BLOCK_KIND,
         key = "${stoolPos.x},${stoolPos.y},${stoolPos.z}",
         slot = MAIN_SLOT,

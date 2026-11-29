@@ -41,4 +41,9 @@ internal class AlphaVertexConsumer(
         /** 0 到 255 的顏色分量上限。 */
         const val MAX_CHANNEL = 255
     }
+    override fun setColor(color: Int): VertexConsumer = apply { delegate.setColor(color) }
+
+    override fun setUv3(u: Float, v: Float): VertexConsumer = apply { delegate.setUv3(u, v) }
+
+    override fun setLineWidth(width: Float): VertexConsumer = apply { delegate.setLineWidth(width) }
 }

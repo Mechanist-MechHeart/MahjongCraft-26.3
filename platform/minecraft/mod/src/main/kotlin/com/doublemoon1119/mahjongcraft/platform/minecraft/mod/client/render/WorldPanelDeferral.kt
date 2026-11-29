@@ -1,60 +1,29 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientEvents
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.ModelViewMatrix
-import com.mojang.blaze3d.systems.RenderSystem
-import com.mojang.blaze3d.vertex.PoseStack
-import net.minecraft.client.Minecraft
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Matrix3f
 import org.joml.Matrix4f
 
 /**
- * 世界中的面板等整個世界畫完才畫（[ClientEvents.onWorldRenderFinished]），依離鏡頭的距離由遠到近繪製。
+ * 世界中的面板繪製入口。
  *
- * - 面板與牌、玩家同在實體階段畫時，原版不依遠近排序實體，面板後方較晚畫的實體會被擋住。
- *   延到最後畫，面板的半透明底色就能透出後方的一切。
- * - 開了光影時，光影模組畫完世界後才補上陰影與後製。面板等這些都完成才畫，不會被玩家或方塊的影子蓋到，外觀與沒開光影時相同。
- * - 光影的陰影那一輪不畫面板，面板不在桌面投下影子。
- * - 不在世界繪製期間時（例如牌譜回放的畫面場景）照常立刻畫。
+ * 舊版會把面板延到「整個世界畫完」再依離鏡頭距離由遠到近畫，避免後方較晚繪製的實體蓋住面板。
+ * 26.3 的世界幾何改成先收集提交節點、再由原版依圖層排序繪製，這個時間點與排序都由原版決定，
+ * 因此這裡改成直接畫，並由 [StagedMultiBufferSource] 把頂點交給提交收集器。
+ *
+ * 已知差異：同一批提交內較晚送出的實體仍可能蓋住面板，與舊版「一律最後畫」不同。
  */
 internal object WorldPanelDeferral {
-    /** 這一幀收集的面板。 */
-    private val queue = WorldPanelQueue()
-
     /**
-     * 登記世界繪製的開始與畫完。
-     *
-     * @param events 登記用戶端事件用的事件來源。
-     */
-    fun register(events: ClientEvents) {
-        events.onWorldRenderStart { queue.beginFrame() }
-        events.onWorldRenderFinished { drawPending() }
-    }
-
-    /**
-     * 畫一個面板：世界繪製期間記下目前的座標轉換，等世界畫完再畫。其他時候立刻畫。
+     * 畫一個面板。
      *
      * @param matrices 面板位置的座標轉換。
-     * @param consumers 立刻畫時使用的繪製緩衝來源。
+     * @param consumers 繪製緩衝來源。
      * @param panel 以指定的座標轉換與繪製緩衝畫出整個面板。
      */
     fun draw(matrices: PoseStack, consumers: MultiBufferSource, panel: (PoseStack, MultiBufferSource) -> Unit) {
-        if (ShaderShadowPass.active()) return
-        val entry = matrices.last()
-        val (position, normal) = cameraSpaceTransform(RenderSystem.getModelViewMatrix(), entry.pose(), entry.normal())
-        val distanceSquared = position.m30().toDouble().let { it * it } +
-            position.m31().toDouble().let { it * it } +
-            position.m32().toDouble().let { it * it }
-        val queued = queue.submit(distanceSquared) {
-            val stack = PoseStack()
-            stack.last().pose().set(position)
-            stack.last().normal().set(normal)
-            val immediate = Minecraft.getInstance().renderBuffers().bufferSource()
-            panel(stack, immediate)
-            immediate.endBatch()
-        }
-        if (!queued) panel(matrices, consumers)
+        panel(matrices, consumers)
     }
 
     /**
@@ -69,23 +38,4 @@ internal object WorldPanelDeferral {
      * @return 新的座標轉換與法向量轉換。不改動傳入的矩陣。
      */
     internal fun cameraSpaceTransform(modelView: Matrix4f, pose: Matrix4f, normal: Matrix3f): Pair<Matrix4f, Matrix3f> = Matrix4f(modelView).mul(pose) to Matrix3f().set(modelView).mul(normal)
-
-    /**
-     * 畫出這一幀收集的面板。
-     *
-     * 記下的座標轉換已經包含鏡頭的轉向（[cameraSpaceTransform]），所以畫的期間把繪製狀態的模型檢視矩陣設為單位矩陣。
-     */
-    private fun drawPending() {
-        val panels = queue.drain()
-        if (panels.isEmpty()) return
-        ModelViewMatrix.push()
-        ModelViewMatrix.setIdentity()
-        ModelViewMatrix.apply()
-        try {
-            panels.forEach { it() }
-        } finally {
-            ModelViewMatrix.pop()
-            ModelViewMatrix.apply()
-        }
-    }
 }

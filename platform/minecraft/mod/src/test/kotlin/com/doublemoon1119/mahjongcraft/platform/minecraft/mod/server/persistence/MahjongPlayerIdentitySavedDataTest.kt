@@ -37,7 +37,7 @@ class MahjongPlayerIdentitySavedDataTest {
         val playerId = UUID.randomUUID()
         val entries = MahjongPlayerIdentitySavedData.create().apply {
             remember(playerId, "PlayerOne")
-        }.writeData(CompoundTag()).getList("Entries", Tag.TAG_COMPOUND.toInt())
+        }.writeData(CompoundTag()).getListOrEmpty("Entries")
         entries.add(CompoundTag().apply { putString("PlayerId", "invalid") })
         val nbt = CompoundTag().apply {
             putInt("Version", MahjongPlayerIdentitySavedData.CURRENT_VERSION)

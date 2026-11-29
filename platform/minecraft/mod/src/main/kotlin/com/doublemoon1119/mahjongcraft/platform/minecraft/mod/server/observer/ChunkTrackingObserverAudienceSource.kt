@@ -8,8 +8,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationReg
 import kotlinx.coroutines.withContext
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
 

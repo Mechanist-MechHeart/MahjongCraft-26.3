@@ -3,10 +3,9 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.fitClientText
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import kotlin.time.Duration
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 文字過寬時捲動，並在游標每次重新進入後從頭播放的按鈕。
@@ -109,19 +108,16 @@ internal class RestartableMarqueeButtonWidget private constructor(
         )
     }
 
-    override fun clicked(mouseX: Double, mouseY: Double): Boolean = clickClip?.invoke(mouseX, mouseY) != false && super.clicked(mouseX, mouseY)
-
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
 
         val button = event.button()
-        if (button != SECONDARY_MOUSE_BUTTON || !pressesOnSecondaryClick) return super.mouseClicked(mouseX, mouseY, button)
-        if (!active || !visible || !clicked(mouseX, mouseY)) return false
+        if (button != SECONDARY_MOUSE_BUTTON || !pressesOnSecondaryClick) return super.mouseClicked(event, doubleClick)
+        if (!active || !visible || !isMouseOver(mouseX, mouseY)) return false
         playDownSound(Minecraft.getInstance().soundManager)
-        CycleButtonInput.duringSecondaryClick { onPress() }
+        CycleButtonInput.duringSecondaryClick { onPress.onPress(this) }
         return true
     }
 
@@ -159,11 +155,6 @@ internal class RestartableMarqueeButtonWidget private constructor(
         context.text(textRenderer, text, x + padding - scrollX, textY, color)
         context.disableScissor()
     }
-
-    override fun adjustTooltipPositioner(base: ClientTooltipPositioner): ClientTooltipPositioner = ScreenFittingTooltipPositioner(
-        base = base,
-        shownSince = tooltipStartedAt,
-    )
 
     /**
      * 設定按鈕的位置與尺寸。預設位於原點，寬 150、高 20。

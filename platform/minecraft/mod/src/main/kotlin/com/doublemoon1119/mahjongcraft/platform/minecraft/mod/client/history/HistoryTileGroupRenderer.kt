@@ -84,8 +84,8 @@ internal class HistoryTileGroupRenderer(
                 context.drawOutline(left, top, right, bottom, TAKEN_COLOR)
             } else {
                 context.pose().pushMatrix()
-                context.pose().translate((x + placement.x).toDouble(), (y + placement.y).toDouble(), 0.0)
-                context.pose().scale(nominalWidth / BASE_WIDTH, nominalHeight / BASE_HEIGHT, 1f)
+                context.pose().translate(x + placement.x, y + placement.y)
+                context.pose().scale(nominalWidth / BASE_WIDTH, nominalHeight / BASE_HEIGHT)
                 faces.renderGui(context, asset, 0, 0, BASE_WIDTH, BASE_HEIGHT, placement.orientation, tileAppearance)
                 context.pose().popMatrix()
             }

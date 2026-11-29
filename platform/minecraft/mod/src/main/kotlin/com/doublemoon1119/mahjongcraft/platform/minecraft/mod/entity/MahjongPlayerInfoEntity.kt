@@ -9,6 +9,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.block.MahjongTable
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.DistinctFailureGate
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.MahjongPlayerInfoEntry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.MahjongPlayerScoreChange
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableOverlayVisibility
@@ -20,8 +22,13 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 
 /**
@@ -147,7 +154,7 @@ class MahjongPlayerInfoEntity(
         if (MahjongTableLookup.find(level(), pos, expectedId) == null) discard()
     }
 
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
     override fun isPushable(): Boolean = false
     override fun isPickable(): Boolean = false
     override fun applyCustomStep(step: Nothing) = error("Player info has no custom animation step")
@@ -163,20 +170,22 @@ class MahjongPlayerInfoEntity(
         data.define(SCORE_CHANGES, "[]")
     }
 
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        entityData.set(PLAYERS, nbt.getString(NBT_PLAYERS).ifBlank { "[]" })
-        dealerPlayerId = nbt.getString(NBT_DEALER).takeIf(String::isNotBlank)?.let { Uuid.parse(it) }
-        entityData.set(TABLE_FACING, mahjongTableFacingFromNameOrDefault(nbt.getString(NBT_FACING)).name)
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
+        entityData.set(PLAYERS, nbt.getStringOr(NBT_PLAYERS, "").ifBlank { "[]" })
+        dealerPlayerId = nbt.getStringOr(NBT_DEALER, "").takeIf(String::isNotBlank)?.let { Uuid.parse(it) }
+        entityData.set(TABLE_FACING, mahjongTableFacingFromNameOrDefault(nbt.getStringOr(NBT_FACING, "")).name)
         managedTableId = ManagedTableNbt.read(nbt)
         if (nbt.contains(NBT_CONTROLLER_X)) {
-            controllerPos = BlockPos(nbt.getInt(NBT_CONTROLLER_X), nbt.getInt(NBT_CONTROLLER_Y), nbt.getInt(NBT_CONTROLLER_Z))
+            controllerPos = BlockPos(nbt.getIntOr(NBT_CONTROLLER_X, 0), nbt.getIntOr(NBT_CONTROLLER_Y, 0), nbt.getIntOr(NBT_CONTROLLER_Z, 0))
         }
         hiddenUntilGameTime = TableOverlayVisibilityNbt.read(nbt)
         readAnimationQueueFromNbt(nbt)
         applyVisibility()
     }
 
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         nbt.putString(NBT_PLAYERS, entityData[PLAYERS])
         dealerPlayerId?.let { nbt.putString(NBT_DEALER, it.toString()) }
         nbt.putString(NBT_FACING, entityData[TABLE_FACING])
@@ -188,6 +197,8 @@ class MahjongPlayerInfoEntity(
         }
         TableOverlayVisibilityNbt.write(nbt, hiddenUntilGameTime)
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     /** 依已保存的期限設定伺服器隱藏狀態。每個伺服器 tick 與期限變更時套用，是隱藏狀態的唯一來源。 */
@@ -214,6 +225,9 @@ class MahjongPlayerInfoEntity(
         private val MANAGED_TABLE_ID: EntityDataAccessor<String> = SynchedEntityData.defineId(MahjongPlayerInfoEntity::class.java, EntityDataSerializers.STRING)
         private val SCORE_CHANGES: EntityDataAccessor<String> = SynchedEntityData.defineId(MahjongPlayerInfoEntity::class.java, EntityDataSerializers.STRING)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }
 
 /**

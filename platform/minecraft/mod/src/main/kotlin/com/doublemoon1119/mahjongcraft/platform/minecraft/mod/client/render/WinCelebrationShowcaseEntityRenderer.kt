@@ -20,7 +20,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongTile
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.ShowcaseCardSnapshot
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.WinCelebrationCinematicTimeline
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.WinCelebrationShowcaseEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.cameraFacingRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.render
@@ -39,20 +42,15 @@ import com.mojang.math.Axis
 import net.minecraft.client.gui.Font
 import net.minecraft.client.model.geom.ModelLayers
 import net.minecraft.client.model.geom.ModelPart
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.renderer.block.BlockRenderDispatcher
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.ARGB
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
-import net.minecraft.world.level.block.Blocks
 import org.joml.Matrix4f
 import org.joml.Quaternionf
 import org.joml.Vector3f
@@ -75,9 +73,7 @@ class WinCelebrationShowcaseEntityRenderer(
     private val showcaseRegistry: WinCelebrationShowcaseRegistry,
     private val tileFaceRenderer: MahjongTileFaceRenderer,
     private val tileAppearanceResolver: ClientTileAppearanceResolver,
-) : EntityRenderer<WinCelebrationShowcaseEntity>(context) {
-    private val itemRenderer = context.itemRenderer
-    private val blockRenderManager: BlockRenderDispatcher = context.blockRenderDispatcher
+) : BridgedEntityRenderer<WinCelebrationShowcaseEntity>(context) {
     private val textRenderer = context.font
     private val elytraRoot: ModelPart = context.bakeLayer(ModelLayers.ELYTRA)
     private val leftWing: ModelPart = elytraRoot.getChild("left_wing")
@@ -86,15 +82,15 @@ class WinCelebrationShowcaseEntityRenderer(
     private val tntStack = ItemStack(Items.TNT)
     private val flintAndSteelStack = ItemStack(Items.FLINT_AND_STEEL)
 
-    override fun render(
+    override fun renderEntity(
         entity: WinCelebrationShowcaseEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<WinCelebrationShowcaseEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         val elapsed = entity.elapsedTicks(tickDelta)
         val duration = (entity.endGameTime - entity.startGameTime).toDouble()
         if (duration <= 0.0 || elapsed !in 0.0..<duration) return
@@ -165,7 +161,7 @@ class WinCelebrationShowcaseEntityRenderer(
             matrices.scale((TNT_WORLD_SCALE * handoff * pulse).toFloat(), (TNT_WORLD_SCALE * handoff * pulse).toFloat(), (TNT_WORLD_SCALE * handoff * pulse).toFloat())
             if (elapsed >= IGNITION_TICK && tntFlashVisible(fuse)) renderTntFlash(matrices, consumers, fuse)
             matrices.translate(-0.5, 0.0, -0.5)
-            blockRenderManager.renderSingleBlock(Blocks.TNT.defaultBlockState(), matrices, consumers, light, OverlayTexture.NO_OVERLAY)
+            drawTntCuboid(matrices, consumers)
             matrices.popPose()
         }
         if (elapsed in IGNITION_TICK..<FUSE_TICK) renderIgnitionSparks(entity, elapsed, billboardRotation, matrices, consumers)
@@ -182,7 +178,7 @@ class WinCelebrationShowcaseEntityRenderer(
      * @param fuse 引信燃燒進度，用來調整範圍與透明度。
      */
     private fun renderTntFlash(matrices: PoseStack, consumers: MultiBufferSource, fuse: Double) {
-        val buffer = consumers.getBuffer(RenderType.lightning())
+        val buffer = consumers.getBuffer(RenderTypes.lightning())
         val matrix = matrices.last().pose()
         val extent = 0.505 + fuse * 0.012
         val alpha = (155 + fuse * 100).toInt()
@@ -220,7 +216,7 @@ class WinCelebrationShowcaseEntityRenderer(
     ) {
         val progress = ((elapsed - IGNITION_TICK) / (FUSE_TICK - IGNITION_TICK)).coerceIn(0.0, 1.0)
         val origin = Vector3f(0.0f, (TABLE_SURFACE_HEIGHT + TNT_WORLD_SCALE).toFloat(), 0.0f)
-        val buffer = consumers.getBuffer(RenderType.lightning())
+        val buffer = consumers.getBuffer(RenderTypes.lightning())
         val matrix = matrices.last().pose()
         repeat(7) { index ->
             val angle = seededUnit(entity.animationSeed, index * 37) * PI * 2.0
@@ -250,7 +246,7 @@ class WinCelebrationShowcaseEntityRenderer(
     ) {
         val explosionProgress = ((elapsed - EXPLOSION_TICK) / EXPLOSION_VISUAL_TICKS).coerceIn(0.0, 1.0)
         val centerY = TABLE_SURFACE_HEIGHT + TNT_AIR_HEIGHT + TNT_WORLD_SCALE / 2.0
-        val buffer = consumers.getBuffer(RenderType.lightning())
+        val buffer = consumers.getBuffer(RenderTypes.lightning())
         val matrix = matrices.last().pose()
         if (explosionProgress < 0.10) {
             val flashRadius = 0.18 + explosionProgress / 0.10 * 1.15
@@ -329,10 +325,10 @@ class WinCelebrationShowcaseEntityRenderer(
         val size = (SMOKE_START_SIZE + progress * SMOKE_GROWTH + sizeVariance).toFloat()
         matrices.pushPose()
         matrices.translate(position.x.toDouble(), position.y.toDouble(), position.z.toDouble())
-        matrices.mulPose(billboardRotation)
+        matrices.applyRotation(billboardRotation)
         val entry = matrices.last()
         val smokeFrame = (progress * SMOKE_TEXTURES.size).toInt().coerceIn(0, SMOKE_TEXTURES.lastIndex)
-        val buffer = consumers.getBuffer(RenderType.entityTranslucent(SMOKE_TEXTURES[smokeFrame]))
+        val buffer = consumers.getBuffer(RenderTypes.entityTranslucent(SMOKE_TEXTURES[smokeFrame]))
         val color = if (index % 4 == 0) EXPLOSION_WHITE_COLOR else SMOKE_COLOR
         texturedVertex(buffer, entry.pose(), entry, -size, -size, 0f, 0f, 1f, 15728880, alpha / 255.0, color)
         texturedVertex(buffer, entry.pose(), entry, size, -size, 0f, 1f, 1f, 15728880, alpha / 255.0, color)
@@ -412,11 +408,11 @@ class WinCelebrationShowcaseEntityRenderer(
             SHOWCASE_HEIGHT + WINNING_TILE_HEIGHT_OFFSET - (1.0 - entranceEase) * CARD_ENTRANCE_DROP + bob,
             offset.z.toDouble(),
         )
-        matrices.mulPose(billboardRotation)
+        matrices.applyRotation(billboardRotation)
         matrices.translate(0.0, 0.0, WINNING_TILE_FORWARD_OFFSET)
-        matrices.mulPose(Axis.YP.rotationDegrees((360.0 * easeOut(entranceEase)).toFloat()))
+        matrices.applyRotation(Axis.YP.rotationDegrees((360.0 * easeOut(entranceEase)).toFloat()))
         if (entranceProgress >= 1.0) {
-            matrices.mulPose(Axis.XP.rotationDegrees((sin((elapsed - FLIGHT_END_TICK - CARD_ENTRANCE_TICKS) * WINNING_TILE_PITCH_SPEED) * WINNING_TILE_PITCH_DEGREES).toFloat()))
+            matrices.applyRotation(Axis.XP.rotationDegrees((sin((elapsed - FLIGHT_END_TICK - CARD_ENTRANCE_TICKS) * WINNING_TILE_PITCH_SPEED) * WINNING_TILE_PITCH_DEGREES).toFloat()))
         }
         val entranceBounce = 1.0 + sin(entranceProgress * PI) * CARD_ENTRANCE_BOUNCE
         val scale = (fadeScale * entranceBounce).toFloat()
@@ -542,12 +538,12 @@ class WinCelebrationShowcaseEntityRenderer(
                 )
             }
         }
-        matrices.mulPose(poseRotation)
+        matrices.applyRotation(poseRotation)
         if (elapsed >= returnStart) {
-            matrices.mulPose(Axis.YP.rotationDegrees((360.0 * returnProgress).toFloat()))
+            matrices.applyRotation(Axis.YP.rotationDegrees((360.0 * returnProgress).toFloat()))
         }
         if (winningTile && entranceProgress >= 1.0) {
-            matrices.mulPose(Axis.XP.rotationDegrees((sin((elapsed - FLIGHT_END_TICK - CARD_ENTRANCE_TICKS) * WINNING_TILE_PITCH_SPEED) * WINNING_TILE_PITCH_DEGREES).toFloat()))
+            matrices.applyRotation(Axis.XP.rotationDegrees((sin((elapsed - FLIGHT_END_TICK - CARD_ENTRANCE_TICKS) * WINNING_TILE_PITCH_SPEED) * WINNING_TILE_PITCH_DEGREES).toFloat()))
             matrices.translate(0.0, 0.0, WINNING_TILE_FORWARD_OFFSET)
         }
         if (elapsed >= returnStart) {
@@ -563,17 +559,17 @@ class WinCelebrationShowcaseEntityRenderer(
             0.0
         }
         matrices.translate(0.0, 0.0, recoil)
-        matrices.mulPose(Axis.XP.rotationDegrees((-recoil * 80.0).toFloat()))
+        matrices.applyRotation(Axis.XP.rotationDegrees((-recoil * 80.0).toFloat()))
         if (elapsed in SHAKE_START_TICK..<SHAKE_END_TICK) {
             val envelope = sin((elapsed - SHAKE_START_TICK) / (SHAKE_END_TICK - SHAKE_START_TICK) * PI)
             val phase = (elapsed - SHAKE_START_TICK) * SHAKE_OSCILLATIONS * PI * 2.0 / (SHAKE_END_TICK - SHAKE_START_TICK) + seededPhase
-            matrices.mulPose(Axis.XP.rotationDegrees((sin(phase) * SHAKE_PITCH_DEGREES * envelope).toFloat()))
-            matrices.mulPose(Axis.ZP.rotationDegrees((sin(phase * SHAKE_SECONDARY_FREQUENCY_RATIO + PI / 3.0) * SHAKE_SECONDARY_TILT_DEGREES * envelope).toFloat()))
+            matrices.applyRotation(Axis.XP.rotationDegrees((sin(phase) * SHAKE_PITCH_DEGREES * envelope).toFloat()))
+            matrices.applyRotation(Axis.ZP.rotationDegrees((sin(phase * SHAKE_SECONDARY_FREQUENCY_RATIO + PI / 3.0) * SHAKE_SECONDARY_TILT_DEGREES * envelope).toFloat()))
         }
         if (card.backAppearanceId != null) {
             // 繞牌自身的縱軸翻面：平躺時牌背朝上，站起來後牌背朝向觀眾。
             matrices.pushPose()
-            matrices.mulPose(Axis.YP.rotationDegrees(180.0f))
+            matrices.applyRotation(Axis.YP.rotationDegrees(180.0f))
             renderTile(card.assetKey, card.backAppearanceId, appearance, ItemDisplayContext.HEAD, light, matrices, vertexConsumers)
             matrices.popPose()
         } else {
@@ -619,10 +615,10 @@ class WinCelebrationShowcaseEntityRenderer(
         val scale = visibility * lerp(EQUIPMENT_APPEAR_START_SCALE, 1.0, appearance)
         matrices.pushPose()
         matrices.translate(0.0, ELYTRA_ROOT_Y, ELYTRA_BACK_Z)
-        matrices.mulPose(Axis.ZP.rotationDegrees(180.0f))
+        matrices.applyRotation(Axis.ZP.rotationDegrees(180.0f))
         matrices.scale((ELYTRA_SCALE * scale).toFloat(), (ELYTRA_SCALE * scale).toFloat(), (ELYTRA_SCALE * scale).toFloat())
-        val buffer = consumers.getBuffer(RenderType.entityTranslucent(ELYTRA_TEXTURE))
-        elytraRoot.render(matrices, buffer, light, OverlayTexture.NO_OVERLAY, ARGB.ARGB32.color((appearance * visibility * 255).roundToInt().coerceIn(0, 255), 255, 255, 255))
+        val buffer = consumers.getBuffer(RenderTypes.entityTranslucent(ELYTRA_TEXTURE))
+        elytraRoot.render(matrices, buffer, light, OverlayTexture.NO_OVERLAY, ARGB.color((appearance * visibility * 255).roundToInt().coerceIn(0, 255), 255, 255, 255))
         matrices.popPose()
     }
 
@@ -653,12 +649,12 @@ class WinCelebrationShowcaseEntityRenderer(
         matrices.pushPose()
         matrices.translate(LEFT_HAND_X, RIGHT_HAND_Y + heightOffset, RIGHT_HAND_Z)
         matrices.translate(0.0, -FIREWORK_GRIP_OFFSET, 0.0)
-        matrices.mulPose(Axis.ZP.rotationDegrees((armSwing * FIREWORK_SWING_ROLL).toFloat()))
-        matrices.mulPose(Axis.XP.rotationDegrees((armSwing * FIREWORK_SWING_PITCH).toFloat()))
+        matrices.applyRotation(Axis.ZP.rotationDegrees((armSwing * FIREWORK_SWING_ROLL).toFloat()))
+        matrices.applyRotation(Axis.XP.rotationDegrees((armSwing * FIREWORK_SWING_PITCH).toFloat()))
         matrices.translate(0.0, FIREWORK_GRIP_OFFSET, 0.0)
-        matrices.mulPose(Axis.XP.rotationDegrees(FIREWORK_HOLD_PITCH.toFloat()))
+        matrices.applyRotation(Axis.XP.rotationDegrees(FIREWORK_HOLD_PITCH.toFloat()))
         matrices.scale((FIREWORK_ITEM_SCALE * scale).toFloat(), (FIREWORK_ITEM_SCALE * scale).toFloat(), (FIREWORK_ITEM_SCALE * scale).toFloat())
-        itemRenderer.renderStatic(fireworkStack, ItemDisplayContext.GROUND, light, OverlayTexture.NO_OVERLAY, matrices, consumers, entity.level(), order + 4000)
+        consumers.submitItem(stack = fireworkStack, mode = ItemDisplayContext.GROUND, poseStack = matrices, lightCoords = light, overlayCoords = OverlayTexture.NO_OVERLAY, level = entity.level(), seed = order + 4000)
         matrices.popPose()
     }
 
@@ -697,11 +693,11 @@ class WinCelebrationShowcaseEntityRenderer(
             RIGHT_HAND_Y - placement * 0.05 + swing * 0.025,
             RIGHT_HAND_Z - placement * WINNING_PLACEMENT_FORWARD - swing * FLINT_REACH_FORWARD,
         )
-        matrices.mulPose(Axis.ZP.rotationDegrees((-18.0 - swing * 62.0).toFloat()))
-        matrices.mulPose(Axis.XP.rotationDegrees((-22.0 - placement * 28.0).toFloat()))
+        matrices.applyRotation(Axis.ZP.rotationDegrees((-18.0 - swing * 62.0).toFloat()))
+        matrices.applyRotation(Axis.XP.rotationDegrees((-22.0 - placement * 28.0).toFloat()))
         val itemScale = (if (holdingTnt) HELD_TNT_SCALE else FLINT_ITEM_SCALE) * appearance
         matrices.scale(itemScale.toFloat(), itemScale.toFloat(), itemScale.toFloat())
-        itemRenderer.renderStatic(if (holdingTnt) tntStack else flintAndSteelStack, ItemDisplayContext.GROUND, light, OverlayTexture.NO_OVERLAY, matrices, consumers, entity.level(), 6100)
+        consumers.submitItem(stack = if (holdingTnt) tntStack else flintAndSteelStack, mode = ItemDisplayContext.GROUND, poseStack = matrices, lightCoords = light, overlayCoords = OverlayTexture.NO_OVERLAY, level = entity.level(), seed = 6100)
         matrices.popPose()
     }
 
@@ -719,7 +715,7 @@ class WinCelebrationShowcaseEntityRenderer(
             if (local <= 0.0 || local >= 1.0) return@repeat
             val radius = lerp(RIPPLE_START_RADIUS, RIPPLE_END_RADIUS, smoothStep(local))
             val alpha = (sin(local * PI) * 150.0).toInt()
-            val buffer = consumers.getBuffer(RenderType.lightning())
+            val buffer = consumers.getBuffer(RenderTypes.lightning())
             val matrix = matrices.last().pose()
             repeat(RIPPLE_SEGMENTS) { index ->
                 val a = index * PI * 2.0 / RIPPLE_SEGMENTS
@@ -1019,7 +1015,7 @@ class WinCelebrationShowcaseEntityRenderer(
         light: Int,
         winningTile: Boolean,
     ) {
-        val buffer = consumers.getBuffer(RenderType.entityTranslucent(GLOW_TEXTURE))
+        val buffer = consumers.getBuffer(RenderTypes.entityTranslucent(GLOW_TEXTURE))
         val entry = matrices.last()
         var previous = flightPosition(entity, card, wingIndex, startX, startY, startZ, localTargetX, returnStart, elapsed, billboardRotation, winningTile)
         val segmentCount = when {
@@ -1084,7 +1080,7 @@ class WinCelebrationShowcaseEntityRenderer(
         val alpha = ((1.0 - progress) * 220.0).toInt()
         val length = 0.035 + progress * 0.11
         val matrix = matrices.last().pose()
-        val buffer = consumers.getBuffer(RenderType.lightning())
+        val buffer = consumers.getBuffer(RenderTypes.lightning())
         thinQuad(buffer, matrix, LEFT_HAND_X, RIGHT_HAND_Y, RIGHT_HAND_Z, LEFT_HAND_X, RIGHT_HAND_Y - length, RIGHT_HAND_Z, 0.012, alpha)
         thinQuad(buffer, matrix, LEFT_HAND_X - length / 2.0, RIGHT_HAND_Y - 0.03, RIGHT_HAND_Z, LEFT_HAND_X + length / 2.0, RIGHT_HAND_Y - 0.03, RIGHT_HAND_Z, 0.008, alpha)
     }
@@ -1118,7 +1114,7 @@ class WinCelebrationShowcaseEntityRenderer(
             elapsed < fadeStart -> 1.0
             else -> 1.0 - ((elapsed - fadeStart) / (duration - fadeStart)).coerceIn(0.0, 1.0)
         }
-        val buffer = consumers.getBuffer(RenderType.lightning())
+        val buffer = consumers.getBuffer(RenderTypes.lightning())
         val matrix = matrices.last().pose()
         // 內建舞台不繪製中央 Halo；registry 仍保留該宣告值，讓 extension API 維持相容。
         if (definition != null && elapsed >= SHOWCASE_START_TICK && ShowcaseVisualLayer.SparkField in definition.layers) {
@@ -1185,7 +1181,7 @@ class WinCelebrationShowcaseEntityRenderer(
             else -> lerp(1.05, 1.0, smoothStep((reveal - 0.62) / 0.38))
         }
         matrices.translate(offset.x.toDouble(), SHOWCASE_HEIGHT + TITLE_IMAGE_HEIGHT + offset.y, offset.z.toDouble())
-        matrices.mulPose(billboardRotation)
+        matrices.applyRotation(billboardRotation)
         matrices.scale((TITLE_IMAGE_SCALE * revealScale).toFloat(), (TITLE_IMAGE_SCALE * revealScale).toFloat(), (TITLE_IMAGE_SCALE * revealScale).toFloat())
         val entry = matrices.last()
         val buffer = consumers.getBuffer(WinCelebrationTitleRenderType.get(texture))
@@ -1225,20 +1221,20 @@ class WinCelebrationShowcaseEntityRenderer(
         matrices.pushPose()
         val offset = Vector3f(localCenterX.toFloat(), 0.0f, 0.0f).rotate(billboardRotation)
         matrices.translate(offset.x.toDouble(), SHOWCASE_HEIGHT - TITLE_TEXT_DROP + offset.y, offset.z.toDouble())
-        matrices.mulPose(billboardRotation)
+        matrices.applyRotation(billboardRotation)
         matrices.translate(0.0, 0.0, -0.006)
         matrices.scale(-TITLE_TEXT_SCALE, -TITLE_TEXT_SCALE, TITLE_TEXT_SCALE)
-        textRenderer.drawInBatch(
-            label,
-            -textRenderer.width(label) / 2.0f,
-            0.0f,
-            ((fade * reveal * 255.0).toInt().coerceIn(0, 255) shl 24) or TITLE_TEXT_RGB,
-            false,
-            matrices.last().pose(),
-            consumers,
-            Font.DisplayMode.NORMAL,
-            0,
-            light,
+        consumers.submitText(
+            poseStack = matrices,
+            x = -textRenderer.width(label) / 2.0f,
+            y = 0.0f,
+            text = label.visualOrderText,
+            dropShadow = false,
+            displayMode = Font.DisplayMode.NORMAL,
+            lightCoords = light,
+            color = ((fade * reveal * 255.0).toInt().coerceIn(0, 255) shl 24) or TITLE_TEXT_RGB,
+            backgroundColor = 0,
+            outlineColor = -1,
         )
         matrices.popPose()
     }
@@ -1286,7 +1282,7 @@ class WinCelebrationShowcaseEntityRenderer(
     }
 
     /** 繪製不使用單一材質。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: WinCelebrationShowcaseEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: WinCelebrationShowcaseEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     /**
      * 胡牌張每次接近晃動最低點時，在固定的空中水面生成兩圈短促波紋。
@@ -1308,7 +1304,7 @@ class WinCelebrationShowcaseEntityRenderer(
         val ticksFromBottom = winningTileTicksFromBottom(elapsed)
         if (ticksFromBottom !in -WINNING_RIPPLE_LEAD_TICKS..WINNING_RIPPLE_FADE_TICKS) return
         val baseProgress = (ticksFromBottom + WINNING_RIPPLE_LEAD_TICKS) / (WINNING_RIPPLE_LEAD_TICKS + WINNING_RIPPLE_FADE_TICKS)
-        val buffer = consumers.getBuffer(RenderType.lightning())
+        val buffer = consumers.getBuffer(RenderTypes.lightning())
         matrices.pushPose()
         matrices.translate(
             horizontalOffset.x.toDouble(),
@@ -1634,4 +1630,44 @@ class WinCelebrationShowcaseEntityRenderer(
         const val EXPLOSION_WHITE_COLOR = 0xFFFDF5
         const val SMOKE_COLOR = 0xD8D8D8
     }
+
+    /**
+     * 畫出 TNT 的方塊外觀。
+     *
+     * 26.3 的方塊模型要先抽成 render state 才能提交，這裡改用純色立方體代替。
+     *
+     * @param matrices 目前的座標轉換。
+     * @param consumers 頂點緩衝。
+     */
+    private fun drawTntCuboid(matrices: PoseStack, consumers: MultiBufferSource) {
+        val entry = matrices.last()
+        val buffer = consumers.getBuffer(RenderTypes.debugQuads())
+        tntCubeFaces.forEachIndexed { faceIndex, corners ->
+            val shade = if (faceIndex < 2) 1f else tntSideShade
+            val red = (tntRed * shade).toInt()
+            val color = (255 shl 24) or (red shl 16) or (red shl 8) or red
+            corners.forEach { corner ->
+                buffer.addVertex(entry.pose(), corner.x, corner.y, corner.z).setColor(color).setNormal(0f, 1f, 0f)
+            }
+        }
+    }
+
+    /** TNT 立方體的六個面。 */
+    private val tntCubeFaces: List<List<Vector3f>> = run {
+        fun v(x: Float, y: Float, z: Float) = Vector3f(x, y, z)
+        listOf(
+            listOf(v(0f, 1f, 0f), v(0f, 1f, 1f), v(1f, 1f, 1f), v(1f, 1f, 0f)),
+            listOf(v(0f, 0f, 1f), v(0f, 0f, 0f), v(1f, 0f, 0f), v(1f, 0f, 1f)),
+            listOf(v(0f, 1f, 0f), v(1f, 1f, 0f), v(1f, 0f, 0f), v(0f, 0f, 0f)),
+            listOf(v(1f, 1f, 1f), v(0f, 1f, 1f), v(0f, 0f, 1f), v(1f, 0f, 1f)),
+            listOf(v(1f, 1f, 0f), v(1f, 1f, 1f), v(1f, 0f, 1f), v(1f, 0f, 0f)),
+            listOf(v(0f, 1f, 1f), v(0f, 1f, 0f), v(0f, 0f, 0f), v(0f, 0f, 1f)),
+        )
+    }
+
+    /** TNT 立方體的顏色。 */
+    private val tntRed: Float = 200f
+
+    /** TNT 側面的亮度倍率。 */
+    private val tntSideShade = 0.75f
 }

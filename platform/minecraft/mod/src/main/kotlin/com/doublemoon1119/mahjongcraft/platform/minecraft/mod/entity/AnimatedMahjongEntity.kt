@@ -7,12 +7,12 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCra
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
-import net.minecraft.nbt.Tag
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.EntityType
+import net.minecraft.world.entity.PositionMoveRotation
 import net.minecraft.world.level.Level
 
 /**
@@ -125,15 +125,15 @@ abstract class AnimatedMahjongEntity<C>(
      * 這類實體只會因伺服器排定的傳送而改變位置，看得到的移動都由自己的動畫繪製。
      * 保留補間會讓單純的傳送在一個 tick 內閃過一段平移。
      */
-    override fun lerpTo(
-        x: Double,
-        y: Double,
-        z: Double,
-        yRot: Float,
-        xRot: Float,
-        steps: Int,
+    override fun lerpPositionAndRotationStep(
+        stepsToTarget: Int,
+        targetX: Double,
+        targetY: Double,
+        targetZ: Double,
+        targetYRot: Double,
+        targetXRot: Double,
     ) {
-        super.lerpTo(x, y, z, yRot, xRot, steps)
+        super.lerpPositionAndRotationStep(stepsToTarget, targetX, targetY, targetZ, targetYRot, targetXRot)
         setOldPosAndRot()
     }
 
@@ -201,7 +201,7 @@ abstract class AnimatedMahjongEntity<C>(
         val dueAt = pendingTrackerResyncGameTime ?: return
         if (level().gameTime < dueAt) return
         pendingTrackerResyncGameTime = null
-        (level() as ServerLevel).chunkSource.broadcastAndSend(this, ClientboundTeleportEntityPacket(this))
+        (level() as ServerLevel).chunkSource.chunkMap.sendToTrackingPlayers(this, ClientboundTeleportEntityPacket.teleport(id, PositionMoveRotation.of(this), emptySet(), onGround()))
     }
 
     /**
@@ -230,9 +230,9 @@ abstract class AnimatedMahjongEntity<C>(
      */
     protected fun readAnimationQueueFromNbt(nbt: CompoundTag) {
         queue.clear()
-        val stepList = nbt.getList(NBT_KEY_QUEUE, Tag.TAG_COMPOUND.toInt())
-        stepList.forEach { element -> queue.addLast(deserializeStep(element as CompoundTag)) }
-        val storedEndGameTime = nbt.getLong(NBT_KEY_ACTIVE_STEP_END_GAME_TIME)
+        val stepList = nbt.getListOrEmpty(NBT_KEY_QUEUE)
+        stepList.compoundStream().forEach { element -> queue.addLast(deserializeStep(element)) }
+        val storedEndGameTime = nbt.getLongOr(NBT_KEY_ACTIVE_STEP_END_GAME_TIME, 0L)
         activeStepEndGameTime = storedEndGameTime.takeIf { it != NO_ACTIVE_STEP }
 
         val activeMotion = queue.firstOrNull() as? AnimationStep.PlayMotion
@@ -307,37 +307,37 @@ abstract class AnimatedMahjongEntity<C>(
      * @param stepNbt 已保存的步驟資料。
      * @return 還原後的動畫步驟。
      */
-    private fun deserializeStep(stepNbt: CompoundTag): AnimationStep<C> = when (stepNbt.getString(NBT_KEY_TYPE)) {
-        TYPE_WAIT_UNTIL -> AnimationStep.WaitUntil(stepNbt.getLong(NBT_KEY_GAME_TIME))
+    private fun deserializeStep(stepNbt: CompoundTag): AnimationStep<C> = when (stepNbt.getStringOr(NBT_KEY_TYPE, "")) {
+        TYPE_WAIT_UNTIL -> AnimationStep.WaitUntil(stepNbt.getLongOr(NBT_KEY_GAME_TIME, 0L))
         TYPE_TELEPORT -> AnimationStep.Teleport(
-            x = stepNbt.getDouble(NBT_KEY_X),
-            y = stepNbt.getDouble(NBT_KEY_Y),
-            z = stepNbt.getDouble(NBT_KEY_Z),
-            yaw = stepNbt.getFloat(NBT_KEY_YAW),
+            x = stepNbt.getDoubleOr(NBT_KEY_X, 0.0),
+            y = stepNbt.getDoubleOr(NBT_KEY_Y, 0.0),
+            z = stepNbt.getDoubleOr(NBT_KEY_Z, 0.0),
+            yaw = stepNbt.getFloatOr(NBT_KEY_YAW, 0f),
         )
 
-        TYPE_SET_INVISIBLE -> AnimationStep.SetInvisible(stepNbt.getBoolean(NBT_KEY_INVISIBLE))
+        TYPE_SET_INVISIBLE -> AnimationStep.SetInvisible(stepNbt.getBooleanOr(NBT_KEY_INVISIBLE, false))
 
         TYPE_PLAY_SOUND -> AnimationStep.PlaySound(
-            soundId = stepNbt.getString(NBT_KEY_SOUND_ID),
-            volume = stepNbt.getFloat(NBT_KEY_VOLUME),
-            pitch = stepNbt.getFloat(NBT_KEY_PITCH),
-            playAtGameTime = stepNbt.getLong(NBT_KEY_PLAY_AT_GAME_TIME),
-            expiresAtGameTime = stepNbt.getLong(NBT_KEY_EXPIRES_AT_GAME_TIME),
+            soundId = stepNbt.getStringOr(NBT_KEY_SOUND_ID, ""),
+            volume = stepNbt.getFloatOr(NBT_KEY_VOLUME, 0f),
+            pitch = stepNbt.getFloatOr(NBT_KEY_PITCH, 0f),
+            playAtGameTime = stepNbt.getLongOr(NBT_KEY_PLAY_AT_GAME_TIME, 0L),
+            expiresAtGameTime = stepNbt.getLongOr(NBT_KEY_EXPIRES_AT_GAME_TIME, 0L),
         )
 
         TYPE_PLAY_MOTION -> AnimationStep.PlayMotion(
-            durationTicks = stepNbt.getInt(NBT_KEY_DURATION_TICKS),
-            arcHeight = stepNbt.getDouble(NBT_KEY_ARC_HEIGHT),
-            startOffsetX = stepNbt.getDouble(NBT_KEY_START_OFFSET_X),
-            startOffsetY = stepNbt.getDouble(NBT_KEY_START_OFFSET_Y),
-            startOffsetZ = stepNbt.getDouble(NBT_KEY_START_OFFSET_Z),
-            startPoseRotationDegrees = stepNbt.getFloat(NBT_KEY_START_POSE_ROTATION),
-            endPoseRotationDegrees = stepNbt.getFloat(NBT_KEY_END_POSE_ROTATION),
-            easeRotation = stepNbt.getBoolean(NBT_KEY_EASE_ROTATION),
-            startYawOffsetDegrees = stepNbt.getFloat(NBT_KEY_START_YAW_OFFSET),
-            liftCarryLower = stepNbt.getBoolean(NBT_KEY_LIFT_CARRY_LOWER),
-            leanDegrees = stepNbt.getFloat(NBT_KEY_LEAN),
+            durationTicks = stepNbt.getIntOr(NBT_KEY_DURATION_TICKS, 0),
+            arcHeight = stepNbt.getDoubleOr(NBT_KEY_ARC_HEIGHT, 0.0),
+            startOffsetX = stepNbt.getDoubleOr(NBT_KEY_START_OFFSET_X, 0.0),
+            startOffsetY = stepNbt.getDoubleOr(NBT_KEY_START_OFFSET_Y, 0.0),
+            startOffsetZ = stepNbt.getDoubleOr(NBT_KEY_START_OFFSET_Z, 0.0),
+            startPoseRotationDegrees = stepNbt.getFloatOr(NBT_KEY_START_POSE_ROTATION, 0f),
+            endPoseRotationDegrees = stepNbt.getFloatOr(NBT_KEY_END_POSE_ROTATION, 0f),
+            easeRotation = stepNbt.getBooleanOr(NBT_KEY_EASE_ROTATION, false),
+            startYawOffsetDegrees = stepNbt.getFloatOr(NBT_KEY_START_YAW_OFFSET, 0f),
+            liftCarryLower = stepNbt.getBooleanOr(NBT_KEY_LIFT_CARRY_LOWER, false),
+            leanDegrees = stepNbt.getFloatOr(NBT_KEY_LEAN, 0f),
         )
 
         TYPE_CUSTOM -> AnimationStep.Custom(deserializeCustomStep(stepNbt))

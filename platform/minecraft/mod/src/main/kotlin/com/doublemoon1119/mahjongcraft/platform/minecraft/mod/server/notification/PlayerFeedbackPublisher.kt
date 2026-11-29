@@ -304,7 +304,7 @@ class PlayerFeedbackPublisher(
         bracketedInteractiveLabel(
             label = Component.translatable(MinecraftMessageKeys.GAME_CONFIG_LABEL),
             hoverText = gameConfigFormatter.changes(feedback.oldConfigJson, feedback.newConfigJson),
-            clickEvent = ClickEvent(ClickEvent.Action.RUN_COMMAND, OPEN_ROOM_CONFIG_SCREEN_COMMAND),
+            clickEvent = ClickEvent.RunCommand(OPEN_ROOM_CONFIG_SCREEN_COMMAND),
             color = ChatFormatting.AQUA,
         ),
     )
@@ -333,7 +333,7 @@ class PlayerFeedbackPublisher(
         bracketedInteractiveLabel(
             label = Component.translatable(MinecraftMessageKeys.GAME_CONFIG_LABEL),
             hoverText = gameConfigHoverText(feedback.configJson),
-            clickEvent = ClickEvent(ClickEvent.Action.RUN_COMMAND, OPEN_ROOM_CONFIG_SCREEN_COMMAND),
+            clickEvent = ClickEvent.RunCommand(OPEN_ROOM_CONFIG_SCREEN_COMMAND),
         ),
     )
 
@@ -347,7 +347,7 @@ class PlayerFeedbackPublisher(
     private fun gameConfigText(configJson: String, color: ChatFormatting = ChatFormatting.AQUA): MutableComponent = bracketedInteractiveLabel(
         label = Component.translatable(MinecraftMessageKeys.GAME_CONFIG_LABEL),
         hoverText = gameConfigHoverText(configJson),
-        clickEvent = ClickEvent(ClickEvent.Action.RUN_COMMAND, OPEN_ROOM_CONFIG_SCREEN_COMMAND),
+        clickEvent = ClickEvent.RunCommand(OPEN_ROOM_CONFIG_SCREEN_COMMAND),
         color = color,
     )
 

@@ -21,8 +21,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongWinCelebra
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongWinCelebrationResult
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.AABB
 import kotlin.uuid.Uuid

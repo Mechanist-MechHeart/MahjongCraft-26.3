@@ -1,6 +1,5 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.block
 
-import com.mojang.serialization.MapCodec
 import net.minecraft.world.level.block.BaseEntityBlock
 
 /**
@@ -11,9 +10,4 @@ import net.minecraft.world.level.block.BaseEntityBlock
  *
  * @param properties 原版方塊設定。
  */
-abstract class MahjongEntityBlock(properties: Properties) : BaseEntityBlock(properties) {
-    /** 這些方塊不從資料建立，codec 只回傳這個方塊本身。 */
-    private val blockCodec: MapCodec<MahjongEntityBlock> = MapCodec.unit(this)
-
-    final override fun codec(): MapCodec<out BaseEntityBlock> = blockCodec
-}
+abstract class MahjongEntityBlock(properties: Properties) : BaseEntityBlock(properties)

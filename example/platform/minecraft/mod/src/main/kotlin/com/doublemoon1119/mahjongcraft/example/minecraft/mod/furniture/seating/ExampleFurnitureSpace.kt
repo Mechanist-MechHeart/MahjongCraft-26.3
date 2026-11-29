@@ -43,6 +43,6 @@ internal object ExampleFurnitureSpace {
             it !== ignoredSeat &&
                 !it.isRemoved &&
                 !it.isSpectator &&
-                (it is LivingEntity || it is ExampleCushionEntity || it.canBeCollidedWith())
+                (it is LivingEntity || it is ExampleCushionEntity || it.canBeCollidedWith(null))
         }.isEmpty()
 }

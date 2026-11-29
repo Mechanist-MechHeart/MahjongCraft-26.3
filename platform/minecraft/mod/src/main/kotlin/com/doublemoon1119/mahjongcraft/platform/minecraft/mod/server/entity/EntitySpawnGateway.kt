@@ -31,7 +31,7 @@ class EntitySpawnGateway {
         val serverIsOnThread = world.server.isSameThread
         val context = "source=$source tableId=${tableId ?: "none"} entity=${entity.javaClass.name} id=${entity.id} " +
             "uuid=${entity.uuid} thread=${Thread.currentThread().name} serverIsOnThread=$serverIsOnThread " +
-            "world=${world.dimension().location()}"
+            "world=${world.dimension().identifier()}"
         check(serverIsOnThread) { "Entity spawn attempted off server thread: $context" }
         val spawnContext = SpawnContext(source, tableId, entity.id, entity.uuid.toString(), Thread.currentThread().name)
         val existingSpawn = activeSpawn.get()

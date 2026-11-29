@@ -6,7 +6,6 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationEntry
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
-import net.minecraft.nbt.Tag
 import kotlin.uuid.Uuid
 
 /**
@@ -80,7 +79,7 @@ class MahjongTableLocationsSavedData private constructor(
          * @return 還原完成的位置索引。格式版本無效時為空索引。
          */
         fun fromNbt(nbt: CompoundTag): MahjongTableLocationsSavedData {
-            if (nbt.contains(NBT_KEY_VERSION) && !nbt.contains(NBT_KEY_VERSION, Tag.TAG_INT.toInt())) {
+            if (nbt.contains(NBT_KEY_VERSION) && !nbt.contains(NBT_KEY_VERSION)) {
                 logger.error("Ignoring Mahjong table location index with an invalid format version type")
                 return create()
             }
@@ -88,7 +87,7 @@ class MahjongTableLocationsSavedData private constructor(
                 logger.error("Ignoring Mahjong table location index without a format version")
                 return create()
             }
-            val version = nbt.getInt(NBT_KEY_VERSION)
+            val version = nbt.getIntOr(NBT_KEY_VERSION, 0)
             if (version != CURRENT_VERSION) {
                 logger.error(
                     "Ignoring Mahjong table location index with unsupported format version {} (supported: {})",
@@ -97,31 +96,31 @@ class MahjongTableLocationsSavedData private constructor(
                 )
                 return create()
             }
-            if (!nbt.contains(NBT_KEY_ENTRIES, Tag.TAG_LIST.toInt())) {
+            if (!nbt.contains(NBT_KEY_ENTRIES)) {
                 if (nbt.contains(NBT_KEY_ENTRIES)) logger.error("Ignoring Mahjong table location index with an invalid entries type")
                 return create()
             }
-            val entriesNbt = nbt.getList(NBT_KEY_ENTRIES, Tag.TAG_COMPOUND.toInt())
+            val entriesNbt = nbt.getListOrEmpty(NBT_KEY_ENTRIES)
             val entries = buildList {
                 val seenTableIds = mutableSetOf<Uuid>()
                 repeat(entriesNbt.size) { index ->
-                    val entryNbt = entriesNbt.getCompound(index)
+                    val entryNbt = entriesNbt.getCompoundOrEmpty(index)
                     val entry = runCatching {
-                        require(entryNbt.contains(NBT_KEY_TABLE_ID, Tag.TAG_STRING.toInt())) { "Missing or invalid $NBT_KEY_TABLE_ID" }
-                        require(entryNbt.contains(NBT_KEY_DIMENSION, Tag.TAG_STRING.toInt())) { "Missing or invalid $NBT_KEY_DIMENSION" }
-                        require(entryNbt.contains(NBT_KEY_X, Tag.TAG_INT.toInt())) { "Missing or invalid $NBT_KEY_X" }
-                        require(entryNbt.contains(NBT_KEY_Y, Tag.TAG_INT.toInt())) { "Missing or invalid $NBT_KEY_Y" }
-                        require(entryNbt.contains(NBT_KEY_Z, Tag.TAG_INT.toInt())) { "Missing or invalid $NBT_KEY_Z" }
-                        require(entryNbt.contains(NBT_KEY_REVISION, Tag.TAG_LONG.toInt())) { "Missing or invalid $NBT_KEY_REVISION" }
+                        require(entryNbt.contains(NBT_KEY_TABLE_ID)) { "Missing or invalid $NBT_KEY_TABLE_ID" }
+                        require(entryNbt.contains(NBT_KEY_DIMENSION)) { "Missing or invalid $NBT_KEY_DIMENSION" }
+                        require(entryNbt.contains(NBT_KEY_X)) { "Missing or invalid $NBT_KEY_X" }
+                        require(entryNbt.contains(NBT_KEY_Y)) { "Missing or invalid $NBT_KEY_Y" }
+                        require(entryNbt.contains(NBT_KEY_Z)) { "Missing or invalid $NBT_KEY_Z" }
+                        require(entryNbt.contains(NBT_KEY_REVISION)) { "Missing or invalid $NBT_KEY_REVISION" }
                         TableLocationEntry(
-                            tableId = Uuid.parse(entryNbt.getString(NBT_KEY_TABLE_ID)),
+                            tableId = Uuid.parse(entryNbt.getStringOr(NBT_KEY_TABLE_ID, "")),
                             location = TableLocation(
-                                dimensionId = entryNbt.getString(NBT_KEY_DIMENSION),
-                                x = entryNbt.getInt(NBT_KEY_X),
-                                y = entryNbt.getInt(NBT_KEY_Y),
-                                z = entryNbt.getInt(NBT_KEY_Z),
+                                dimensionId = entryNbt.getStringOr(NBT_KEY_DIMENSION, ""),
+                                x = entryNbt.getIntOr(NBT_KEY_X, 0),
+                                y = entryNbt.getIntOr(NBT_KEY_Y, 0),
+                                z = entryNbt.getIntOr(NBT_KEY_Z, 0),
                             ),
-                            revision = entryNbt.getLong(NBT_KEY_REVISION),
+                            revision = entryNbt.getLongOr(NBT_KEY_REVISION, 0L),
                         )
                     }.getOrElse { error ->
                         logger.error("Skipped an unreadable Mahjong table location entry at index {}", index, error)

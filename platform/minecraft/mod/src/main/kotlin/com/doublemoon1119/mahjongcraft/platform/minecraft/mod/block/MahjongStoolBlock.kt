@@ -4,12 +4,14 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.seating.Mah
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.util.RandomSource
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
-import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.LevelReader
+import net.minecraft.world.level.ScheduledTickAccess
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Mirror
 import net.minecraft.world.level.block.Rotation
@@ -56,17 +58,18 @@ class MahjongStoolBlock(
     override fun getFluidState(state: BlockState): FluidState = state.waterloggedFluidState()
 
     /** 含水時排程水流更新，讓周圍的水照常流動。 */
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun updateShape(
         state: BlockState,
-        direction: Direction,
-        neighborState: BlockState,
-        world: LevelAccessor,
+        level: LevelReader,
+        ticks: ScheduledTickAccess,
         pos: BlockPos,
-        neighborPos: BlockPos,
+        directionToNeighbour: Direction,
+        neighbourPos: BlockPos,
+        neighbourState: BlockState,
+        random: RandomSource,
     ): BlockState {
-        state.scheduleWaterTickIfWaterlogged(world, pos)
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos)
+        state.scheduleWaterTickIfWaterlogged(level, pos)
+        return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random)
     }
 
     /**
@@ -83,7 +86,7 @@ class MahjongStoolBlock(
     ): InteractionResult {
         if (player.isShiftKeyDown || player.isPassenger) return InteractionResult.PASS
         if (world is ServerLevel) seatService.sit(world, pos, player)
-        return InteractionResult.sidedSuccess(world.isClientSide)
+        return if (world.isClientSide) InteractionResult.SUCCESS else InteractionResult.SUCCESS_SERVER
     }
 
     /** 回傳依凳子方向旋轉的碰撞形狀。 */

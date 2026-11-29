@@ -126,7 +126,7 @@ class PlayerDecisionHudController(
         val prompt = promptStore.prompt ?: return
         if (!prompt.isInteractive || client.gui.screen() != null || submissionTracker.isPending()) return
         dismissedDecisionKey = null
-        client.setScreenAndShow(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
+        client.gui.setScreen(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
     }
 
     /**
@@ -187,7 +187,7 @@ class PlayerDecisionHudController(
         val request = tileSelection.beginAction(action)
         promptStore.beginTileSelection(prompt.decisionKey, action.token)
         dismissedDecisionKey = prompt.decisionKey
-        Minecraft.getInstance().setScreenAndShow(null)
+        Minecraft.getInstance().gui.setScreen(null)
         if (request != null) sendBeginTileSelection(prompt, request)
     }
 
@@ -199,7 +199,7 @@ class PlayerDecisionHudController(
     fun beginDirectDiscard(prompt: PlayerDecisionPromptDto) {
         tileSelection.beginDirectDiscard(prompt.decisionKey)
         dismissedDecisionKey = prompt.decisionKey
-        Minecraft.getInstance().setScreenAndShow(null)
+        Minecraft.getInstance().gui.setScreen(null)
     }
 
     /** 只有已明確選擇普通出牌時，右鍵才可傳到實體牌——選牌情境由 [toggleTile] 先行攔截。 */
@@ -217,7 +217,7 @@ class PlayerDecisionHudController(
     fun beginRuleDecisionTileSelection(prompt: PlayerDecisionPromptDto) {
         val request = tileSelection.beginRuleDecision(prompt)
         dismissedDecisionKey = prompt.decisionKey
-        Minecraft.getInstance().setScreenAndShow(null)
+        Minecraft.getInstance().gui.setScreen(null)
         if (request != null) sendBeginTileSelection(prompt, request)
     }
 
@@ -331,7 +331,7 @@ class PlayerDecisionHudController(
             json = json,
             value = PlayerDecisionSelectionDto(gameId.toString(), prompt.decisionKey, kind, token, tileIds, submissionId),
         )
-        (Minecraft.getInstance().screen as? PlayerDecisionScreen)?.refreshSubmissionState()
+        (Minecraft.getInstance().gui.screen() as? PlayerDecisionScreen)?.refreshSubmissionState()
     }
 
     /**
@@ -341,7 +341,7 @@ class PlayerDecisionHudController(
      */
     fun handleSubmissionResult(result: PlayerDecisionSubmissionResultDto) {
         if (submissionTracker.acknowledge(result) == AcknowledgementEffect.UNLOCKED) {
-            (Minecraft.getInstance().screen as? PlayerDecisionScreen)?.refreshSubmissionState()
+            (Minecraft.getInstance().gui.screen() as? PlayerDecisionScreen)?.refreshSubmissionState()
         }
     }
 
@@ -368,7 +368,7 @@ class PlayerDecisionHudController(
         syncSelectionHighlights(client)
         val prompt = promptStore.prompt
         if (prompt == null) {
-            if (client.gui.screen() is PlayerDecisionScreen) client.setScreenAndShow(null)
+            if (client.gui.screen() is PlayerDecisionScreen) client.gui.setScreen(null)
             submissionTracker.applyAuthoritativeDecision(null, promptStore.updateSequence)
             dismissedDecisionKey = null
             openedDecisionKey = null
@@ -382,14 +382,14 @@ class PlayerDecisionHudController(
         tileSelection.syncTo(prompt.decisionKey, promptStore.isTileSelectionActive())
         val openScreen = client.gui.screen() as? PlayerDecisionScreen
         if (openScreen != null && openScreen.decisionKey != prompt.decisionKey) {
-            client.setScreenAndShow(null)
+            client.gui.setScreen(null)
             openedDecisionKey = null
             tileSelection.clearSelections()
         }
         if (!prompt.isInteractive || client.gui.screen() != null || prompt.decisionKey == openedDecisionKey) return
         openedDecisionKey = prompt.decisionKey
         dismissedDecisionKey = null
-        client.setScreenAndShow(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
+        client.gui.setScreen(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
     }
 
     /**
@@ -437,7 +437,7 @@ class PlayerDecisionHudController(
      */
     private fun renderBeforeChat(context: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
-        if (client.options.hideGui) return
+        if (client.gameRenderer.gameRenderState().guiRenderState.isHudHidden) return
         if (client.gui.screen() is MahjongHudLayoutEditorScreen) return
         automaticControlStatusHudRenderer.render(context)
         if (client.gui.screen() !is PlayerDecisionScreen) {
@@ -457,7 +457,7 @@ class PlayerDecisionHudController(
     private fun renderCompactDecisionHud(context: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
         if (!configStore.current.presentationVisibility.compactPromptEnabled) return
-        if (client.options.hideGui) return
+        if (client.gameRenderer.gameRenderState().guiRenderState.isHudHidden) return
         val timerParts = currentTimerParts() ?: return
         val prompt = promptStore.prompt
         val content = compactDecisionHudContent(

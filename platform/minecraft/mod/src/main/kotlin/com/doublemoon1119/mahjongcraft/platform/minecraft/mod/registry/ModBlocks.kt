@@ -13,6 +13,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.copyBlockP
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import net.minecraft.core.registries.Registries
 import net.minecraft.world.item.BlockItem
+import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.Item
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.Blocks
@@ -76,7 +77,7 @@ object ModBlocks {
         concreteMahjongTableEntry = registrar.registerTable(
             path = "concrete_mahjong_table",
             design = MahjongTableDesign.PEDESTAL,
-            baseBlock = Blocks.GRAY_CONCRETE,
+            baseBlock = Blocks.CONCRETE.pick(DyeColor.GRAY),
         )
         woodenMahjongStoolEntry = registrar.registerStool(
             path = "wooden_mahjong_stool",
@@ -126,7 +127,7 @@ object ModBlocks {
         MahjongTableBlock(
             settings = copyBlockProperties(baseBlock)
                 .strength(2.5f)
-                .pushReaction(PushReaction.BLOCK)
+                .pushReaction(PushReaction.IMMOVEABLE)
                 .forceSolidOn(),
             design = design,
         )

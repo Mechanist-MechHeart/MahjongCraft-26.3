@@ -139,7 +139,7 @@ fun buildMatchResultChatMessage(
     val details = Component.empty()
     appendRankingLines(details, newSnapshot.players.sortedWith(module.compareForMatchRanking()), aiPlayerIds, playerDisplayName)
     if (historyCommand != null) details.append(Component.literal("\n").append(Component.translatable(HISTORY_OPEN_HINT_KEY).withStyle(ChatFormatting.AQUA)))
-    return buildMatchResultChatText(details, historyCommand?.let { ClickEvent(ClickEvent.Action.RUN_COMMAND, it) })
+    return buildMatchResultChatText(details, historyCommand?.let { ClickEvent.RunCommand(it) })
 }
 
 /** 對局歷史畫面入口說明的翻譯鍵。 */

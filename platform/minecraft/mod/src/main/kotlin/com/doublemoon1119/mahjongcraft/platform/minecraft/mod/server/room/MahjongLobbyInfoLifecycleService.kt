@@ -40,7 +40,7 @@ class MahjongLobbyInfoLifecycleService(
     fun registerEvents(events: ServerEvents) {
         events.onChunkLoad { world, chunk ->
             val key = DimensionChunkKey(
-                dimensionId = world.dimension().location().toString(),
+                dimensionId = world.dimension().identifier().toString(),
                 chunkX = chunk.pos.x,
                 chunkZ = chunk.pos.z,
             )

@@ -3,6 +3,9 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.MahjongClientConfigStore
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongRoundInfoEntity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.cameraFacingRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.RoundInfoLineDisplayRegistry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftMessageKeys
@@ -12,12 +15,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileEmojiRegistry
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.Font
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.world.phys.AABB
 
 /**
  * 將桌面中央的局況資訊畫成面向攝影機的文字面板。
@@ -44,7 +45,7 @@ class MahjongRoundInfoEntityRenderer(
     tileDisplayNameRegistry: TileDisplayNameRegistry,
     tileAssetRegistry: MinecraftTileAssetRegistry,
     tileEmojiRegistry: TileEmojiRegistry,
-) : EntityRenderer<MahjongRoundInfoEntity>(context) {
+) : BridgedEntityRenderer<MahjongRoundInfoEntity>(context) {
     /** 共用 Vanilla text renderer，畫法比照 [MahjongTileEntityRenderer]。 */
     private val textRenderer = context.font
 
@@ -59,22 +60,22 @@ class MahjongRoundInfoEntityRenderer(
         tileEmojiRegistry = tileEmojiRegistry,
     ) { message -> logger.warn(message) }
 
-    override fun render(
+    override fun renderEntity(
         entity: MahjongRoundInfoEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongRoundInfoEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (!configStore.current.presentationVisibility.roundInfoEnabled) return
         if (entity.isInvisible) return
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
         val lines = entity.lines.map(lineTextBuilder::buildLineText) + listOfNotNull(OFFLINE_PAUSED_LINE.takeIf { entity.offlinePaused })
 
         WorldPanelDeferral.draw(matrices, vertexConsumers) { panelMatrices, panelConsumers ->
             panelMatrices.pushPose()
-            panelMatrices.mulPose(entityRenderDispatcher.cameraFacingRotation())
+            panelMatrices.applyRotation(entityRenderDispatcher.cameraFacingRotation())
             panelMatrices.scale(-TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE)
             val lineHeight = textRenderer.lineHeight + LINE_SPACING
             val totalHeight = lineHeight * lines.size
@@ -110,7 +111,7 @@ class MahjongRoundInfoEntityRenderer(
     }
 
     /** 純文字顯示，不提供單一 texture。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongRoundInfoEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongRoundInfoEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     companion object {
         /** 所有真人都離線、對局暫停時加在面板最後的一行。 */
@@ -137,4 +138,7 @@ class MahjongRoundInfoEntityRenderer(
         /** 文字背景色板，半透明黑底，比照 vanilla 名牌背景慣例，提升可讀性。 */
         private const val BACKGROUND_COLOR: Int = 0xB01A2232.toInt()
     }
+
+    /** 這個實體的內容比預設範圍大，裁剪時改用實體自己算的範圍。 */
+    override fun cullingBox(entity: MahjongRoundInfoEntity, base: AABB): AABB = entity.cullingBox()
 }

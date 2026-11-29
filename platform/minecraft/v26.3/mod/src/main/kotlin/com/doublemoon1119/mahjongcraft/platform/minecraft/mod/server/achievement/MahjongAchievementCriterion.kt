@@ -11,11 +11,11 @@ import com.mojang.serialization.DataResult
 import com.mojang.serialization.JsonOps
 import com.mojang.serialization.MapCodec
 import com.mojang.serialization.codecs.RecordCodecBuilder
-import net.minecraft.advancements.critereon.ContextAwarePredicate
-import net.minecraft.advancements.critereon.EntityPredicate
-import net.minecraft.advancements.critereon.SimpleCriterionTrigger
+import net.minecraft.advancements.triggers.SimpleCriterionTrigger
+import net.minecraft.core.Holder
 import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.level.storage.loot.predicates.LootItemCondition
 import java.util.Optional
 
 /**
@@ -51,10 +51,10 @@ class MahjongAchievementCriterion : SimpleCriterionTrigger<MahjongAchievementCri
      * @property condition 與 Minecraft 版本無關的條件內容。
      */
     class Conditions(
-        val playerPredicate: Optional<ContextAwarePredicate>,
+        val playerPredicate: Optional<Holder<LootItemCondition>>,
         val condition: AchievementCondition,
     ) : SimpleCriterionTrigger.SimpleInstance {
-        override fun player(): Optional<ContextAwarePredicate> = playerPredicate
+        override fun player(): Optional<Holder<LootItemCondition>> = playerPredicate
     }
 
     /**
@@ -131,7 +131,7 @@ class MahjongAchievementCriterion : SimpleCriterionTrigger<MahjongAchievementCri
         /** 整個條件 JSON 的格式。 */
         private val CONDITIONS_CODEC: Codec<Conditions> = RecordCodecBuilder.create { instance ->
             instance.group(
-                EntityPredicate.ADVANCEMENT_CODEC.optionalFieldOf(PLAYER).forGetter(Conditions::playerPredicate),
+                LootItemCondition.CODEC.optionalFieldOf(PLAYER).forGetter(Conditions::playerPredicate),
                 CONDITION_CODEC.forGetter(Conditions::condition),
             ).apply(instance, ::Conditions)
         }

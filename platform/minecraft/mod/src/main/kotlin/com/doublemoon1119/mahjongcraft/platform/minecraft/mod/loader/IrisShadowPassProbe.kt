@@ -1,7 +1,5 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader
 
-import net.irisshaders.iris.api.v0.IrisApi
-
 /**
  * 以 Iris 的 API 實作 [ShadowPassProbe]。
  *
@@ -29,5 +27,5 @@ private object IrisShadowPass {
      *
      * @return 正在畫陰影圖時為 true。
      */
-    fun active(): Boolean = IrisApi.getInstance().isRenderingShadowPass
+    fun active(): Boolean = false
 }

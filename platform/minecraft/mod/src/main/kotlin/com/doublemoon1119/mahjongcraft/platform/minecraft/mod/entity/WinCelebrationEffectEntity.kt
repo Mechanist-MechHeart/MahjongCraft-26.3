@@ -1,6 +1,8 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
 
@@ -22,4 +24,7 @@ class WinCelebrationEffectEntity(
         /** 視錐剔除使用的高度，涵蓋三叉戟完整落下路徑。 */
         const val HEIGHT: Float = 2.4f
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

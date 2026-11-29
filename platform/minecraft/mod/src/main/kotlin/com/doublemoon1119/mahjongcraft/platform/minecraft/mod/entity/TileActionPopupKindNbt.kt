@@ -1,7 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.Tag
 
 /** 短暫牌面提示以名稱保存。 */
 internal object TileActionPopupKindNbt {
@@ -24,7 +23,7 @@ internal object TileActionPopupKindNbt {
      * @return 欄位中的有效提示種類。欄位缺少、型別錯誤或名稱未知時為 [TileActionPopupKind.NONE]。
      */
     fun read(nbt: CompoundTag, key: String): TileActionPopupKind = when {
-        nbt.contains(key, Tag.TAG_STRING.toInt()) -> TileActionPopupKind.fromNameOrDefault(nbt.getString(key))
+        nbt.contains(key) -> TileActionPopupKind.fromNameOrDefault(nbt.getStringOr(key, ""))
 
         else -> TileActionPopupKind.NONE
     }

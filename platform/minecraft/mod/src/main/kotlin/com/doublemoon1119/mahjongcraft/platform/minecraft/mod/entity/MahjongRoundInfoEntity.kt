@@ -4,6 +4,8 @@ import com.doublemoon1119.mahjongcraft.flow.server.game.service.OfflineMatchPaus
 import com.doublemoon1119.mahjongcraft.platform.minecraft.animation.AnimationStep
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.game.SpectatorObservationService
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.RoundInfoLine
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.RoundInfoLineCodec
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableOverlayVisibility
@@ -11,9 +13,14 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.AABB
 import org.koin.core.context.GlobalContext
 import kotlin.uuid.Uuid
@@ -90,14 +97,14 @@ class MahjongRoundInfoEntity(
     }
 
     /** 純視覺物件，不提供物理阻擋、不參與推擠、不能被互動選取。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     override fun isPushable(): Boolean = false
 
     override fun isPickable(): Boolean = false
 
     /** 覆蓋 billboard 的實際顯示範圍，避免攝影機只依 entity 錨點附近的小範圍進行視錐裁切。 */
-    override fun getBoundingBoxForCulling(): AABB = AABB(
+    fun cullingBox(): AABB = AABB(
         x - WIDTH / 2.0,
         y - HEIGHT / 2.0,
         z - WIDTH / 2.0,
@@ -223,8 +230,9 @@ class MahjongRoundInfoEntity(
      *
      * @param nbt entity 的持久化資料。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        entityData.set(LINES, nbt.getString(NBT_KEY_LINES))
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
+        entityData.set(LINES, nbt.getStringOr(NBT_KEY_LINES, ""))
         managedTableId = ManagedTableNbt.read(nbt)
         hiddenUntilGameTime = TableOverlayVisibilityNbt.read(nbt)
         readAnimationQueueFromNbt(nbt)
@@ -236,11 +244,14 @@ class MahjongRoundInfoEntity(
      *
      * @param nbt 接收 entity 持久化資料的 NBT。
      */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         nbt.putString(NBT_KEY_LINES, entityData[LINES])
         ManagedTableNbt.write(nbt, managedTableId)
         TableOverlayVisibilityNbt.write(nbt, hiddenUntilGameTime)
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     /** 依已保存的期限設定伺服器隱藏狀態。每個伺服器 tick 與期限變更時套用，是隱藏狀態的唯一來源。 */
@@ -270,4 +281,7 @@ class MahjongRoundInfoEntity(
         private val MANAGED_TABLE_ID: EntityDataAccessor<String> =
             SynchedEntityData.defineId(MahjongRoundInfoEntity::class.java, EntityDataSerializers.STRING)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

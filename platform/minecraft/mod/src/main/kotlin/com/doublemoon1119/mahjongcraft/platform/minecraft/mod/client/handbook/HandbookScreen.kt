@@ -8,9 +8,9 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenR
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScrollState
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import org.lwjgl.glfw.GLFW
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 麻將手冊快捷畫面：一列一個入口，點入口開啟對應的功能頁，功能頁返回時回到這裡。
@@ -62,7 +62,6 @@ internal class HandbookScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -73,11 +72,10 @@ internal class HandbookScreen(
             if (scroll.beginDrag(mouseY, layout.scrollbar)) init()
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -87,11 +85,10 @@ internal class HandbookScreen(
             if (scroll.dragTo(mouseY, layout().scrollbar)) init()
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -99,7 +96,7 @@ internal class HandbookScreen(
         val button = event.button()
         val handled = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && scroll.dragging
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) scroll.endDrag()
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     override fun isPauseScreen(): Boolean = false

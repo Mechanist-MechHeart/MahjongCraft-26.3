@@ -163,7 +163,7 @@ class DebugTextCommand(
             playerId = player.uuid.toKotlinUuid(),
             feedback = MinecraftPlayerFeedback.GameCreated(
                 location = TableLocation(
-                    dimensionId = player.level().dimension().location().toString(),
+                    dimensionId = player.level().dimension().identifier().toString(),
                     x = player.blockX,
                     y = player.blockY,
                     z = player.blockZ,

@@ -3,7 +3,9 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.RemotePlayer
-import net.minecraft.client.resources.PlayerSkin
+import net.minecraft.core.ClientAsset
+import net.minecraft.world.entity.player.PlayerModelType
+import net.minecraft.world.entity.player.PlayerSkin
 
 /**
  * 外觀由本 mod 決定的用戶端玩家，例如回放中的玩家或房間畫面的預覽：子類別在 [customSkin] 提供外觀，各版本的原版外觀
@@ -21,6 +23,6 @@ abstract class CustomSkinPlayer(world: ClientLevel, profile: GameProfile) : Remo
     abstract fun customSkin(): SkinTextures
 
     final override fun getSkin(): PlayerSkin = customSkin().let { skin ->
-        PlayerSkin(skin.texture, null, skin.cape, null, PlayerSkin.Model.byName(skin.modelName), false)
+        PlayerSkin(ClientAsset.ResourceTexture(skin.texture), skin.cape?.let(ClientAsset::ResourceTexture), null, PlayerModelType.byLegacyServicesName(skin.modelName), false)
     }
 }

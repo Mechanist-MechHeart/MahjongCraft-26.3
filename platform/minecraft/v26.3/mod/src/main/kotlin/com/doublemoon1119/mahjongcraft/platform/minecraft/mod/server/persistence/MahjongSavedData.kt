@@ -1,6 +1,5 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.persistence
 
-import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.level.saveddata.SavedData
 
@@ -15,6 +14,4 @@ abstract class MahjongSavedData : SavedData() {
      * @return 寫入後的容器。
      */
     abstract fun writeData(nbt: CompoundTag): CompoundTag
-
-    final override fun save(nbt: CompoundTag, registries: HolderLookup.Provider): CompoundTag = writeData(nbt)
 }

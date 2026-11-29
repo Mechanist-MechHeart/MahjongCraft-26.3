@@ -16,7 +16,7 @@ class RuntimeMetadata(private val platform: LoaderPlatform) {
 
     /** 讀取目前執行中的 Minecraft 版本。 */
     val minecraftVersion: String
-        get() = SharedConstants.getCurrentVersion().name
+        get() = SharedConstants.getCurrentVersion().name()
 
     /** 組成包含 mod、loader 與 Minecraft 版本的初始化訊息。 */
     fun initializationMessage(): String = "${MinecraftModMetadata.MOD_NAME} $modVersion (${platform.name}, Minecraft $minecraftVersion) initialized."

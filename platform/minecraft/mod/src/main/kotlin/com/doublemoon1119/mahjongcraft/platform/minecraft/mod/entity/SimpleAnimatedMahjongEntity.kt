@@ -2,6 +2,8 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.animation.AnimationStep
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
 
@@ -44,4 +46,7 @@ abstract class SimpleAnimatedMahjongEntity(
      * @param nbt 含有待還原步驟資料的 NBT 複合標籤。
      */
     final override fun deserializeCustomStep(nbt: CompoundTag): Nothing = error("Simple animated entities do not support custom steps")
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

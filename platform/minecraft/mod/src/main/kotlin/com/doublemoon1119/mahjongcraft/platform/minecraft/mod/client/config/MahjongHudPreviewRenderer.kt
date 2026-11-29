@@ -26,7 +26,6 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.game.discar
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.game.drawDecisionPanel
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.game.drawDecisionTimer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.RestartableMarqueeButtonWidget
-import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
@@ -94,9 +93,6 @@ class MahjongHudPreviewRenderer(
         automaticControlLabels: List<Component>,
         opacity: Float,
     ) {
-        context.flush()
-        RenderSystem.enableBlend()
-        context.setColor(1f, 1f, 1f, opacity)
         when (element) {
             HudElement.DECISION -> renderDecisionPanel(
                 context = context,
@@ -121,9 +117,6 @@ class MahjongHudPreviewRenderer(
                 ratioY = layout.automaticControlStatusY,
             )
         }
-        context.flush()
-        context.setColor(1f, 1f, 1f, 1f)
-        RenderSystem.disableBlend()
     }
 
     /**
@@ -148,7 +141,7 @@ class MahjongHudPreviewRenderer(
     internal fun renderDecisionPanelAt(context: GuiGraphicsExtractor, prompt: PlayerDecisionPromptDto, left: Int, top: Int, width: Int) {
         val layout = decisionLayout(prompt, width, MEASURE_HEIGHT, panelRatioY = 0.0)
         context.pose().pushMatrix()
-        context.pose().translate(left.toDouble(), (top - layout.groupTop).toDouble(), 0.0)
+        context.pose().translate(left.toFloat(), (top - layout.groupTop).toFloat())
         renderDecisionPanel(context, prompt, width, MEASURE_HEIGHT, panelRatioY = 0.0, opacity = 1f)
         context.pose().popMatrix()
     }
@@ -182,9 +175,7 @@ class MahjongHudPreviewRenderer(
         fun renderButton(label: Component, bounds: DecisionBounds) {
             val button = RestartableMarqueeButtonWidget.builder(label) {}.dimensions(bounds.x, bounds.y, bounds.width, bounds.height).build()
             button.setAlpha(opacity)
-            button.render(context, NO_POINTER, NO_POINTER, 0f)
-            context.flush()
-            context.setColor(1f, 1f, 1f, opacity)
+            button.extractRenderState(context, NO_POINTER, NO_POINTER, 0f)
         }
         context.drawDecisionPanel(
             renderer = renderer,

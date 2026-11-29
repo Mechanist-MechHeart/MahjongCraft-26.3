@@ -6,7 +6,6 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.character.BuiltInAiCha
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.state.ClientMahjongStateStore
 import com.doublemoon1119.mahjongcraft.platform.minecraft.player.aiPlayerDisplayName
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftPlayerKeys
-import net.minecraft.client.resources.language.I18n
 import net.minecraft.network.chat.Component
 import kotlin.uuid.Uuid
 
@@ -82,7 +81,7 @@ class ClientPlayerDisplayNameResolver(
     private fun characterName(snapshot: AiCharacterSnapshot?): String? {
         snapshot?.displayName?.let { return it }
         if (snapshot?.characterId == BuiltInAiCharacters.TILE_MASCOT_ID) return null
-        return snapshot?.definition?.nameKey?.takeIf(I18n::exists)?.let { Component.translatable(it).string }
+        return snapshot?.definition?.nameKey?.takeIf(String::isNotEmpty)?.let { key -> Component.translatable(key).string }
     }
 
     /**

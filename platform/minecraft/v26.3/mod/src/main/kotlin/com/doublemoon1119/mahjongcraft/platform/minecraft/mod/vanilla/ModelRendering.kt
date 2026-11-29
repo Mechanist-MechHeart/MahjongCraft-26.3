@@ -15,6 +15,6 @@ fun ModelPart.render(pose: PoseStack, buffer: VertexConsumer, light: Int, overla
 }
 
 /** 以指定 ARGB 顏色繪製整個模型。 */
-fun Model.renderToBuffer(pose: PoseStack, buffer: VertexConsumer, light: Int, overlay: Int, color: Int) {
+fun Model<*>.renderToBuffer(pose: PoseStack, buffer: VertexConsumer, light: Int, overlay: Int, color: Int) {
     renderToBuffer(pose, buffer, light, overlay, color)
 }

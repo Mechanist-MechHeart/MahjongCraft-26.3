@@ -11,9 +11,11 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.character.AiCharacterP
 import com.doublemoon1119.mahjongcraft.platform.minecraft.character.AiCharacterRegistry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.character.AiCharacterStateSnapshot
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedDataId
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.MinecraftServer
 import kotlin.uuid.Uuid
 
@@ -52,9 +54,10 @@ class AuthoritativeStatePersistence(
                 load = {
                     loadSavedDataStrict(
                         server = server,
-                        key = MahjongAuthoritativeSavedData.STORAGE_KEY,
+                        id = savedDataId(MahjongAuthoritativeSavedData.STORAGE_KEY),
                         decode = { nbt -> MahjongAuthoritativeSavedData.fromNbt(nbt, codec, characterRegistry) },
                         create = { MahjongAuthoritativeSavedData.create(codec, characterRegistry) },
+                        encode = { data -> data.writeData(CompoundTag()) },
                     )
                 },
                 initialize = { state ->

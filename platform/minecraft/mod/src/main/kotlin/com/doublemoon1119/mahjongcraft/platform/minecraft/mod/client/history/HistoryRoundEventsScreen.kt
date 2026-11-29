@@ -21,8 +21,8 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
-import net.minecraft.network.chat.Component
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
 
 /**
  * 顯示已授權的單局交易及保存結果，不在客戶端重算規則或計分。
@@ -158,7 +158,7 @@ internal class HistoryRoundEventsScreen(
             .build()
             .also {
                 it.icon = PixelIcon.PLAY
-                it.tooltip = Tooltip.create(replayTooltip(MinecraftHistoryScreenKeys.REPLAY_OPEN_HERE_TOOLTIP, ruleInstalled()))
+                it.setTooltip(Tooltip.create(replayTooltip(MinecraftHistoryScreenKeys.REPLAY_OPEN_HERE_TOOLTIP, ruleInstalled())))
                 it.visible = false
                 it.clickClip = { x, y -> layout.containsCard(x, y, layout.contentTop, layout.viewportHeight) }
                 addWidget(it)
@@ -178,18 +178,20 @@ internal class HistoryRoundEventsScreen(
             RestartableMarqueeButtonWidget.builder(label) {
                 if (session.controller.canQueryRound()) session.controller.loadRoundStateForDetails(index)
             }.dimensions(0, 0, font.width(label) + MINI_BUTTON_PADDING * 2, HistoryCardStyle.MINI_BUTTON_SIZE).build().also {
-                it.tooltip = Tooltip.create(ControlTooltip.description(Component.translatable(MinecraftHistoryScreenKeys.STATE_LOAD_WINNING_HAND_TOOLTIP)))
+                it.setTooltip(Tooltip.create(ControlTooltip.description(Component.translatable(MinecraftHistoryScreenKeys.STATE_LOAD_WINNING_HAND_TOOLTIP))))
             }
         } else {
             RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftHistoryScreenKeys.STATE_OPEN)) {
                 if (session.controller.canQueryRound()) session.openRoundState(HistoryRoundPositionDto.AfterTransaction(index))
             }.dimensions(0, 0, HistoryCardStyle.MINI_BUTTON_SIZE, HistoryCardStyle.MINI_BUTTON_SIZE).build().also {
                 it.icon = PixelIcon.MAGNIFIER
-                it.tooltip = Tooltip.create(
-                    Component.empty()
-                        .append(Component.translatable(MinecraftHistoryScreenKeys.STATE_OPEN_TOOLTIP).withStyle(ChatFormatting.GRAY))
-                        .append("\n\n")
-                        .append(Component.translatable(MinecraftHistoryScreenKeys.STATE_OPEN_HINT).withStyle(ChatFormatting.GRAY)),
+                it.setTooltip(
+                    Tooltip.create(
+                        Component.empty()
+                            .append(Component.translatable(MinecraftHistoryScreenKeys.STATE_OPEN_TOOLTIP).withStyle(ChatFormatting.GRAY))
+                            .append("\n\n")
+                            .append(Component.translatable(MinecraftHistoryScreenKeys.STATE_OPEN_HINT).withStyle(ChatFormatting.GRAY)),
+                    ),
                 )
             }
         }
@@ -263,7 +265,7 @@ internal class HistoryRoundEventsScreen(
         if (events != null) renderScrollbar(context, height)
         renderPage(context, round)
         renderWidgets(context, mouseX, mouseY, delta)
-        if (!dragging) tooltip?.let { context.renderComponentTooltip(font, it, mouseX, mouseY) }
+        if (!dragging) tooltip?.let { context.setComponentTooltipForNextFrame(font, it, mouseX, mouseY) }
     }
 
     /**
@@ -285,15 +287,15 @@ internal class HistoryRoundEventsScreen(
             else -> null
         }
         val tooltip = queryStatus?.let(Tooltip::create)
-        previousButton?.tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_PREVIOUS_PAGE, MinecraftHistoryScreenKeys.HINT_FIRST_PAGE, queryStatus))
-        nextButton?.tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_PAGE, MinecraftHistoryScreenKeys.HINT_LAST_PAGE, queryStatus))
-        refreshButton?.tooltip = tooltip
+        previousButton?.setTooltip(Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_PREVIOUS_PAGE, MinecraftHistoryScreenKeys.HINT_FIRST_PAGE, queryStatus)))
+        nextButton?.setTooltip(Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_PAGE, MinecraftHistoryScreenKeys.HINT_LAST_PAGE, queryStatus)))
+        refreshButton?.setTooltip(tooltip)
         initialButton?.active = canQuery && status == HistoryBrowseStatus.Ready
-        initialButton?.tooltip = tooltip
+        initialButton?.setTooltip(tooltip)
         val installed = ruleInstalled()
         replayButton?.active = installed && canQuery && status == HistoryBrowseStatus.Ready
-        replayButton?.tooltip = Tooltip.create(replayTooltip(MinecraftHistoryScreenKeys.REPLAY_OPEN_TOOLTIP, installed))
-        replayButtons.values.forEach { it.tooltip = Tooltip.create(replayTooltip(MinecraftHistoryScreenKeys.REPLAY_OPEN_HERE_TOOLTIP, installed)) }
+        replayButton?.setTooltip(Tooltip.create(replayTooltip(MinecraftHistoryScreenKeys.REPLAY_OPEN_TOOLTIP, installed)))
+        replayButtons.values.forEach { it.setTooltip(Tooltip.create(replayTooltip(MinecraftHistoryScreenKeys.REPLAY_OPEN_HERE_TOOLTIP, installed))) }
     }
 
     /**
@@ -513,7 +515,7 @@ internal class HistoryRoundEventsScreen(
     private fun renderCardButton(context: GuiGraphicsExtractor, button: RestartableMarqueeButtonWidget, active: Boolean, pointerX: Int, pointerY: Int, delta: Float) {
         button.active = active
         button.visible = button.y + button.height > layout.contentTop && button.y < layout.contentBottom
-        button.render(context, pointerX, pointerY, delta)
+        button.extractRenderState(context, pointerX, pointerY, delta)
     }
 
     /**
@@ -637,9 +639,9 @@ internal class HistoryRoundEventsScreen(
         }
         val insideContent = mouseX >= layout.left && mouseX < layout.right && mouseY >= layout.contentTop && mouseY < layout.contentBottom
         if (insideContent && currentRound()?.eventsStatus == HistoryBrowseStatus.Ready) {
-            (stateButtons.values + replayButtons.values).firstOrNull { it.visible && it.mouseClicked(mouseX, mouseY, button) }?.let { return true }
+            (stateButtons.values + replayButtons.values).firstOrNull { it.visible && it.mouseClicked(event, doubleClick) }?.let { return true }
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     /**
@@ -656,18 +658,20 @@ internal class HistoryRoundEventsScreen(
     /**
      * 拖曳時不將輸入送往底層控制項。
      *
-     * @param mouseX 水平座標。
-     * @param mouseY 垂直座標。
-     * @param button 按鍵。
+     * @param event 滑鼠事件，提供游標座標與按鍵。
      * @param deltaX 水平位移。
      * @param deltaY 垂直位移。
      * @return 是否已處理。
      */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean = if (dragging && button == 0) {
-        updateDrag(mouseY)
-        true
-    } else {
-        super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseY = event.y()
+        val button = event.button()
+        return if (dragging && button == 0) {
+            updateDrag(mouseY)
+            true
+        } else {
+            super.mouseDragged(event, deltaX, deltaY)
+        }
     }
 
     /**
@@ -684,7 +688,7 @@ internal class HistoryRoundEventsScreen(
         val button = event.button()
         val handled = dragging && button == 0
         dragging = false
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     /**

@@ -12,8 +12,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableSpaceObstru
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableSpaceObstructionSync
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import kotlin.uuid.toJavaUuid

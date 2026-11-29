@@ -1,6 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
-import net.minecraft.Util
+import net.minecraft.util.Util
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 

@@ -75,14 +75,14 @@ internal fun GuiGraphicsExtractor.drawDecisionTimer(
 ) {
     if (parts.isEmpty()) return
     val width = parts.sumOf { renderer.width(it.text) }
-    pose().pushPose()
-    pose().scale(scale, scale, 1f)
+    pose().pushMatrix()
+    pose().scale(scale, scale)
     var x = centerX / scale - width / 2f
     parts.forEach { part ->
-        drawString(renderer, part.text, x.toInt(), (y / scale).toInt(), part.color)
+        text(renderer, part.text, x.toInt(), (y / scale).toInt(), part.color)
         x += renderer.width(part.text)
     }
-    pose().popPose()
+    pose().popMatrix()
 }
 
 /** 基本時間的文字顏色。 */

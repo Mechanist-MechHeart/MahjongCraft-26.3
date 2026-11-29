@@ -4,7 +4,6 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.metadata.MinecraftModM
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
-import net.minecraft.nbt.Tag
 import java.util.UUID
 
 /**
@@ -86,28 +85,28 @@ class MahjongPlayerIdentitySavedData private constructor(
          * @return 載入完成的身分索引。格式錯誤時回傳空索引。
          */
         fun fromNbt(nbt: CompoundTag): MahjongPlayerIdentitySavedData {
-            if (!nbt.contains(NBT_KEY_VERSION, Tag.TAG_INT.toInt())) {
+            if (!nbt.contains(NBT_KEY_VERSION)) {
                 logger.error("Ignoring player identity index because the format version is missing")
                 return create()
             }
-            val version = nbt.getInt(NBT_KEY_VERSION)
+            val version = nbt.getIntOr(NBT_KEY_VERSION, 0)
             if (version != CURRENT_VERSION) {
                 logger.error("Ignoring player identity index with unsupported format version {}", version)
                 return create()
             }
-            if (!nbt.contains(NBT_KEY_ENTRIES, Tag.TAG_LIST.toInt())) {
+            if (!nbt.contains(NBT_KEY_ENTRIES)) {
                 logger.error("Ignoring player identity index because the entries field is missing or invalid")
                 return create()
             }
             val names = buildMap {
-                val entries = nbt.getList(NBT_KEY_ENTRIES, Tag.TAG_COMPOUND.toInt())
+                val entries = nbt.getListOrEmpty(NBT_KEY_ENTRIES)
                 repeat(entries.size) { index ->
                     runCatching {
-                        val entry = entries.getCompound(index)
-                        require(entry.contains(NBT_KEY_PLAYER_ID, Tag.TAG_STRING.toInt()))
-                        require(entry.contains(NBT_KEY_NAME, Tag.TAG_STRING.toInt()))
-                        val playerId = UUID.fromString(entry.getString(NBT_KEY_PLAYER_ID))
-                        val name = entry.getString(NBT_KEY_NAME).trim()
+                        val entry = entries.getCompoundOrEmpty(index)
+                        require(entry.contains(NBT_KEY_PLAYER_ID))
+                        require(entry.contains(NBT_KEY_NAME))
+                        val playerId = UUID.fromString(entry.getStringOr(NBT_KEY_PLAYER_ID, ""))
+                        val name = entry.getStringOr(NBT_KEY_NAME, "").trim()
                         require(name.isNotEmpty() && name.length <= MAX_NAME_LENGTH)
                         put(playerId, name)
                     }.onFailure { error ->

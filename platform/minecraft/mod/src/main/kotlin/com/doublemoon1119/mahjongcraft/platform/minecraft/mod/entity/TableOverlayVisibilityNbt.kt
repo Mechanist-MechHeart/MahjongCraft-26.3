@@ -10,7 +10,7 @@ object TableOverlayVisibilityNbt {
      * @param nbt 面板的保存資料。
      * @return 正的截止時間。缺少或無效時為 Long.MIN_VALUE，表示未設定隱藏。
      */
-    fun read(nbt: CompoundTag): Long = nbt.getLong(NBT_KEY_HIDDEN_UNTIL).takeIf { it > 0L } ?: Long.MIN_VALUE
+    fun read(nbt: CompoundTag): Long = nbt.getLongOr(NBT_KEY_HIDDEN_UNTIL, 0L).takeIf { it > 0L } ?: Long.MIN_VALUE
 
     /**
      * 保存隱藏期限，沒有隱藏設定時移除舊欄位。

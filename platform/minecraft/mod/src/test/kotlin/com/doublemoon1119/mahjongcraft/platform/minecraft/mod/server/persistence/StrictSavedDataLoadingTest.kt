@@ -107,7 +107,7 @@ class StrictSavedDataLoadingTest {
      * @param nbt 已解壓的資料內容。
      * @return 保留原測試文字的狀態。
      */
-    private fun decode(nbt: CompoundTag): TestState = TestState(nbt.getString(VALUE_KEY))
+    private fun decode(nbt: CompoundTag): TestState = TestState(nbt.getStringOr(VALUE_KEY, ""))
 
     /**
      * 只保存一段文字的原生狀態。

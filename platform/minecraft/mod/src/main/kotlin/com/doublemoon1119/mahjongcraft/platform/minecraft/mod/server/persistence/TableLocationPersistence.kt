@@ -1,7 +1,10 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.persistence
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedDataId
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationRegistry
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.MinecraftServer
 
 /**
@@ -38,7 +41,7 @@ class TableLocationPersistence(
                     registry.setDirtyListener(state::update)
                     logger.debug("Attached table location persistence with {} saved location(s)", state.entries.size)
 
-                    val availableDimensions = server.allLevels.map { it.dimension().location().toString() }.toSet()
+                    val availableDimensions = server.allLevels.map { it.dimension().identifier().toString() }.toSet()
                     registry.snapshot().values
                         .map { it.location.dimensionId }
                         .filterNot(availableDimensions::contains)
@@ -68,9 +71,10 @@ class TableLocationPersistence(
     private fun loadOrRebuild(server: MinecraftServer): MahjongTableLocationsSavedData = try {
         loadSavedDataStrict(
             server = server,
-            key = MahjongTableLocationsSavedData.STORAGE_KEY,
+            id = savedDataId(MahjongTableLocationsSavedData.STORAGE_KEY),
             decode = MahjongTableLocationsSavedData::fromNbt,
             create = MahjongTableLocationsSavedData::create,
+            encode = { data -> data.writeData(CompoundTag()) },
         )
     } catch (exception: Exception) {
         val file = savedDataDisplayPath(MahjongTableLocationsSavedData.STORAGE_KEY)
@@ -83,7 +87,7 @@ class TableLocationPersistence(
             ),
         )
         MahjongTableLocationsSavedData.create().also { rebuilt ->
-            server.overworld().dataStorage.set(MahjongTableLocationsSavedData.STORAGE_KEY, rebuilt)
+            server.overworld().dataStorage.storeSavedData(savedDataId(MahjongTableLocationsSavedData.STORAGE_KEY), rebuilt) { data -> data.writeData(CompoundTag()) }
         }
     }
 

@@ -13,10 +13,10 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.KeyEvent
 
 /**
  * 原生 HUD 位置編輯器。拖曳只修改草稿，套用時才交由父設定畫面原子保存。
@@ -258,7 +258,7 @@ class MahjongHudLayoutEditorScreen(
         }
         if (model.controlsVisible) {
             context.pose().pushMatrix()
-            context.pose().translate(0.0, 0.0, EDITOR_CONTROLS_Z)
+            context.pose().translate(0f, 0f)
             renderControls(context, mouseX, mouseY, delta)
             context.pose().popMatrix()
         } else if (model.controlsManuallyHidden && model.dragging == null) {
@@ -295,7 +295,7 @@ class MahjongHudLayoutEditorScreen(
         val name = Component.translatable(element.translationKey)
         val position = positionText(element)
         if (font.width(name) <= previewTextWidth(bounds(element))) return
-        context.renderComponentTooltip(font, listOf(name, Component.literal(position)), mouseX, mouseY)
+        context.setComponentTooltipForNextFrame(font, listOf(name, Component.literal(position)), mouseX, mouseY)
     }
 
     /** 左鍵按住任一預覽框時開始拖曳。按鈕點擊完全交由原版流程處理。 */
@@ -304,7 +304,7 @@ class MahjongHudLayoutEditorScreen(
         val mouseY = event.y()
         val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
-        if (model.controlsVisible && super.mouseClicked(mouseX, mouseY, button)) return true
+        if (model.controlsVisible && super.mouseClicked(event, doubleClick)) return true
         if (button == 0) {
             val element = model.hitTest(
                 mouseX = mouseX,
@@ -333,7 +333,7 @@ class MahjongHudLayoutEditorScreen(
         val mouseY = event.y()
         val button = event.button()
         if (dropdown.isOpen) return true
-        if (model.dragging == null) return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        if (model.dragging == null) return super.mouseDragged(event, deltaX, deltaY)
         if (button != 0) return false
         model = model.dragTo(
             mouseX = mouseX,
@@ -356,7 +356,7 @@ class MahjongHudLayoutEditorScreen(
             rebuildWidgets()
             return true
         }
-        return super.mouseReleased(mouseX, mouseY, button)
+        return super.mouseReleased(event)
     }
 
     /** HUD 清單展開時在清單內捲動。 */
@@ -371,7 +371,7 @@ class MahjongHudLayoutEditorScreen(
         val scanCode = 0
         val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
-        return super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(event)
     }
 
     /**
@@ -381,14 +381,14 @@ class MahjongHudLayoutEditorScreen(
      */
     private fun apply(returnAfterSave: Boolean) {
         if (!model.hasUnsavedChanges) {
-            if (returnAfterSave) minecraft?.setScreenAndShow(parent)
+            if (returnAfterSave) minecraft.gui.setScreen(parent)
             return
         }
         if (parent.applyHudLayout(model.draft)) {
             model = model.markApplied()
             saveFailed = false
             refreshButtons()
-            if (returnAfterSave) minecraft?.setScreenAndShow(parent)
+            if (returnAfterSave) minecraft.gui.setScreen(parent)
         } else {
             saveFailed = true
         }
@@ -397,13 +397,13 @@ class MahjongHudLayoutEditorScreen(
     /** 無變更時直接返回。有變更時開啟三選項確認畫面。 */
     private fun requestReturn() {
         if (!model.hasUnsavedChanges) {
-            minecraft?.setScreenAndShow(parent)
+            minecraft.gui.setScreen(parent)
         } else {
-            minecraft?.setScreenAndShow(
+            minecraft.gui.setScreen(
                 UnsavedChangesConfirmationScreen(
                     previousScreen = this,
                     onApply = { apply(true) },
-                    onDiscard = { minecraft?.setScreenAndShow(parent) },
+                    onDiscard = { minecraft.gui.setScreen(parent) },
                     changesPreview = clientConfigDifferenceText(
                         from = MahjongClientConfigState(hudLayout = model.baseline),
                         to = MahjongClientConfigState(hudLayout = model.draft),
@@ -428,8 +428,8 @@ class MahjongHudLayoutEditorScreen(
         applyButton?.active = model.hasUnsavedChanges
         undoButton?.active = model.hasUnsavedChanges
         resetButton?.active = !model.isDefault
-        applyButton?.tooltip = tooltip
-        undoButton?.tooltip = tooltip
+        applyButton?.setTooltip(tooltip)
+        undoButton?.setTooltip(tooltip)
     }
 
     /** 依手動隱藏、拖曳狀態與目前焦點同步全部原版 widget 的顯示狀態。 */
@@ -465,7 +465,7 @@ class MahjongHudLayoutEditorScreen(
         renderWidgets(context, dropdown.pointer(mouseX), dropdown.pointer(mouseY), delta)
         if (!dropdown.isOpen) {
             toolbarTooltips.entries.firstOrNull { (button, _) -> button.visible && button.isHovered(mouseX, mouseY) }
-                ?.let { (_, tooltip) -> context.renderComponentTooltip(font, tooltip, mouseX, mouseY) }
+                ?.let { (_, tooltip) -> context.setComponentTooltipForNextFrame(font, tooltip, mouseX, mouseY) }
         }
         dropdown.render(context, font, height, mouseX, mouseY)
     }

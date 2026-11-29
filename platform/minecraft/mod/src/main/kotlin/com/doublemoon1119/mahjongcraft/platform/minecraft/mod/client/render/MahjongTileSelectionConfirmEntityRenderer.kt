@@ -2,18 +2,18 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.game.PlayerDecisionHudController
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongTileSelectionConfirmEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftHudKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongTileTableLayout
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.phys.EntityHitResult
 import kotlin.math.abs
 import kotlin.uuid.toKotlinUuid
@@ -52,21 +52,21 @@ import kotlin.uuid.toKotlinUuid
  */
 class MahjongTileSelectionConfirmEntityRenderer(
     context: EntityRendererProvider.Context,
-) : EntityRenderer<MahjongTileSelectionConfirmEntity>(context) {
+) : BridgedEntityRenderer<MahjongTileSelectionConfirmEntity>(context) {
     private val textRenderer: Font = context.font
 
-    override fun render(
+    override fun renderEntity(
         entity: MahjongTileSelectionConfirmEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongTileSelectionConfirmEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (entity.isInvisible) return
         val localPlayerId = Minecraft.getInstance().player?.uuid?.toKotlinUuid() ?: return
         if (entity.holderId != localPlayerId) return
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
 
         val hovered = isHovered(entity)
         val baseText = Component.translatable(MinecraftHudKeys.TILE_SELECTION_CONFIRM)
@@ -84,11 +84,11 @@ class MahjongTileSelectionConfirmEntityRenderer(
         WorldPanelDeferral.draw(matrices, vertexConsumers) { panelMatrices, panelConsumers ->
             panelMatrices.pushPose()
             panelMatrices.translate(0.0, MahjongTileSelectionConfirmEntity.HEIGHT / 2.0, 0.0)
-            panelMatrices.mulPose(Axis.YP.rotationDegrees(yaw))
+            panelMatrices.applyRotation(Axis.YP.rotationDegrees(yaw))
             panelMatrices.translate(-myOffset, 0.0, 0.0)
             panelMatrices.scale(-TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE)
             // 兩面背對背，只畫觀看者那一側的一面，兩面不會互相透出或閃爍。
-            if (!WorldPanelRenderer.facesViewer(panelMatrices)) panelMatrices.mulPose(Axis.YP.rotationDegrees(180f))
+            if (!WorldPanelRenderer.facesViewer(panelMatrices)) panelMatrices.applyRotation(Axis.YP.rotationDegrees(180f))
             renderFace(drawLabel, confirmable, widthPx, light, panelMatrices, panelConsumers)
             panelMatrices.popPose()
         }
@@ -153,7 +153,7 @@ class MahjongTileSelectionConfirmEntityRenderer(
     }
 
     /** 純文字顯示，不提供單一 texture。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongTileSelectionConfirmEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongTileSelectionConfirmEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     private companion object {
         /** 文字縮放。 */

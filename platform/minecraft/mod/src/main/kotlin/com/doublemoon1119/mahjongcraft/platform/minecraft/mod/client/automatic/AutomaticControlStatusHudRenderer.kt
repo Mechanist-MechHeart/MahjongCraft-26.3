@@ -29,7 +29,7 @@ class AutomaticControlStatusHudRenderer(
      */
     fun render(context: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
-        if (client.options.hideGui || !configStore.current.presentationVisibility.automaticControlStatusEnabled) return
+        if (Minecraft.getInstance().gameRenderer.gameRenderState().guiRenderState.isHudHidden || !configStore.current.presentationVisibility.automaticControlStatusEnabled) return
         if (client.gui.screen() != null && client.gui.screen() !is ChatScreen) return
         val playerId = client.player?.uuid?.toKotlinUuid() ?: return
         val snapshot = coordinator.snapshot() ?: return
@@ -75,8 +75,8 @@ class AutomaticControlStatusHudRenderer(
         ) ?: return
 
         context.pose().pushMatrix()
-        context.pose().translate(layout.bounds.left.toDouble(), layout.bounds.top.toDouble(), 0.0)
-        context.pose().scale(layout.scale, layout.scale, 1f)
+        context.pose().translate(layout.bounds.left.toFloat(), layout.bounds.top.toFloat())
+        context.pose().scale(layout.scale, layout.scale)
         context.fill(0, 0, layout.rawWidth, layout.rawHeight, BACKGROUND_COLOR)
         layout.placements.forEach { placement ->
             val index = placement.rowIndex

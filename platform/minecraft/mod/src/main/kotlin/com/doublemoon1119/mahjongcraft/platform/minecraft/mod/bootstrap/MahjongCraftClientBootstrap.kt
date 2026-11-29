@@ -42,7 +42,6 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.history.Cli
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.history.ClientHistoryQuerySettings
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.history.HistoryScreenCommand
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.history.HistoryScreenController
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.model.MahjongTileModelLoadingPlugin
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player.ClientPlayerDisplayNameResolver
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player.ClientPlayerProfileResolver
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.ClientTileAppearanceResolver
@@ -60,17 +59,14 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.Mahj
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongStoolSeatEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongTileEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongTileFaceRenderer
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongTileItemRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongTileSelectionConfirmEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MatchSettlementPresentationEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.PlayerPortraitRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.PublicPlayerIndicatorTextResolver
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.SceneEntityTranslucency
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.TablePropTileEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.WinCelebrationEffectEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.WinCelebrationShowcaseEntityRenderer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.WinSettlementPresentationEntityRenderer
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.WorldPanelDeferral
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.room.RoomConfigScreenCommand
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.room.RoomScreen
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.room.isShowingRoom
@@ -134,7 +130,6 @@ class MahjongCraftClientBootstrap(
 
     /** 註冊所有 client 內容並掛上客戶端事件。 */
     fun initialize() {
-        SceneEntityTranslucency.registerShader(events)
         val characterPreviews = koin.get<ClientAiCharacterPreviews>()
         characterPreviews.initialize(events)
         koin.get<ClientTablePropPreviews>().initialize(events)
@@ -148,15 +143,12 @@ class MahjongCraftClientBootstrap(
             json = koin.get(),
             events = events,
         )
-
-        registrar.registerModelLoading(MahjongTileModelLoadingPlugin)
-        registrar.registerItemRenderer(ModItems.MAHJONG_TILE, MahjongTileItemRenderer)
         registrar.registerItemProperty(
             item = ModItems.MAHJONG_SCORING_STICK,
             id = resourceId(MinecraftModMetadata.MOD_ID, "denomination"),
         ) { stack, _, _, _ -> MahjongScoringStickItem.readDenomination(stack).toModelPredicateValue() }
         ModItems.MAHJONG_RULERS.forEach { (color, item) ->
-            registrar.registerItemColor(color = { _, _ -> MahjongRulerTint.itemTint(color) }, items = listOf(item))
+            registrar.registerItemColor(items = listOf(item)) { _, _ -> MahjongRulerTint.itemTint(color) }
         }
         val clientConfigStore = koin.get<MahjongClientConfigStore>()
         koin.get<RoomConfigScreenCommand>().register(events)
@@ -207,7 +199,6 @@ class MahjongCraftClientBootstrap(
         val characterState = koin.get<AiCharacterClientStateStore>()
         val tableSpaceObstructions = koin.get<ClientTableSpaceObstructionStore>()
         koin.get<TableSpaceObstructionRenderer>().registerEvents(events)
-        WorldPanelDeferral.register(events)
         val handTileLayoutController = koin.get<ClientHandTileLayoutController>()
         ClientHandTileLayoutBridge.activate(handTileLayoutController)
         val automaticControlUpdateCoordinator = koin.get<ClientAutomaticControlUpdateCoordinator>()
@@ -318,7 +309,7 @@ class MahjongCraftClientBootstrap(
             stateStore.apply(payload)
             val client = Minecraft.getInstance()
             if (!isShowingRoom(client.gui.screen())) {
-                client.setScreenAndShow(
+                client.gui.setScreen(
                     RoomScreen(
                         stateStore = stateStore,
                         characters = characterState,
@@ -359,7 +350,7 @@ class MahjongCraftClientBootstrap(
             handTileLayoutController.removeTable(tableId)
             val client = Minecraft.getInstance()
             if (isShowingRoomForTable(client.gui.screen(), tableId)) {
-                client.setScreenAndShow(null)
+                client.gui.setScreen(null)
             }
         }
         MahjongChannels.privateHandOrder.registerClientReceiver(json, handTileLayoutController::receive)

@@ -30,17 +30,18 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import org.lwjgl.glfw.GLFW
+import java.util.Optional
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.toKotlinUuid
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 「如何開始」畫面：三個頁籤分別說明準備與開局、對局操作與麻將基礎，內容區可以捲動。
@@ -104,7 +105,7 @@ internal class GuideScreen(
     override fun init() {
         language = Language.getInstance()
         layout = GuideScreenLayout.of(width = width, height = height)
-        minecraft?.let { recipes = GuideRecipes.find(it) }
+        minecraft.let { recipes = GuideRecipes.find(it) }
         recipeIndex = recipeIndex.coerceIn(0, (recipes.size - 1).coerceAtLeast(0))
         content = GuideContentLayout.measure(
             blocks = blocks,
@@ -164,7 +165,7 @@ internal class GuideScreen(
                     y = element.y,
                     width = element.width,
                     height = element.height,
-                ) { minecraft?.let { openAction(element.action, this) } }
+                ) { minecraft.let { openAction(element.action, this) } }
                 is GuideElement.Recipe -> {
                     val recipe = element.layout
                     val size = GuideRecipeLayout.CONTROL_SIZE
@@ -178,7 +179,7 @@ internal class GuideScreen(
                         }
                         button.icon = icon
                         button.showsMessage = false
-                        button.tooltip = Tooltip.create(Component.translatable(tooltipKey))
+                        button.setTooltip(Tooltip.create(Component.translatable(tooltipKey)))
                         button.active = recipes.size > 1
                     }
                 }
@@ -272,14 +273,17 @@ internal class GuideScreen(
         renderWidgets(context, mouseX, mouseY, delta)
         if (scroll.isDragging || draggingScene != null) return
         when (tooltip) {
-            is ContentTooltip.Scene -> context.renderTooltip(
+            is ContentTooltip.Scene -> context.setTooltipForNextFrame(
                 font,
                 sceneTooltipLines(tooltip.hover.region),
+                Optional.empty(),
                 GuideTooltipPlacement(anchorTop = tooltip.hover.top, anchorBottom = tooltip.hover.bottom),
                 mouseX,
                 mouseY,
+                false,
+                null,
             )
-            is ContentTooltip.Item -> context.renderComponentTooltip(font, tooltip.lines, mouseX, mouseY)
+            is ContentTooltip.Item -> context.setComponentTooltipForNextFrame(font, tooltip.lines, mouseX, mouseY)
             null -> Unit
         }
     }
@@ -351,7 +355,7 @@ internal class GuideScreen(
             button.widget.x = originX + button.x
             button.widget.y = originY + button.y
             button.widget.visible = button.widget.y < layout.contentBottom && button.widget.y + button.widget.height > layout.contentTop
-            button.widget.render(context, pointerX, pointerY, delta)
+            button.widget.extractRenderState(context, pointerX, pointerY, delta)
         }
         context.disableScissor()
         return tooltip
@@ -412,15 +416,18 @@ internal class GuideScreen(
         val current = recipes.getOrNull(recipeIndex) ?: return null
         val panelX = originX + recipe.panelLeft
         val panelY = originY + recipe.top
-        context.blit(CRAFTING_TABLE_TEXTURE, panelX, panelY, 0, 0, GuideRecipeLayout.PANEL_WIDTH, GuideRecipeLayout.PANEL_TOP_HEIGHT)
+        context.blit(RenderPipelines.GUI_TEXTURED, CRAFTING_TABLE_TEXTURE, panelX, panelY, 0f, 0f, GuideRecipeLayout.PANEL_WIDTH, GuideRecipeLayout.PANEL_TOP_HEIGHT, PANEL_TEXTURE_SIZE, PANEL_TEXTURE_SIZE)
         context.blit(
+            RenderPipelines.GUI_TEXTURED,
             CRAFTING_TABLE_TEXTURE,
             panelX,
             panelY + GuideRecipeLayout.PANEL_TOP_HEIGHT,
-            0,
-            GuideRecipeLayout.PANEL_BORDER_V,
+            0f,
+            GuideRecipeLayout.PANEL_BORDER_V.toFloat(),
             GuideRecipeLayout.PANEL_WIDTH,
             GuideRecipeLayout.PANEL_BORDER_HEIGHT,
+            PANEL_TEXTURE_SIZE,
+            PANEL_TEXTURE_SIZE,
         )
         context.text(
             font,
@@ -448,7 +455,7 @@ internal class GuideScreen(
             originY + recipe.controlsY + (GuideRecipeLayout.CONTROL_SIZE - GuideContentLayout.LINE_HEIGHT) / 2 + 1,
             ScreenRendering.MUTED_TEXT_COLOR,
         )
-        val client = minecraft ?: return null
+        val client = this.minecraft
         return hovered?.let { getTooltipFromItem(client, it) }
     }
 
@@ -473,11 +480,11 @@ internal class GuideScreen(
     ): Boolean {
         val size = GuideRecipeLayout.ITEM_SIZE
         stack?.let {
-            context.renderItem(it, x, y)
-            context.renderItemDecorations(font, it, x, y)
+            context.item(it, x, y)
+            context.itemDecorations(font, it, x, y)
         }
         val hovered = mouseX in x until x + size && mouseY in y until y + size
-        if (hovered) AbstractContainerScreen.renderSlotHighlight(context, x, y, 0)
+        if (hovered) context.fill(x, y, x + size, y + size, SLOT_HIGHLIGHT_COLOR)
         return hovered && stack != null
     }
 
@@ -503,7 +510,6 @@ internal class GuideScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -515,7 +521,7 @@ internal class GuideScreen(
         ) {
             return true
         }
-        if (super.mouseClicked(mouseX, mouseY, button)) return true
+        if (super.mouseClicked(event, doubleClick)) return true
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && layout.inContent(mouseX, mouseY)) {
             val originY = layout.contentTop - scroll.offset
             val index = content.elements.indices.firstOrNull { index ->
@@ -536,21 +542,19 @@ internal class GuideScreen(
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
 
         val button = event.button()
-        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseDragged(event, deltaX, deltaY)
         if (scroll.drag(mouseY = mouseY, layout = layout, contentHeight = content.height)) return true
-        val index = draggingScene ?: return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        val index = draggingScene ?: return super.mouseDragged(event, deltaX, deltaY)
         yawOffsets[index] = ((yawOffsets[index] ?: 0f) + deltaX.toFloat() * DEGREES_PER_PIXEL) % FULL_TURN_DEGREES
         return true
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -561,12 +565,12 @@ internal class GuideScreen(
             draggingScene = null
             if (scroll.release() || wasDraggingScene) return true
         }
-        return super.mouseReleased(mouseX, mouseY, button)
+        return super.mouseReleased(event)
     }
 
     /** 返回原畫面，或從按鍵與指令開啟時關回遊戲。 */
     override fun onClose() {
-        minecraft?.setScreenAndShow(returnScreen)
+        minecraft.gui.setScreen(returnScreen)
     }
 
     /** 釋放場景繪製使用的資源。 */
@@ -608,6 +612,12 @@ internal class GuideScreen(
     private companion object {
         /** 游標不在內容區時傳給繪製的位置，不會命中任何東西。 */
         const val OUTSIDE = Int.MIN_VALUE / 2
+
+        /** 游標停在物品上時蓋上去的高亮色，與原版物品欄相同。 */
+        val SLOT_HIGHLIGHT_COLOR: Int = 0x80FFFFFF.toInt()
+
+        /** 原版工作台介面圖的邊長，26.3 的 blit 必須明講貼圖尺寸。 */
+        const val PANEL_TEXTURE_SIZE = 256
 
         /** 原版工作台介面圖。 */
         val CRAFTING_TABLE_TEXTURE: Identifier = resourceId("textures/gui/container/crafting_table.png")

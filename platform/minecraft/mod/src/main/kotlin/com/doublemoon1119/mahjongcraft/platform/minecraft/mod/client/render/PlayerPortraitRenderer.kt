@@ -9,6 +9,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.character.R
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player.ClientPlayerProfileResolver
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.player.modelPartShown
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCraftLogger
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.defaultSkinTextures
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
@@ -28,16 +29,15 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileAsse
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.UNKNOWN_TILE_ASSET_KEY
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.isKnownTileAssetKey
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.tileTextureResourceId
-import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import kotlinx.coroutines.CancellationException
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.LightTexture
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.client.renderer.RenderPipelines
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
+import net.minecraft.util.LightCoordsUtil
 import net.minecraft.world.entity.player.PlayerModelPart
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -305,19 +305,17 @@ class PlayerPortraitRenderer internal constructor(
                     ?: profiles.resolvedSkinTexture(playerId)
                     ?: Minecraft.getInstance().connection?.getPlayerInfo(playerId.toJavaUuid())?.skinTextures()?.texture
                     ?: defaultSkinTextures(playerId.toJavaUuid()).texture
-                context.blit(texture, x, y, size, size, 8f, 8f, 8, 8, 64, 64)
+                context.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 8f, 8f, size, size, 8, 8, 64, 64)
                 if (modelPartShown(playerId, PlayerModelPart.HAT)) {
-                    RenderSystem.enableBlend()
-                    context.blit(texture, x, y, size, size, 40f, 8f, 8, 8, 64, 64)
-                    RenderSystem.disableBlend()
+                    context.blit(RenderPipelines.GUI_TEXTURED, texture, x, y, 40f, 8f, size, size, 8, 8, 64, 64)
                 }
             }
             is PlayerPortraitSource.TileFace -> {
                 val width = (size * TILE_ASPECT_RATIO).toInt()
-                context.blit(resolveTileTexture(source.assetKey), x + (size - width) / 2, y, width, size, 0f, 0f, 16, 16, 16, 16)
+                context.blit(RenderPipelines.GUI_TEXTURED, resolveTileTexture(source.assetKey), x + (size - width) / 2, y, 0f, 0f, width, size, 16, 16, 16, 16)
             }
             is PlayerPortraitSource.TextureRegion -> {
-                context.blit(resourceId(source.resourceId), x, y, size, size, source.u0 * 256f, source.v0 * 256f, ((source.u1 - source.u0) * 256f).toInt(), ((source.v1 - source.v0) * 256f).toInt(), 256, 256)
+                context.blit(RenderPipelines.GUI_TEXTURED, resourceId(source.resourceId), x, y, source.u0 * 256f, source.v0 * 256f, size, size, ((source.u1 - source.u0) * 256f).toInt(), ((source.v1 - source.v0) * 256f).toInt(), 256, 256)
             }
         }
     }
@@ -423,16 +421,16 @@ class PlayerPortraitRenderer internal constructor(
         matrices: PoseStack,
         consumers: MultiBufferSource,
     ) {
-        val layer = if (usesEntityLayer) RenderType.entityTranslucent(texture) else ExhaustiveDrawSettlementTileFaceRenderType.get(texture)
+        val layer = if (usesEntityLayer) RenderTypes.entityTranslucent(texture) else ExhaustiveDrawSettlementTileFaceRenderType.get(texture)
         val buffer = consumers.getBuffer(layer)
         val matrix = matrices.last().pose()
         val a = (alpha.coerceIn(0f, 1f) * 255).roundToInt()
         fun vertex(px: Float, py: Float, u: Float, v: Float) {
             val vertex = buffer.addVertex(matrix, px, py, z).setColor(255, 255, 255, a).setUv(u, v)
             if (usesEntityLayer) {
-                vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(0f, 0f, 1f).finishVertex()
+                vertex.setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightCoordsUtil.FULL_BRIGHT).setNormal(0f, 0f, 1f).finishVertex()
             } else {
-                vertex.setLight(LightTexture.FULL_BRIGHT).finishVertex()
+                vertex.setLight(LightCoordsUtil.FULL_BRIGHT).finishVertex()
             }
         }
         vertex(x, y, u0, v0)

@@ -70,7 +70,7 @@ internal object TablePropSearchArea {
         val min = BlockPos.containing(bounds.minX, bounds.minY, bounds.minZ)
         val max = BlockPos.containing(bounds.maxX, bounds.maxY, bounds.maxZ)
         return ((min.x shr 4)..(max.x shr 4)).all { x ->
-            ((min.z shr 4)..(max.z shr 4)).all { z -> blocksLoaded(x, z) && savedEntitiesLoaded(ChunkPos.asLong(x, z)) }
+            ((min.z shr 4)..(max.z shr 4)).all { z -> blocksLoaded(x, z) && savedEntitiesLoaded(ChunkPos.pack(x, z)) }
         }
     }
 }

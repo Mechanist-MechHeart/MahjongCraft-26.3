@@ -2,12 +2,19 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.dice.DiceRollAnimationSpec
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.AABB
 import kotlin.uuid.Uuid
 
@@ -75,7 +82,7 @@ class DiceRollPresentationEntity(
     fun elapsedResultTicks(tickDelta: Float): Double = level().gameTime + tickDelta.toDouble() - revealGameTime
 
     /** 純視覺舞台不提供碰撞。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 純視覺舞台不參與推擠。 */
     override fun isPushable(): Boolean = false
@@ -84,7 +91,7 @@ class DiceRollPresentationEntity(
     override fun isPickable(): Boolean = false
 
     /** 覆蓋完整 billboard 範圍，避免只依小型 entity 錨點進行視錐裁切。 */
-    override fun getBoundingBoxForCulling(): AABB = AABB(
+    fun cullingBox(): AABB = AABB(
         x - WIDTH / 2.0,
         y - HEIGHT / 2.0,
         z - WIDTH / 2.0,
@@ -112,19 +119,23 @@ class DiceRollPresentationEntity(
     }
 
     /** 從世界存檔還原完整擲骰結果時間線。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         entityData.set(TABLE_ID, ManagedTableNbt.read(nbt)?.toString().orEmpty())
-        entityData.set(POINTS, nbt.getString(NBT_KEY_POINTS))
-        entityData.set(REVEAL_GAME_TIME, nbt.getLong(NBT_KEY_REVEAL_GAME_TIME))
-        entityData.set(END_GAME_TIME, nbt.getLong(NBT_KEY_END_GAME_TIME))
+        entityData.set(POINTS, nbt.getStringOr(NBT_KEY_POINTS, ""))
+        entityData.set(REVEAL_GAME_TIME, nbt.getLongOr(NBT_KEY_REVEAL_GAME_TIME, 0L))
+        entityData.set(END_GAME_TIME, nbt.getLongOr(NBT_KEY_END_GAME_TIME, 0L))
     }
 
     /** 將完整擲骰結果時間線寫入世界存檔。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         ManagedTableNbt.write(nbt, managedTableId)
         nbt.putString(NBT_KEY_POINTS, entityData[POINTS])
         nbt.putLong(NBT_KEY_REVEAL_GAME_TIME, revealGameTime)
         nbt.putLong(NBT_KEY_END_GAME_TIME, endGameTime)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -174,4 +185,7 @@ class DiceRollPresentationEntity(
         private val END_GAME_TIME: EntityDataAccessor<Long> =
             SynchedEntityData.defineId(DiceRollPresentationEntity::class.java, EntityDataSerializers.LONG)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

@@ -168,6 +168,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_bot"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_bot"),
                 factory = ::MahjongBotEntity,
                 width = MahjongBotEntity.WIDTH,
                 height = MahjongBotEntity.HEIGHT,
@@ -181,6 +182,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_sound_timeline"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_sound_timeline"),
                 factory = ::MahjongSoundTimelineEntity,
                 width = MahjongSoundTimelineEntity.SIZE,
                 height = MahjongSoundTimelineEntity.SIZE,
@@ -193,6 +195,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_dice"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_dice"),
                 factory = ::MahjongDiceEntity,
                 width = MahjongDiceEntity.SIZE,
                 height = MahjongDiceEntity.SIZE,
@@ -205,6 +208,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "dice_roll_presentation"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "dice_roll_presentation"),
                 factory = ::DiceRollPresentationEntity,
                 width = DiceRollPresentationEntity.WIDTH,
                 height = DiceRollPresentationEntity.HEIGHT,
@@ -217,6 +221,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_tile"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_tile"),
                 factory = ::MahjongTileEntity,
                 width = MahjongTileEntity.TILE_WIDTH,
                 height = MahjongTileEntity.TILE_HEIGHT,
@@ -229,6 +234,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "table_prop_tile"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "table_prop_tile"),
                 factory = ::TablePropTileEntity,
                 width = BuiltInTablePropDefinitions.FACE_UP_TILE.dimensions.depth.toFloat(),
                 height = BuiltInTablePropDefinitions.FACE_UP_TILE.dimensions.height.toFloat(),
@@ -241,6 +247,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_tile_selection_confirm"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_tile_selection_confirm"),
                 factory = ::MahjongTileSelectionConfirmEntity,
                 width = MahjongTileSelectionConfirmEntity.WIDTH,
                 height = MahjongTileSelectionConfirmEntity.HEIGHT,
@@ -253,6 +260,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_scoring_stick"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_scoring_stick"),
                 factory = ::MahjongScoringStickEntity,
                 width = MahjongScoringStickEntity.STICK_WIDTH,
                 height = MahjongScoringStickEntity.STICK_HEIGHT,
@@ -265,6 +273,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, MahjongRulerColor.BASE_ITEM_PATH),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, MahjongRulerColor.BASE_ITEM_PATH),
                 factory = ::MahjongRulerEntity,
                 width = MahjongRulerDimensions.LENGTH.toFloat(),
                 height = MahjongRulerDimensions.BROAD_SIDE.toFloat(),
@@ -277,6 +286,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_round_info"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_round_info"),
                 factory = ::MahjongRoundInfoEntity,
                 width = MahjongRoundInfoEntity.WIDTH,
                 height = MahjongRoundInfoEntity.HEIGHT,
@@ -289,6 +299,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_player_info"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_player_info"),
                 factory = ::MahjongPlayerInfoEntity,
                 width = MahjongPlayerInfoEntity.WIDTH,
                 height = MahjongPlayerInfoEntity.HEIGHT,
@@ -301,6 +312,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_lobby_info"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_lobby_info"),
                 factory = ::MahjongLobbyInfoEntity,
                 width = MahjongLobbyInfoEntity.WIDTH,
                 height = MahjongLobbyInfoEntity.HEIGHT,
@@ -313,6 +325,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "win_celebration_effect"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "win_celebration_effect"),
                 factory = ::WinCelebrationEffectEntity,
                 width = WinCelebrationEffectEntity.WIDTH,
                 height = WinCelebrationEffectEntity.HEIGHT,
@@ -325,6 +338,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "win_celebration_showcase"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "win_celebration_showcase"),
                 factory = ::WinCelebrationShowcaseEntity,
                 width = WinCelebrationShowcaseEntity.WIDTH,
                 height = WinCelebrationShowcaseEntity.HEIGHT,
@@ -337,6 +351,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "exhaustive_draw_settlement_presentation"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "exhaustive_draw_settlement_presentation"),
                 factory = ::ExhaustiveDrawSettlementPresentationEntity,
                 width = ExhaustiveDrawSettlementPresentationEntity.WIDTH,
                 height = ExhaustiveDrawSettlementPresentationEntity.HEIGHT,
@@ -349,6 +364,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "win_settlement_presentation"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "win_settlement_presentation"),
                 factory = ::WinSettlementPresentationEntity,
                 width = WinSettlementPresentationEntity.WIDTH,
                 height = WinSettlementPresentationEntity.HEIGHT,
@@ -361,6 +377,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "match_settlement_presentation"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "match_settlement_presentation"),
                 factory = ::MatchSettlementPresentationEntity,
                 width = MatchSettlementPresentationEntity.WIDTH,
                 height = MatchSettlementPresentationEntity.HEIGHT,
@@ -373,6 +390,7 @@ object ModEntities {
             id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_stool_seat"),
         ) {
             MahjongEntityTypes.create(
+                id = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_stool_seat"),
                 factory = ::MahjongStoolSeatEntity,
                 width = MahjongStoolSeatGeometry.SEAT_SIZE,
                 height = MahjongStoolSeatGeometry.SEAT_SIZE,

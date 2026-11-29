@@ -8,6 +8,7 @@ import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.HoverEvent
 import net.minecraft.network.chat.MutableComponent
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.permissions.Permissions
 
 /**
  * 記錄目前 server session 中無法讀取的麻將資料，並決定麻將功能是否可用與如何通知玩家。
@@ -62,8 +63,8 @@ class MahjongDataStatus {
     fun notifyOnJoin(player: ServerPlayer) {
         val current = problems
         if (current.isEmpty()) return
-        val isHost = player.server.isSingleplayerOwner(player.gameProfile)
-        if (!receivesDetailedNotice(player.hasPermissions(DETAILED_NOTICE_PERMISSION_LEVEL), isHost)) return
+        val isHost = player.level().getServer().isSingleplayerOwner(player.nameAndId())
+        if (!receivesDetailedNotice(player.permissions().hasPermission(Permissions.COMMANDS_MODERATOR), isHost)) return
         dataProblemMessages(current).forEach { player.sendSystemMessage(it) }
     }
 
@@ -126,8 +127,8 @@ private fun problemKey(source: MahjongDataSource): String = when (source) {
 private fun fileLine(file: String, unchanged: Boolean): MutableComponent {
     val path = Component.literal(file).withStyle { style ->
         style.withColor(ChatFormatting.AQUA)
-            .withClickEvent(ClickEvent(ClickEvent.Action.COPY_TO_CLIPBOARD, file))
-            .withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, Component.translatable(MinecraftMessageKeys.DATA_FILE_COPY_HINT)))
+            .withClickEvent(ClickEvent.CopyToClipboard(file))
+            .withHoverEvent(HoverEvent.ShowText(Component.translatable(MinecraftMessageKeys.DATA_FILE_COPY_HINT)))
     }
     val key = if (unchanged) MinecraftMessageKeys.DATA_FILE_UNCHANGED else MinecraftMessageKeys.DATA_FILE
     return Component.translatable(key, path).withStyle(ChatFormatting.GRAY)

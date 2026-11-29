@@ -53,6 +53,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.serialization.encodeToString
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
+import net.minecraft.server.permissions.Permissions
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
 
@@ -688,7 +689,7 @@ class HistoryQueryService(
  *
  * @return 目前 UUID 與 OP 2 資格。
  */
-private fun ServerPlayer.queryAccess(): HistoryQueryAccess = HistoryQueryAccess(uuid.toKotlinUuid(), hasPermissions(2))
+private fun ServerPlayer.queryAccess(): HistoryQueryAccess = HistoryQueryAccess(uuid.toKotlinUuid(), permissions().hasPermission(Permissions.COMMANDS_MODERATOR))
 
 /**
  * 判斷目前連線是否可使用全部對局查詢範圍。

@@ -1,5 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.character
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.scaleLikeEntityPreview
 import com.mojang.blaze3d.vertex.PoseStack
 import org.joml.Vector3f
@@ -32,7 +33,7 @@ class RoomModelPreviewLayoutTest {
         val view = RoomModelPreviewLayout.forCard(area(left = 0, top = 0, width = 108), 54, 42)
         val matrices = PoseStack()
         scaleLikeEntityPreview(matrices, view.scale.toFloat())
-        matrices.mulPose(view.modelRotation())
+        matrices.applyRotation(view.modelRotation())
         val transform = matrices.last().pose()
         val right = transform.transformDirection(Vector3f(1f, 0f, 0f))
         val up = transform.transformDirection(Vector3f(0f, 1f, 0f))

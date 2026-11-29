@@ -17,6 +17,8 @@ import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.GameRules
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 
 /**
  * 範例可保存坐墊。entity 本身就是第三方座位目標。
@@ -36,7 +38,7 @@ class ExampleCushionEntity(
     override fun isPushable(): Boolean = false
 
     /** 坐墊不提供實體碰撞。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 即使坐墊不參與碰撞，也允許玩家用準星選取它來互動。 */
     override fun isPickable(): Boolean = !isRemoved
@@ -85,14 +87,14 @@ class ExampleCushionEntity(
         if (isRemoved) return
         ejectPassengers()
         discard()
-        if (dropItem && level().gameRules.getBoolean(GameRules.RULE_DOENTITYDROPS)) spawnAtLocation(ItemStack(ExampleFurnitureItems.cushion))
+        if (dropItem && level().gameRules.getBooleanOr(GameRules.RULE_DOENTITYDROPS, false)) spawnAtLocation(ItemStack(ExampleFurnitureItems.cushion))
     }
 
     /** 坐墊 entity 沒有額外的持久化欄位。UUID 與位置由原版保存。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun readAdditionalSaveData(input: ValueInput) = Unit
 
     /** 坐墊 entity 沒有額外的持久化欄位。UUID 與位置由原版保存。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun addAdditionalSaveData(output: ValueOutput) = Unit
 
     /** 依坐姿高度定位乘客，使坐姿模型落在坐墊表面。 */
     override fun positionRider(passenger: Entity, positionUpdater: MoveFunction) {

@@ -2,12 +2,19 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.animation.AnimationStep
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 
 /**
@@ -79,7 +86,7 @@ class ExhaustiveDrawSettlementPresentationEntity(
      */
     fun elapsedTicks(tickDelta: Float): Double = level().gameTime + tickDelta.toDouble() - startGameTime
 
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     override fun isPushable(): Boolean = false
 
@@ -168,22 +175,26 @@ class ExhaustiveDrawSettlementPresentationEntity(
         data.define(PLAYERS, "")
     }
 
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         entityData.set(TABLE_ID, ManagedTableNbt.read(nbt)?.toString().orEmpty())
-        entityData.set(START_GAME_TIME, nbt.getLong(NBT_START_GAME_TIME))
-        entityData.set(END_GAME_TIME, nbt.getLong(NBT_END_GAME_TIME))
-        entityData.set(REASON_ID, nbt.getString(NBT_REASON_ID))
-        entityData.set(PLAYERS, nbt.getString(NBT_PLAYERS))
+        entityData.set(START_GAME_TIME, nbt.getLongOr(NBT_START_GAME_TIME, 0L))
+        entityData.set(END_GAME_TIME, nbt.getLongOr(NBT_END_GAME_TIME, 0L))
+        entityData.set(REASON_ID, nbt.getStringOr(NBT_REASON_ID, ""))
+        entityData.set(PLAYERS, nbt.getStringOr(NBT_PLAYERS, ""))
         readAnimationQueueFromNbt(nbt)
     }
 
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         ManagedTableNbt.write(nbt, managedTableId)
         nbt.putLong(NBT_START_GAME_TIME, startGameTime)
         nbt.putLong(NBT_END_GAME_TIME, endGameTime)
         nbt.putString(NBT_REASON_ID, reasonId)
         nbt.putString(NBT_PLAYERS, entityData[PLAYERS])
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -325,4 +336,7 @@ class ExhaustiveDrawSettlementPresentationEntity(
                 )
             }
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

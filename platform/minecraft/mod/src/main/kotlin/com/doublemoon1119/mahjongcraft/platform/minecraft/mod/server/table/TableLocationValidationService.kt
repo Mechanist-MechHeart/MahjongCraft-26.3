@@ -168,7 +168,7 @@ class TableLocationValidationService(
      * @return 位於該維度與 chunk 的桌子索引項目。
      */
     private fun entriesForChunk(world: ServerLevel, chunkX: Int, chunkZ: Int): Collection<TableLocationEntry> {
-        val key = DimensionChunkKey(world.dimension().location().toString(), chunkX, chunkZ)
+        val key = DimensionChunkKey(world.dimension().identifier().toString(), chunkX, chunkZ)
         return locations.getByChunk(key)
     }
 

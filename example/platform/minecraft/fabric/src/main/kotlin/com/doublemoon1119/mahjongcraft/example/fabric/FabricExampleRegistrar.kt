@@ -12,7 +12,7 @@ import net.minecraft.world.item.CreativeModeTab
 object FabricExampleRegistrar : ExampleRegistrar {
     override fun <T : Any> register(registry: ResourceKey<out Registry<in T>>, id: ResourceLocation, factory: () -> T, onRegistered: (T) -> Unit) {
         @Suppress("UNCHECKED_CAST")
-        val target = checkNotNull(BuiltInRegistries.REGISTRY.get(registry.location()) as Registry<in T>?) { "Unknown registry ${registry.location()}" }
+        val target = checkNotNull(BuiltInRegistries.REGISTRY.get(registry.identifier()) as Registry<in T>?) { "Unknown registry ${registry.identifier()}" }
         onRegistered(Registry.register(target, id, factory()))
     }
 

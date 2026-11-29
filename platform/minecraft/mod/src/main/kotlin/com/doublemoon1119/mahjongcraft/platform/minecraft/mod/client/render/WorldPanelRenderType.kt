@@ -1,8 +1,7 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.renderpearl.api.vertex.VertexFormat
-import net.minecraft.client.renderer.RenderStateShard
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MahjongRenderPipelines
+import net.minecraft.client.renderer.rendertype.RenderSetup
 import net.minecraft.client.renderer.rendertype.RenderType
 
 /**
@@ -15,17 +14,6 @@ internal object WorldPanelRenderType {
     /** 面板底色的四邊形使用的繪製圖層。 */
     val layer: RenderType = RenderType.create(
         "mahjongcraft_world_panel",
-        DefaultVertexFormat.POSITION_COLOR,
-        VertexFormat.Mode.QUADS,
-        256,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setShaderState(RenderStateShard.POSITION_COLOR_SHADER)
-            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-            .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-            .setCullState(RenderStateShard.NO_CULL)
-            .setWriteMaskState(RenderStateShard.COLOR_WRITE)
-            .createCompositeState(false),
+        RenderSetup.builder(MahjongRenderPipelines.POSITION_COLOR_TRANSLUCENT_NO_DEPTH_WRITE).createRenderSetup(),
     )
 }

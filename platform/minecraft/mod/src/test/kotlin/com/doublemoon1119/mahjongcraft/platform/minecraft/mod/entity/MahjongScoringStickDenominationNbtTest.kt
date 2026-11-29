@@ -18,7 +18,7 @@ class MahjongScoringStickDenominationNbtTest {
 
             MahjongScoringStickDenominationNbt.write(nbt, denomination)
 
-            assertEquals(denomination.name, nbt.getString(key), "denomination must be stored by name")
+            assertEquals(denomination.name, nbt.getStringOr(key, ""), "denomination must be stored by name")
             assertEquals(denomination, MahjongScoringStickDenominationNbt.read(nbt))
         }
     }

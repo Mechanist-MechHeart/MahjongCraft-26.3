@@ -51,21 +51,17 @@ class HandSortCommand(
 
         is ClientAutoSortHandPreferenceUpdateResult.Unchanged -> COMMAND_SUCCESS
         is ClientAutoSortHandPreferenceUpdateResult.SaveFailed -> {
-            Minecraft.getInstance().player?.displayClientMessage(
+            Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(
                 configSaveFailureMessage(
                     settingName = Component.translatable(MinecraftClientConfigScreenKeys.AUTO_SORT_HAND),
                     details = result.failure.message,
                 ),
-                false,
             )
             COMMAND_FAILURE
         }
 
         is ClientAutoSortHandPreferenceUpdateResult.SyncFailed -> {
-            Minecraft.getInstance().player?.displayClientMessage(
-                Component.translatable(MinecraftMessageKeys.AUTOMATIC_CONTROL_PREFERENCE_SYNC_FAILED),
-                false,
-            )
+            Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(Component.translatable(MinecraftMessageKeys.AUTOMATIC_CONTROL_PREFERENCE_SYNC_FAILED))
             COMMAND_FAILURE
         }
     }

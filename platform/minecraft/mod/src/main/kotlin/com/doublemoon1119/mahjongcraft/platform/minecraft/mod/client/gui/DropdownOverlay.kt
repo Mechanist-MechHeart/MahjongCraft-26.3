@@ -131,7 +131,7 @@ internal class DropdownOverlay {
             layout.optionIndexAt(mouseX.toDouble(), mouseY.toDouble())?.let { list.highlightedIndex = it }
         }
         context.pose().pushMatrix()
-        context.pose().translate(0f, 0f, OVERLAY_Z)
+        context.pose().translate(0f, 0f)
         context.fill(layout.left, layout.top, layout.right, layout.bottom, BORDER_COLOR)
         context.fill(layout.left + 1, layout.top + 1, layout.right - 1, layout.bottom - 1, BACKGROUND_COLOR)
         val scrollable = layout.maximumScroll > 0

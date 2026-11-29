@@ -1,6 +1,5 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.handbook
 
-import com.doublemoon1119.mahjongcraft.platform.minecraft.config.MinecraftClientConfigScreenKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.handbook.MinecraftHandbookScreenKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.catalogue.RuleCatalogueScreenController
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.MahjongClientConfigScreenController
@@ -15,7 +14,8 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
-import net.minecraft.world.InteractionResultHolder
+import net.minecraft.resources.Identifier
+import net.minecraft.world.InteractionResult
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import org.lwjgl.glfw.GLFW
@@ -56,9 +56,9 @@ class MahjongHandbookScreenController(
         openKeyBinding = events.registerKeyMapping(
             mapping = KeyMapping(
                 MinecraftHandbookScreenKeys.OPEN_KEY,
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 GLFW.GLFW_KEY_SEMICOLON,
-                MinecraftClientConfigScreenKeys.KEY_CATEGORY,
+                keyCategory,
             ),
         )
         events.onClientTickEnd(::tick)
@@ -66,9 +66,9 @@ class MahjongHandbookScreenController(
             val stack = player.getItemInHand(hand)
             if (stack.`is`(ModItems.MAHJONG_HANDBOOK)) {
                 open(Minecraft.getInstance())
-                InteractionResultHolder.success(stack)
+                InteractionResult.SUCCESS
             } else {
-                InteractionResultHolder.pass(stack)
+                InteractionResult.PASS
             }
         }
     }
@@ -99,7 +99,7 @@ class MahjongHandbookScreenController(
      * @param client 要開啟畫面的客戶端。
      */
     private fun open(client: Minecraft) {
-        client.setScreenAndShow(HandbookScreen(entries = entries(), openHint = ::openHint))
+        client.gui.setScreen(HandbookScreen(entries = entries(), openHint = ::openHint))
     }
 
     /** 依顯示順序排列的入口。 */
@@ -136,4 +136,8 @@ class MahjongHandbookScreenController(
     } else {
         Component.translatable(MinecraftHandbookScreenKeys.OPEN_HINT, openKeyBinding.translatedKeyMessage.copy().withStyle(ChatFormatting.YELLOW))
     }
+
+    /** 26.3 的按鍵分類要先登記，標籤取自 `key.category.<識別碼>` 的翻譯。 */
+    private val keyCategory: KeyMapping.Category =
+        KeyMapping.Category.register(Identifier.fromNamespaceAndPath("mahjongcraft", "config"))
 }

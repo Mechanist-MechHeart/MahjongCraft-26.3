@@ -44,16 +44,17 @@ internal class HandbookEntryButton(
     /** 上次設定提示框時說明是否被截斷，避免每幀重建提示框。 */
     private var descriptionTruncated: Boolean? = null
 
-    override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractContents(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val originalMessage = message
         try {
             message = Component.empty()
-            super.renderWidget(context, mouseX, mouseY, delta)
+            // 26.3 的 Button.extractContents 是 protected，Kotlin 端不能直接呼叫，這裡自己畫按鈕底色。
+            context.fill(x, y, x + width, y + height, if (isHovered) buttonHoverColor else buttonBackgroundColor)
         } finally {
             message = originalMessage
         }
         val textRenderer = Minecraft.getInstance().font
-        context.renderItem(entry.icon, x + ICON_INSET, y + (height - ICON_SIZE) / 2)
+        context.item(entry.icon, x + ICON_INSET, y + (height - ICON_SIZE) / 2)
         val textLeft = x + ICON_INSET + ICON_SIZE + ICON_TEXT_GAP
         val textWidth = (x + width - TEXT_RIGHT_INSET - textLeft).coerceAtLeast(1)
         val color = if (active) TITLE_COLOR else DISABLED_COLOR
@@ -62,7 +63,7 @@ internal class HandbookEntryButton(
         val truncated = textRenderer.width(description) > textWidth
         if (truncated != descriptionTruncated) {
             descriptionTruncated = truncated
-            tooltip = if (truncated) Tooltip.create(description.copy().withStyle(ChatFormatting.GRAY)) else null
+            setTooltip(if (truncated) Tooltip.create(description.copy().withStyle(ChatFormatting.GRAY)) else null)
         }
     }
 
@@ -95,4 +96,10 @@ internal class HandbookEntryButton(
         /** 說明顏色。 */
         const val DESCRIPTION_COLOR = 0xC8C8C8
     }
+
+    /** 按鈕底色。 */
+    private val buttonBackgroundColor: Int = 0xFF3C3C3C.toInt()
+
+    /** 游標停在按鈕上時的底色。 */
+    private val buttonHoverColor: Int = 0xFF5A5A5A.toInt()
 }

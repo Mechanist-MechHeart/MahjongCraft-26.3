@@ -27,8 +27,8 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.network.chat.Component
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
 
 /**
  * 原生 MahjongCraft client 設定畫面。分開編輯本機設定與本局自動操作草稿，不接觸房間規則。
@@ -121,16 +121,16 @@ class MahjongClientConfigScreen(
     override fun onClose() {
         if (automaticDraft.state().pending) return
         if (!hasChanges()) {
-            minecraft?.setScreenAndShow(parent)
+            minecraft.gui.setScreen(parent)
         } else {
-            minecraft?.setScreenAndShow(
+            minecraft.gui.setScreen(
                 UnsavedChangesConfirmationScreen(
                     previousScreen = this,
                     onApply = {
-                        minecraft?.setScreenAndShow(this)
+                        minecraft.gui.setScreen(this)
                         applyDraft(closeAfterSave = true)
                     },
-                    onDiscard = { minecraft?.setScreenAndShow(parent) },
+                    onDiscard = { minecraft.gui.setScreen(parent) },
                     changesPreview = differenceText(),
                 ),
             )
@@ -158,7 +158,7 @@ class MahjongClientConfigScreen(
                 val result = automaticDraft.applyCompletion(completion)
                 automaticError = if (result?.accepted == true) null else completion.result.toAutomaticControlError()
                 if (result?.closeAfterAcceptance == true) {
-                    minecraft?.setScreenAndShow(parent)
+                    minecraft.gui.setScreen(parent)
                     return
                 }
                 rebuild()
@@ -177,7 +177,7 @@ class MahjongClientConfigScreen(
         renderStatus(context, layout, mouseX, mouseY)
         VerticalScrollbar.render(context, layout.scrollbarLeft, layout.scrollbar(rows().size, rowScroll.index))
         renderWidgets(context, mouseX, mouseY, delta)
-        hoveredLabel?.let { context.renderTooltip(font, it, mouseX, mouseY) }
+        hoveredLabel?.let { context.setTooltipForNextFrame(it, mouseX, mouseY) }
     }
 
     override fun mouseWheelScrolled(mouseX: Double, mouseY: Double, amount: Double): Boolean {
@@ -199,7 +199,6 @@ class MahjongClientConfigScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -211,11 +210,10 @@ class MahjongClientConfigScreen(
             if (rowScroll.beginDrag(mouseY, scrollbar)) rebuild()
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -225,18 +223,17 @@ class MahjongClientConfigScreen(
             if (rowScroll.dragTo(mouseY, layout().scrollbar(rows().size, rowScroll.index))) rebuild()
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
 
         val button = event.button()
         rowScroll.endDrag()
-        return super.mouseReleased(mouseX, mouseY, button)
+        return super.mouseReleased(event)
     }
 
     /**
@@ -293,7 +290,7 @@ class MahjongClientConfigScreen(
                         .build()
                         .also {
                             it.active = active
-                            it.tooltip = Tooltip.create(ControlTooltip.description(row.description))
+                            it.setTooltip(Tooltip.create(ControlTooltip.description(row.description)))
                         },
                 )
                 is ConfigRow.Toggle -> {
@@ -305,14 +302,16 @@ class MahjongClientConfigScreen(
                             .build()
                             .also {
                                 it.active = active
-                                it.tooltip = Tooltip.create(
-                                    ControlTooltip.options(
-                                        description = row.description,
-                                        options = listOf(
-                                            ControlTooltip.Option(label = booleanText(true), current = enabled),
-                                            ControlTooltip.Option(label = booleanText(false), current = !enabled),
+                                it.setTooltip(
+                                    Tooltip.create(
+                                        ControlTooltip.options(
+                                            description = row.description,
+                                            options = listOf(
+                                                ControlTooltip.Option(label = booleanText(true), current = enabled),
+                                                ControlTooltip.Option(label = booleanText(false), current = !enabled),
+                                            ),
+                                            hints = if (active) ControlTooltip.toggleHints() else emptyList(),
                                         ),
-                                        hints = if (active) ControlTooltip.toggleHints() else emptyList(),
                                     ),
                                 )
                             },
@@ -369,7 +368,7 @@ class MahjongClientConfigScreen(
     private fun applyDraft(closeAfterSave: Boolean): Boolean {
         if (draftStale || automaticDraft.state().pending) return false
         if (draft != baseline || preferenceService.hasPendingSync) {
-            when (preferenceService.saveDraft(draft, minecraft?.connection != null)) {
+            when (preferenceService.saveDraft(draft, minecraft.connection != null)) {
                 is ClientAutoSortHandPreferenceUpdateResult.SaveFailed -> {
                     saveFailed = true
                     refreshButtons()
@@ -411,7 +410,7 @@ class MahjongClientConfigScreen(
             refreshButtons()
             return false
         }
-        if (closeAfterSave) minecraft?.setScreenAndShow(parent) else rebuild()
+        if (closeAfterSave) minecraft.gui.setScreen(parent) else rebuild()
         return true
     }
 
@@ -427,7 +426,7 @@ class MahjongClientConfigScreen(
     internal fun applyHudLayout(layout: MahjongHudLayoutConfig): Boolean {
         if (draftStale || automaticDraft.state().pending) return false
         draft = draft.copy(hudLayout = layout)
-        return when (preferenceService.saveDraft(draft, minecraft?.connection != null)) {
+        return when (preferenceService.saveDraft(draft, minecraft.connection != null)) {
             is ClientAutoSortHandPreferenceUpdateResult.SaveFailed -> {
                 saveFailed = true
                 false
@@ -457,8 +456,8 @@ class MahjongClientConfigScreen(
         undoButton?.active = !remote.pending && (draftStale || hasChanges() || remote.stale)
         doneButton?.active = !remote.pending
         val changes = if (hasChanges()) Tooltip.create(differenceText()) else null
-        applyButton?.tooltip = changes
-        undoButton?.tooltip = changes
+        applyButton?.setTooltip(changes)
+        undoButton?.setTooltip(changes)
     }
 
     /** 復原未套用變更。草稿過期時改以 store 最新權威值為基準。 */
@@ -586,7 +585,7 @@ class MahjongClientConfigScreen(
                 name = Component.translatable(MinecraftClientConfigScreenKeys.EDIT_HUD_LAYOUT),
                 description = Component.translatable(MinecraftClientConfigScreenKeys.EDIT_HUD_LAYOUT_DESCRIPTION),
                 activate = {
-                    minecraft?.setScreenAndShow(
+                    minecraft.gui.setScreen(
                         MahjongHudLayoutEditorScreen(
                             parent = this,
                             initialLayout = currentDraft().hudLayout,

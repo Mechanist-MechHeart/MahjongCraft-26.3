@@ -7,6 +7,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.logging.mahjongCra
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.util.RandomSource
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
@@ -15,6 +16,8 @@ import net.minecraft.world.item.context.BlockPlaceContext
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.Level
 import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.LevelReader
+import net.minecraft.world.level.ScheduledTickAccess
 import net.minecraft.world.level.block.Block
 import net.minecraft.world.level.block.RenderShape
 import net.minecraft.world.level.block.SimpleWaterloggedBlock
@@ -94,17 +97,18 @@ class MahjongTableBlock(
     override fun getFluidState(state: BlockState): FluidState = state.waterloggedFluidState()
 
     /** 含水時排程水流更新，讓周圍的水照常流動。 */
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
     override fun updateShape(
         state: BlockState,
-        direction: Direction,
-        neighborState: BlockState,
-        world: LevelAccessor,
+        level: LevelReader,
+        ticks: ScheduledTickAccess,
         pos: BlockPos,
-        neighborPos: BlockPos,
+        directionToNeighbour: Direction,
+        neighbourPos: BlockPos,
+        neighbourState: BlockState,
+        random: RandomSource,
     ): BlockState {
-        state.scheduleWaterTickIfWaterlogged(world, pos)
-        return super.updateShape(state, direction, neighborState, world, pos, neighborPos)
+        state.scheduleWaterTickIfWaterlogged(level, pos)
+        return super.updateShape(state, level, ticks, pos, directionToNeighbour, neighbourPos, neighbourState, random)
     }
 
     /**
@@ -161,16 +165,9 @@ class MahjongTableBlock(
     }
 
     /** 任意 part 被替換時，從 controller 執行一次 cleanup 並移除仍存在的其餘 parts。 */
-    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
-    override fun onRemove(
-        state: BlockState,
-        world: Level,
-        pos: BlockPos,
-        newState: BlockState,
-        moved: Boolean,
-    ) {
-        if (state.block !== newState.block && world is ServerLevel) removeStructure(world, pos, state)
-        super.onRemove(state, world, pos, newState, moved)
+    override fun affectNeighborsAfterRemoval(state: BlockState, world: ServerLevel, pos: BlockPos, moved: Boolean) {
+        removeStructure(world, pos, state)
+        super.affectNeighborsAfterRemoval(state, world, pos, moved)
     }
 
     /** 在伺服器端把任意 part 的右鍵交給 controller。蹲下與否都只開啟 RoomScreen。 */

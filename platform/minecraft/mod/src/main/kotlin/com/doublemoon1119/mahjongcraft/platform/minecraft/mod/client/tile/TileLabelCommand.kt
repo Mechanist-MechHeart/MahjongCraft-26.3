@@ -57,12 +57,11 @@ class TileLabelCommand(
             }
 
             is MahjongClientConfigUpdateResult.Failure -> {
-                Minecraft.getInstance().player?.displayClientMessage(
+                Minecraft.getInstance().gui.hud.getChat().addClientSystemMessage(
                     configSaveFailureMessage(
                         settingName = Component.translatable(MinecraftClientConfigScreenKeys.TILE_LABELS),
                         details = result.message,
                     ),
-                    false,
                 )
                 COMMAND_FAILURE
             }

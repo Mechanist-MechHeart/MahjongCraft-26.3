@@ -4,19 +4,26 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.character.BuiltInAiCha
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongBotArmAnimation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongBotEntity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongStoolSeatGeometry
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientModels
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setColor
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setLight
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setNormal
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setOverlay
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setUv
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.BuiltInMinecraftTileAppearances
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
+import org.joml.Vector3f
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -27,7 +34,7 @@ import kotlin.math.sin
  */
 class MahjongBotEntityRenderer(
     context: EntityRendererProvider.Context,
-) : EntityRenderer<MahjongBotEntity>(context) {
+) : BridgedEntityRenderer<MahjongBotEntity>(context) {
     /** 一對手臂共用的小方柱模型。 */
     private val arm = LimbDimensions(
         width = ARM_WIDTH,
@@ -43,24 +50,21 @@ class MahjongBotEntityRenderer(
     )
 
     /** 資源重載後也從同一個管理器取得本輪模型，不快取舊烘焙結果。 */
-    private val modelManager = context.modelManager
-
     /** 以標準烘焙模型及圖集畫出四肢。 */
-    private val blockModelRenderer = context.blockRenderDispatcher.modelRenderer
-
     init {
         shadowRadius = SHADOW_RADIUS
     }
 
     /** 依乘坐關係切換腿部姿勢，依同步序號繪製短暫揮手。 */
-    override fun render(
+    override fun renderEntity(
         entity: MahjongBotEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongBotEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         renderPose(
             entity = entity,
             yaw = yaw,
@@ -104,7 +108,7 @@ class MahjongBotEntityRenderer(
         val idleLeft = sin(idleTime).toFloat() * IDLE_SWING_ANGLE
         val idleRight = sin(idleTime + PI).toFloat() * IDLE_SWING_ANGLE
         matrices.pushPose()
-        matrices.mulPose(Axis.YP.rotationDegrees(180f - yaw))
+        matrices.applyRotation(Axis.YP.rotationDegrees(180f - yaw))
         renderLeg(-LEG_OFFSET, hipY, seated, SEATED_LEG_SPREAD, matrices, vertexConsumers, light, alpha)
         renderLeg(LEG_OFFSET, hipY, seated, -SEATED_LEG_SPREAD, matrices, vertexConsumers, light, alpha)
         matrices.pushPose()
@@ -136,7 +140,6 @@ class MahjongBotEntityRenderer(
         )
         matrices.popPose()
         matrices.popPose()
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
     }
 
     /**
@@ -163,7 +166,7 @@ class MahjongBotEntityRenderer(
     ) {
         matrices.pushPose()
         matrices.translate(x, y, 0f)
-        if (seated) matrices.mulPose(Axis.YP.rotationDegrees(spread))
+        if (seated) matrices.applyRotation(Axis.YP.rotationDegrees(spread))
         renderLimb(leg, 0f, 0f, if (seated) SEATED_LEG_ANGLE else 0f, matrices, consumers, light, alpha = alpha)
         matrices.popPose()
     }
@@ -196,32 +199,46 @@ class MahjongBotEntityRenderer(
     ) {
         matrices.pushPose()
         matrices.translate(x, y, 0f)
-        matrices.mulPose(Axis.ZP.rotationDegrees(roll))
-        matrices.mulPose(Axis.YP.rotationDegrees(yaw))
-        matrices.mulPose(Axis.XP.rotationDegrees(angle))
+        matrices.applyRotation(Axis.ZP.rotationDegrees(roll))
+        matrices.applyRotation(Axis.YP.rotationDegrees(yaw))
+        matrices.applyRotation(Axis.XP.rotationDegrees(angle))
         matrices.scaleKeepingNormals(dimensions.width, dimensions.length, dimensions.depth)
         matrices.translate(-0.5, -1.0, -0.5)
-        val model = ClientModels.find(LIMB_MODEL_ID) ?: modelManager.missingModel
-        blockModelRenderer.renderModel(
-            matrices.last(),
-            if (alpha < 1f) {
-                AlphaVertexConsumer(consumers.getBuffer(RenderType.itemEntityTranslucentCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)), alpha)
-            } else {
-                consumers.getBuffer(RenderType.entityCutout(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS))
-            },
-            null,
-            model,
-            1f,
-            1f,
-            1f,
-            light,
-            OverlayTexture.NO_OVERLAY,
-        )
+        // 26.3 的方塊模型改成先抽 render state 再提交，這裡直接畫一個等價的方柱。
+        drawLimbCuboid(matrices, consumers, light, alpha)
         matrices.popPose()
     }
 
+    /**
+     * 畫出單位的方柱。
+     *
+     * @param matrices 目前的座標轉換。
+     * @param consumers 頂點緩衝。
+     * @param light 世界光照。
+     * @param alpha 0 到 1 之間的不透明度。
+     */
+    private fun drawLimbCuboid(matrices: PoseStack, consumers: MultiBufferSource, light: Int, alpha: Float) {
+        val entry = matrices.last()
+        val buffer = if (alpha < 1f) {
+            AlphaVertexConsumer(consumers.getBuffer(RenderTypes.itemTranslucent(BLOCK_ATLAS_TEXTURE)), alpha)
+        } else {
+            consumers.getBuffer(RenderTypes.entityCutout(BLOCK_ATLAS_TEXTURE))
+        }
+        LIMB_FACES.forEach { face ->
+            face.corners.forEach { corner ->
+                buffer.addVertex(entry.pose(), corner.x, corner.y, corner.z)
+                    .setColor(1.0f, 1.0f, 1.0f, alpha)
+                    .setUv(face.u, face.v)
+                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(light)
+                    .setNormal(entry, face.normal.x, face.normal.y, face.normal.z)
+                    .finishVertex()
+            }
+        }
+    }
+
     /** 牌體模型從方塊材質圖集選取自己的公開材質。 */
-    override fun getTextureLocation(entity: MahjongBotEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongBotEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     /**
      * 從關節向下延伸的方柱尺寸。各面材質由共用模型指定。
@@ -289,4 +306,20 @@ class MahjongBotEntityRenderer(
         /** 地面陰影半徑。 */
         const val SHADOW_RADIUS: Float = 0.3f
     }
+}
+
+/** 方柱的一面：四個頂點、法線與 UV。 */
+private class LimbFace(val corners: List<Vector3f>, val normal: Vector3f, val u: Float, val v: Float)
+
+/** 單位方柱的六個面。 */
+private val LIMB_FACES: List<LimbFace> = run {
+    fun v(x: Float, y: Float, z: Float) = Vector3f(x, y, z)
+    listOf(
+        LimbFace(listOf(v(0f, 1f, 0f), v(1f, 1f, 0f), v(1f, 0f, 0f), v(0f, 0f, 0f)), v(0f, 0f, -1f), 0f, 0f),
+        LimbFace(listOf(v(1f, 1f, 1f), v(0f, 1f, 1f), v(0f, 0f, 1f), v(1f, 0f, 1f)), v(0f, 0f, 1f), 0f, 0f),
+        LimbFace(listOf(v(1f, 1f, 0f), v(1f, 1f, 1f), v(1f, 0f, 1f), v(1f, 0f, 0f)), v(1f, 0f, 0f), 0f, 0f),
+        LimbFace(listOf(v(0f, 1f, 1f), v(0f, 1f, 0f), v(0f, 0f, 0f), v(0f, 0f, 1f)), v(-1f, 0f, 0f), 0f, 0f),
+        LimbFace(listOf(v(0f, 1f, 0f), v(0f, 1f, 1f), v(1f, 1f, 1f), v(1f, 1f, 0f)), v(0f, 1f, 0f), 0f, 0f),
+        LimbFace(listOf(v(0f, 0f, 1f), v(0f, 0f, 0f), v(1f, 0f, 0f), v(1f, 0f, 1f)), v(0f, -1f, 0f), 0f, 0f),
+    )
 }

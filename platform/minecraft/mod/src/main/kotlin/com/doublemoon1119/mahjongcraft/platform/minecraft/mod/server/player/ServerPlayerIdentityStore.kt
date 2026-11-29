@@ -3,6 +3,8 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.player
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.ServerHolder
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.persistence.MahjongPlayerIdentitySavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.computeSavedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedDataId
+import net.minecraft.nbt.CompoundTag
 import net.minecraft.server.level.ServerPlayer
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
@@ -60,7 +62,7 @@ class ServerPlayerIdentityStore(
             }
         }
         nameOf(playerId)?.let { return it }
-        val cached = serverHolder.current()?.profileCache?.get(playerId.toJavaUuid())?.orElse(null)?.name
+        val cached = serverHolder.current()?.services()?.nameToIdCache()?.get(playerId.toJavaUuid())?.map { it.name() }?.orElse(null)
         if (!cached.isNullOrBlank()) remember(playerId, cached)
         return cached
     }
@@ -96,8 +98,9 @@ class ServerPlayerIdentityStore(
 
     /** 取得目前伺服器 overworld 的持久化名稱索引。必須在伺服器主執行緒呼叫。 */
     private fun state(): MahjongPlayerIdentitySavedData? = serverHolder.current()?.overworld()?.dataStorage?.computeSavedData(
-        key = MahjongPlayerIdentitySavedData.STORAGE_KEY,
+        id = savedDataId(MahjongPlayerIdentitySavedData.STORAGE_KEY),
         decode = MahjongPlayerIdentitySavedData::fromNbt,
         create = MahjongPlayerIdentitySavedData::create,
+        encode = { data -> data.writeData(CompoundTag()) },
     )
 }

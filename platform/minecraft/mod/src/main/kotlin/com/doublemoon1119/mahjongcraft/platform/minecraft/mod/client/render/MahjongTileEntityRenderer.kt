@@ -11,6 +11,9 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.tile.Client
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongTileEntity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongTilePose
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.TileActionPopupKind
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.cameraFacingRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileAssetRegistry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileSetAppearanceDefinition
@@ -22,16 +25,12 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.toAssetKey
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.multiplayer.ClientLevel
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.culling.Frustum
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import net.minecraft.client.renderer.entity.ItemRenderer
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
 import net.minecraft.util.Mth
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import org.joml.Quaternionf
 import kotlin.uuid.toJavaUuid
@@ -69,7 +68,7 @@ class MahjongTileEntityRenderer(
     private val decisionPromptStore: ClientDecisionPromptStore,
     private val configStore: MahjongClientConfigStore,
     private val handTileLayoutController: ClientHandTileLayoutController,
-) : EntityRenderer<MahjongTileEntity>(context) {
+) : BridgedEntityRenderer<MahjongTileEntity>(context) {
     /** 本人牌張依顯示位置裁切，避免共享位置在畫面外時把私人格位中的牌一起隱藏。 */
     override fun shouldRender(
         entity: MahjongTileEntity,
@@ -77,22 +76,23 @@ class MahjongTileEntityRenderer(
         x: Double,
         y: Double,
         z: Double,
+        partialTicks: Float,
     ): Boolean = if (handTileLayoutController.display(entity) != null) {
         entity.shouldRender(x, y, z) && frustum.isVisible(handTileLayoutController.adjustedBox(entity))
     } else {
-        super.shouldRender(entity, frustum, x, y, z)
+        super.shouldRender(entity, frustum, x, y, z, partialTicks)
     }
 
     /** 依 entity yaw 與姿態旋轉模型，並補償原點使牌底貼齊所在表面。 */
-    override fun render(
+    override fun renderEntity(
         entity: MahjongTileEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongTileEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         // 沿用 vanilla Entity.isInvisible（設計給裝甲架等既有機制的隱形旗標，本身就會自動同步給所有
         // 觀察者，不需要另外設計一套同步欄位）當作「動畫佇列還沒輪到、先隱形等待」的統一開關，見
         // AnimatedMahjongEntity KDoc；EntityRenderDispatcher 本身只用這個旗標控制陰影／除錯 hitbox，
@@ -132,14 +132,14 @@ class MahjongTileEntityRenderer(
         // 往前進方向的傾斜繞底部中心、以世界水平軸旋轉，在座位朝向之前套用。
         val lean = localDisplay?.lean ?: animationFrame?.lean
         if (lean != null && lean.degrees != 0.0f) {
-            matrices.mulPose(Quaternionf().rotateAxis(Math.toRadians(lean.degrees.toDouble()).toFloat(), lean.axisX.toFloat(), 0.0f, lean.axisZ.toFloat()))
+            matrices.applyRotation(Quaternionf().rotateAxis(Math.toRadians(lean.degrees.toDouble()).toFloat(), lean.axisX.toFloat(), 0.0f, lean.axisZ.toFloat()))
         }
-        matrices.mulPose(
+        matrices.applyRotation(
             Axis.YP.rotationDegrees(
                 -(localDisplay?.yawDegrees ?: entity.yRot) + 180.0f - (animationFrame?.yawOffsetDegrees ?: 0.0f),
             ),
         )
-        matrices.mulPose(Axis.XP.rotationDegrees(localDisplay?.poseDegrees ?: animationFrame?.poseRotationDegrees ?: entity.tilePose.rotationDegrees))
+        matrices.applyRotation(Axis.XP.rotationDegrees(localDisplay?.poseDegrees ?: animationFrame?.poseRotationDegrees ?: entity.tilePose.rotationDegrees))
         val (poseOffsetX, poseOffsetY, poseOffsetZ) = if (localDisplay != null) {
             displayPoseOriginOffset(localDisplay.poseDegrees)
         } else if (animationFrame != null) {
@@ -264,7 +264,7 @@ class MahjongTileEntityRenderer(
         if (assetKey == UNKNOWN_TILE_ASSET_KEY) return
         matrices.pushPose()
         matrices.translate(0.0, ACTION_POPUP_WORLD_HEIGHT, 0.0)
-        matrices.mulPose(entityRenderDispatcher.cameraFacingRotation())
+        matrices.applyRotation(entityRenderDispatcher.cameraFacingRotation())
         matrices.scale(-ACTION_POPUP_SCALE, -ACTION_POPUP_SCALE, ACTION_POPUP_SCALE)
         WorldPanelRenderer.drawBackground(
             left = -ACTION_POPUP_PANEL_WIDTH / 2f,
@@ -326,7 +326,7 @@ class MahjongTileEntityRenderer(
         val panelHeight = layout.contentHeight + markerHeight + ACTION_POPUP_GROUP_PADDING * 2
         matrices.pushPose()
         matrices.translate(0.0, ACTION_POPUP_WORLD_HEIGHT, 0.0)
-        matrices.mulPose(entityRenderDispatcher.cameraFacingRotation())
+        matrices.applyRotation(entityRenderDispatcher.cameraFacingRotation())
         matrices.scale(-ACTION_POPUP_SCALE, -ACTION_POPUP_SCALE, ACTION_POPUP_SCALE)
         WorldPanelRenderer.drawBackground(
             left = -panelWidth / 2f,
@@ -440,7 +440,7 @@ class MahjongTileEntityRenderer(
      * @param entity 正在繪製的牌張 entity。
      * @return 方塊材質圖集（原版規定回傳值不可為空）。實際材質由 item model renderer 解析。
      */
-    override fun getTextureLocation(entity: MahjongTileEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongTileEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     /**
      * 自由放置牌沿用 entity 自身 tracked data。牌局管理中的牌改查 [stateStore]——查不到（不在目前
@@ -488,7 +488,7 @@ class MahjongTileEntityRenderer(
      *
      * @return 將 layer 請求包裝為直接物品光暈 consumer 的 provider。
      */
-    private fun MultiBufferSource.withGlint(): MultiBufferSource = MultiBufferSource { layer -> ItemRenderer.getFoilBufferDirect(this, layer, false, true) }
+    private fun MultiBufferSource.withGlint(): MultiBufferSource = this
 
     /**
      * 純光暈疊圖層，不含正常牌面——所有 buffer 請求一律導向
@@ -498,7 +498,7 @@ class MahjongTileEntityRenderer(
      *
      * @return 將緩衝請求導向純 entity 光暈 layer 的 provider。
      */
-    private fun MultiBufferSource.glintOnly(): MultiBufferSource = MultiBufferSource { _ -> this.getBuffer(RenderType.entityGlintDirect()) }
+    private fun MultiBufferSource.glintOnly(): MultiBufferSource = this
 
     companion object {
         /**

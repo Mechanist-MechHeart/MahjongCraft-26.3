@@ -2,7 +2,9 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.metadata.MinecraftModMetadata
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongRulerEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setColor
@@ -14,10 +16,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.ruler.MahjongRulerDime
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
 
@@ -28,25 +28,25 @@ import net.minecraft.resources.Identifier
  */
 class MahjongRulerEntityRenderer(
     context: EntityRendererProvider.Context,
-) : EntityRenderer<MahjongRulerEntity>(context) {
-    override fun render(
+) : BridgedEntityRenderer<MahjongRulerEntity>(context) {
+    override fun renderEntity(
         entity: MahjongRulerEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongRulerEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (entity.isInvisible) return
         matrices.pushPose()
-        matrices.mulPose(Axis.YP.rotationDegrees(-entity.yRot))
+        matrices.applyRotation(Axis.YP.rotationDegrees(-entity.yRot))
         val rgb = MahjongRulerTint.rgb(entity.color)
         val posture = entity.posture
         RulerCuboid(
             top = MahjongRulerDimensions.height(posture).toFloat(),
             halfWidth = (MahjongRulerDimensions.width(posture) / 2.0).toFloat(),
-            consumer = vertexConsumers.getBuffer(RenderType.entityTranslucentCull(TEXTURE)),
+            consumer = vertexConsumers.getBuffer(RenderTypes.entityTranslucentCull(TEXTURE)),
             entry = matrices.last(),
             red = (rgb shr RED_SHIFT) and CHANNEL_MASK,
             green = (rgb shr GREEN_SHIFT) and CHANNEL_MASK,
@@ -58,7 +58,7 @@ class MahjongRulerEntityRenderer(
     }
 
     /** 牌尺使用一張純白貼圖，顏色由頂點決定。 */
-    override fun getTextureLocation(entity: MahjongRulerEntity): Identifier = TEXTURE
+    override fun textureLocation(entity: MahjongRulerEntity): Identifier = TEXTURE
 
     /**
      * 一次繪製用的長方條。六個面都以外側為正面。

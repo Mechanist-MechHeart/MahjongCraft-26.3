@@ -9,5 +9,7 @@ import net.minecraft.world.level.Level
  * @param world 世界。
  * @return 配方與識別碼。
  */
-fun craftingRecipes(world: Level): List<IdentifiedCraftingRecipe> = world.recipeManager.getAllRecipesFor(RecipeType.CRAFTING)
-    .map { IdentifiedCraftingRecipe(it.id(), it.value()) }
+fun craftingRecipes(world: Level): List<IdentifiedCraftingRecipe> = world.recipeAccess()
+    .getSynchronizedRecipes()
+    .getAllOfType(RecipeType.CRAFTING)
+    .map { holder -> IdentifiedCraftingRecipe(holder.id().identifier(), holder.value()) }

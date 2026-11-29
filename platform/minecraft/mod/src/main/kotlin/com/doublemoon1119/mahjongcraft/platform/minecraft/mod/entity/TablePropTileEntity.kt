@@ -1,14 +1,21 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.BuiltInMinecraftTileAppearances
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.UNKNOWN_TILE_ASSET_KEY
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 
 /**
@@ -52,7 +59,7 @@ class TablePropTileEntity(
     }
 
     /** 展示副本不阻擋物件。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 展示副本不參與推擠。 */
     override fun isPushable(): Boolean = false
@@ -71,12 +78,15 @@ class TablePropTileEntity(
      *
      * @param nbt 接收資料的實體存檔。
      */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         ManagedTableNbt.write(nbt, managedTableId)
         TablePropIdentityNbt.write(nbt, placementId, tablePropRuleModuleId)
         nbt.putString(NBT_KEY_FACE, faceData)
         nbt.putString(NBT_KEY_ASSET_KEY, assetKey)
         nbt.putString(NBT_KEY_APPEARANCE_ID, appearanceId)
+
+        output.storeSavedData(nbt)
     }
 
     /**
@@ -84,14 +94,15 @@ class TablePropTileEntity(
      *
      * @param nbt 已保存的實體資料。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         managedTableId = ManagedTableNbt.read(nbt)
         val identity = TablePropIdentityNbt.read(nbt)
         placementId = identity?.placementId.orEmpty()
         tablePropRuleModuleId = identity?.ruleModuleId.orEmpty()
-        faceData = nbt.getString(NBT_KEY_FACE)
-        assetKey = nbt.getString(NBT_KEY_ASSET_KEY).ifBlank { UNKNOWN_TILE_ASSET_KEY }
-        appearanceId = nbt.getString(NBT_KEY_APPEARANCE_ID).ifBlank { BuiltInMinecraftTileAppearances.DEFAULT.id }
+        faceData = nbt.getStringOr(NBT_KEY_FACE, "")
+        assetKey = nbt.getStringOr(NBT_KEY_ASSET_KEY, "").ifBlank { UNKNOWN_TILE_ASSET_KEY }
+        appearanceId = nbt.getStringOr(NBT_KEY_APPEARANCE_ID, "").ifBlank { BuiltInMinecraftTileAppearances.DEFAULT.id }
     }
 
     private companion object {
@@ -110,4 +121,7 @@ class TablePropTileEntity(
         /** 同步完整牌組外觀 ID。 */
         val APPEARANCE_ID: EntityDataAccessor<String> = SynchedEntityData.defineId(TablePropTileEntity::class.java, EntityDataSerializers.STRING)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

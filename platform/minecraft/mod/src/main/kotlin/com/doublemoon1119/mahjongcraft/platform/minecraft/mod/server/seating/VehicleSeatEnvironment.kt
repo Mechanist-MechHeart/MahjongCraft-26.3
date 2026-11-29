@@ -121,7 +121,7 @@ internal class VehicleSeatEnvironment : SeatEnvironment<ServerLevel, Entity, Veh
         val body = AABB(x - halfWidth, y, z - halfWidth, x + halfWidth, y + rider.bbHeight, z + halfWidth)
         val minimum = BlockPos.containing(body.minX - CHUNK_MARGIN, y - SUPPORT_DEPTH, body.minZ - CHUNK_MARGIN)
         val maximum = BlockPos.containing(body.maxX + CHUNK_MARGIN, body.maxY, body.maxZ + CHUNK_MARGIN)
-        if (minimum.y < world.minBuildHeight || maximum.y >= world.maxBuildHeight || !world.worldBorder.isWithinBounds(body)) return false
+        if (minimum.y < world.minY || maximum.y >= world.maxY || !world.worldBorder.isWithinBounds(body)) return false
         for (chunkX in (minimum.x shr 4)..(maximum.x shr 4)) {
             for (chunkZ in (minimum.z shr 4)..(maximum.z shr 4)) {
                 if (!world.chunkSource.hasChunk(chunkX, chunkZ)) return false
@@ -132,7 +132,7 @@ internal class VehicleSeatEnvironment : SeatEnvironment<ServerLevel, Entity, Veh
                 SeatCollisionPolicy.blocks(
                     removed = it.isRemoved,
                     spectator = it.isSpectator,
-                    physical = it is LivingEntity || it.canBeCollidedWith(),
+                    physical = it is LivingEntity || it.canBeCollidedWith(null),
                 ) &&
                     !SeatCollisionScope.ignores(rider, it)
             }.isNotEmpty()
@@ -165,7 +165,7 @@ internal class VehicleSeatEnvironment : SeatEnvironment<ServerLevel, Entity, Veh
         pitch: Float,
     ): Boolean {
         if (rider is ServerPlayer) {
-            rider.teleportTo(world, x, y, z, yaw, pitch)
+            rider.teleportTo(world, x, y, z, emptySet(), yaw, pitch, true)
         } else if (rider.level() === world) {
             rider.absSnapTo(x, y, z, yaw, pitch)
         } else {

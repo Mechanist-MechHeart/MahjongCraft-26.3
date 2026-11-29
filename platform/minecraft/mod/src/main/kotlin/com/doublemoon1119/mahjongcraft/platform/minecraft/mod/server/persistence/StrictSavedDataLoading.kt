@@ -2,10 +2,11 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.persistenc
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.computeSavedData
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.level.saveddata.SavedData
-import net.minecraft.world.level.storage.DimensionDataStorage
 import net.minecraft.world.level.storage.LevelResource
+import net.minecraft.world.level.storage.SavedDataStorage
 import java.nio.file.Files
 import java.nio.file.Path
 
@@ -17,20 +18,23 @@ import java.nio.file.Path
  *
  * @param S 持久化資料型別。
  * @param server 擁有 overworld 存檔管理器的伺服器。
- * @param key 存檔管理器的固定資料名稱。
+ * @param id 存檔資料的識別碼，同時決定檔名與目錄。
  * @param decode 從既有 NBT 還原完整資料，不可自行退回空資料。
  * @param create 檔案確定不存在時建立的新資料。
+ * @param encode 把資料寫成要保存的內容。
  * @return 原管理器快取或成功載入的資料。
  */
 internal fun <S : SavedData> loadSavedDataStrict(
     server: MinecraftServer,
-    key: String,
+    id: Identifier,
     decode: (CompoundTag) -> S,
     create: () -> S,
+    encode: (S) -> CompoundTag,
 ): S = loadSavedDataStrict(
     manager = server.overworld().dataStorage,
-    dataFile = server.getWorldPath(LevelResource.ROOT).resolve(SavedDataStoragePaths.DIRECTORY).resolve(key + SavedDataStoragePaths.EXTENSION),
-    key = key,
+    dataFile = savedDataFile(server, id),
+    id = id,
+    encode = encode,
     decode = decode,
     create = create,
 )
@@ -44,21 +48,23 @@ internal fun <S : SavedData> loadSavedDataStrict(
  * @param S 持久化資料型別。
  * @param manager 原生持久化管理器。
  * @param dataFile 此 key 對應的實際檔案。
- * @param key 固定資料名稱。
+ * @param id 存檔資料的識別碼。
  * @param decode 還原既有 NBT 的函式。
  * @param create 確認無既有檔案時建立資料的函式。
+ * @param encode 把資料寫成要保存的內容。
  * @return 管理器持有的有效資料。
  */
 internal fun <S : SavedData> loadSavedDataStrict(
-    manager: DimensionDataStorage,
+    manager: SavedDataStorage,
     dataFile: Path,
-    key: String,
+    id: Identifier,
     decode: (CompoundTag) -> S,
     create: () -> S,
+    encode: (S) -> CompoundTag,
 ): S {
     var decodeFailure: Exception? = null
     return manager.computeSavedData(
-        key = key,
+        id = id,
         decode = { nbt ->
             try {
                 decode(nbt)
@@ -69,9 +75,10 @@ internal fun <S : SavedData> loadSavedDataStrict(
         },
         create = {
             decodeFailure?.let { throw it }
-            check(Files.notExists(dataFile)) { "Existing saved state could not be read: $key" }
+            check(Files.notExists(dataFile)) { "Existing saved state could not be read: $id" }
             create()
         },
+        encode = encode,
     )
 }
 
@@ -91,3 +98,14 @@ private object SavedDataStoragePaths {
     /** 原生管理器附加在資料名稱後的副檔名。 */
     const val EXTENSION = ".dat"
 }
+
+/**
+ * 存檔資料對應的檔案位置。
+ *
+ * 26.3 的資料存在 `data/<namespace>/<path>.dat`。
+ *
+ * @param server 擁有 overworld 存檔管理器的伺服器。
+ * @param id 存檔資料的識別碼。
+ * @return 檔案路徑。
+ */
+internal fun savedDataFile(server: MinecraftServer, id: Identifier): Path = server.getWorldPath(LevelResource.DATA).resolve(id.namespace).resolve("${id.path}.dat")

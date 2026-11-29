@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel
  * @return 含維度 ID 與座標的桌子位置。
  */
 fun ServerLevel.toTableLocation(pos: BlockPos): TableLocation = TableLocation(
-    dimensionId = dimension().location().toString(),
+    dimensionId = dimension().identifier().toString(),
     x = pos.x,
     y = pos.y,
     z = pos.z,

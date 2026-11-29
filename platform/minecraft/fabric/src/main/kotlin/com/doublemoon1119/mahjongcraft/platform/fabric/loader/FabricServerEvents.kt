@@ -55,7 +55,7 @@ object FabricServerEvents : ServerEvents {
     }
 
     override fun onChunkLoad(listener: (ServerLevel, LevelChunk) -> Unit) {
-        ServerChunkEvents.CHUNK_LOAD.register(listener)
+        ServerChunkEvents.CHUNK_LOAD.register { level, chunk, _ -> listener(level, chunk) }
     }
 
     override fun onChunkUnload(listener: (ServerLevel, LevelChunk) -> Unit) {

@@ -6,6 +6,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.craftingRe
 import net.minecraft.client.Minecraft
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.item.crafting.CraftingInput
 import net.minecraft.world.item.crafting.Ingredient
 import net.minecraft.world.item.crafting.ShapedRecipe
 
@@ -29,17 +30,17 @@ internal object GuideRecipes {
      */
     fun find(client: Minecraft): List<GuideRecipe> {
         val world = client.level ?: return emptyList()
-        val registries = world.registryAccess()
         return craftingRecipes(world)
             .mapNotNull { (id, recipe) ->
-                val output = recipe.getResultItem(registries)
+                val output = recipe.assemble(CraftingInput.EMPTY)
                 val order = when ((output.item as? BlockItem)?.block) {
                     is MahjongTableBlock -> TABLE_ORDER
                     is MahjongStoolBlock -> STOOL_ORDER
                     else -> return@mapNotNull null
                 }
                 val width = (recipe as? ShapedRecipe)?.width ?: GuideRecipeLayout.GRID_SIZE
-                Triple(order, id.toString(), GuideRecipe(slots = gridSlots(recipe.ingredients, width), output = output.copy()))
+                val placement = recipe.placementInfo()
+                Triple(order, id.toString(), GuideRecipe(slots = gridSlots(placement.ingredients(), width), output = output.copy()))
             }
             .sortedWith(compareBy({ it.first }, { it.second }))
             .map { it.third }
@@ -52,13 +53,18 @@ internal object GuideRecipes {
      * @param width 一列的材料數。
      * @return 九個材料格的可用材料。
      */
+    // Ingredient.items() 在 26.3 被標為棄用，但 Ingredient 沒有其他公開的材料清單入口。
+    @Suppress("DEPRECATION")
     private fun gridSlots(ingredients: List<Ingredient>, width: Int): List<List<ItemStack>> {
         val slots = MutableList(GuideRecipeLayout.GRID_SIZE * GuideRecipeLayout.GRID_SIZE) { emptyList<ItemStack>() }
         ingredients.forEachIndexed { index, ingredient ->
             val row = index / width
             val column = index % width
             if (row < GuideRecipeLayout.GRID_SIZE && column < GuideRecipeLayout.GRID_SIZE) {
-                slots[row * GuideRecipeLayout.GRID_SIZE + column] = ingredient.items.filterNot(ItemStack::isEmpty)
+                slots[row * GuideRecipeLayout.GRID_SIZE + column] = ingredient.items()
+                    .map { holder -> ItemStack(holder.value()) }
+                    .filter { stack -> !stack.isEmpty }
+                    .toList()
             }
         }
         return slots

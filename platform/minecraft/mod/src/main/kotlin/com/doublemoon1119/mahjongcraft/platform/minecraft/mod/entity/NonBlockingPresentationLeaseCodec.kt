@@ -34,5 +34,5 @@ internal object NonBlockingPresentationLeaseCodec {
      * @param nbt 含豁免到期欄位的 NBT compound。
      * @return 豁免的絕對到期時間。缺少欄位時使用 [NO_LEASE]。
      */
-    fun read(nbt: CompoundTag): Long = nbt.getLong(NBT_KEY)
+    fun read(nbt: CompoundTag): Long = nbt.getLongOr(NBT_KEY, 0L)
 }

@@ -36,7 +36,7 @@ internal class RoomRuleCatalogueExit(private val room: RoomScreen) : RuleCatalog
     override val returnScreen: Screen = room
 
     override fun back(client: Minecraft) {
-        client.setScreenAndShow(if (room.isTableStillAvailable()) room else null)
+        client.gui.setScreen(if (room.isTableStillAvailable()) room else null)
     }
 
     override fun isValid(client: Minecraft): Boolean = room.isTableStillAvailable()

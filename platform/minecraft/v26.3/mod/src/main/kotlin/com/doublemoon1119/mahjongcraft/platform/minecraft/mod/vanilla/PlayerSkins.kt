@@ -5,8 +5,8 @@ import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.client.resources.DefaultPlayerSkin
-import net.minecraft.client.resources.PlayerSkin
 import net.minecraft.resources.Identifier
+import net.minecraft.world.entity.player.PlayerSkin
 import java.util.UUID
 
 /**
@@ -34,16 +34,17 @@ fun defaultSkinTextures(playerId: UUID): SkinTextures = DefaultPlayerSkin.get(pl
  * @param onCape 取得披風時呼叫。玩家沒有披風時不呼叫。
  */
 fun requestSkinTextures(profile: GameProfile, onSkin: (Identifier?, String) -> Unit, onCape: (Identifier) -> Unit) {
-    Minecraft.getInstance().skinManager.getOrLoad(profile).whenComplete { skin, error ->
-        // 原版在 profile 沒有皮膚時回傳預設外觀，網址為 null；這種情況和載入失敗一樣視為沒有取得皮膚。
-        if (error != null || skin.textureUrl() == null) {
+    Minecraft.getInstance().skinManager.get(profile).whenComplete { skin, error ->
+        // 原版在 profile 沒有皮膚時回傳預設外觀，這種情況和載入失敗一樣視為沒有取得皮膚。
+        val resolved = skin?.orElse(null)
+        if (error != null || resolved == null) {
             onSkin(null, SkinTextures.DEFAULT_MODEL)
         } else {
-            onSkin(skin.texture(), skin.model().id())
+            onSkin(resolved.body.texturePath(), resolved.model.serializedName)
         }
-        skin?.capeTexture()?.let(onCape)
+        resolved?.cape?.let { onCape(it.texturePath()) }
     }
 }
 
 /** 轉成共用程式碼使用的外觀材質。 */
-private fun PlayerSkin.toSkinTextures(): SkinTextures = SkinTextures(texture(), model().id(), capeTexture())
+private fun PlayerSkin.toSkinTextures(): SkinTextures = SkinTextures(body.texturePath(), model.serializedName, cape?.texturePath())

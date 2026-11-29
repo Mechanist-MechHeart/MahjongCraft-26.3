@@ -26,6 +26,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongTileWallSi
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TableTileLayoutProfile
 import net.minecraft.core.BlockPos
 import net.minecraft.core.Direction
+import net.minecraft.world.item.DyeColor
 import net.minecraft.world.level.block.Blocks
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import kotlin.math.floor
@@ -297,7 +298,7 @@ internal object GuideScenes {
     internal fun stools(seats: List<SeatGeometry>): List<GuideSceneBlock> {
         val stool = ModBlocks.woodenMahjongStool as MahjongStoolBlock
         return seats.map { seat ->
-            val towardTable = Direction.getNearest(TABLE_CENTER - seat.x, 0.0, TABLE_CENTER - seat.z)
+            val towardTable = Direction.getNearest((TABLE_CENTER - seat.x).toInt(), 0, (TABLE_CENTER - seat.z).toInt(), null) ?: Direction.NORTH
             GuideSceneBlock(
                 state = stool.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, towardTable),
                 position = BlockPos(floor(seat.x).toInt(), 0, floor(seat.z).toInt()),
@@ -319,7 +320,7 @@ internal object GuideScenes {
     /** 桌椅下方的地板：涵蓋桌子與四張凳子，兩種淺色方塊交錯，一格一個方塊。 */
     internal fun floor(): List<GuideSceneBlock> = (-FLOOR_RADIUS..FLOOR_RADIUS).flatMap { x ->
         (-FLOOR_RADIUS..FLOOR_RADIUS).map { z ->
-            val block = if ((x + z) % 2 == 0) Blocks.WHITE_CONCRETE else Blocks.SNOW_BLOCK
+            val block = if ((x + z) % 2 == 0) Blocks.CONCRETE.pick(DyeColor.WHITE) else Blocks.SNOW_BLOCK
             GuideSceneBlock(state = block.defaultBlockState(), position = BlockPos(x, -1, z))
         }
     }

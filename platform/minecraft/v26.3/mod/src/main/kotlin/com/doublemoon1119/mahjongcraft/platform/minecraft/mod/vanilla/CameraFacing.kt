@@ -1,6 +1,7 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla
 
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher
+import net.minecraft.client.renderer.state.level.CameraRenderState
 import org.joml.Quaternionf
 import kotlin.math.PI
 
@@ -12,7 +13,7 @@ import kotlin.math.PI
  *
  * @return 新的轉向。之後改動它不影響繪製器。
  */
-fun EntityRenderDispatcher.cameraFacingRotation(): Quaternionf = cameraFacingRotation(cameraOrientation())
+fun EntityRenderDispatcher.cameraFacingRotation(): Quaternionf = cameraFacingRotation(overriddenOrientation ?: CameraRenderState().orientation)
 
 /**
  * 暫時指定面向鏡頭的轉向，之後 [cameraFacingRotation] 回傳它。用於畫面中的場景。
@@ -20,7 +21,7 @@ fun EntityRenderDispatcher.cameraFacingRotation(): Quaternionf = cameraFacingRot
  * @param rotation 面向鏡頭的轉向。
  */
 fun EntityRenderDispatcher.overrideCameraFacingRotation(rotation: Quaternionf) {
-    overrideCameraOrientation(cameraOrientationFacing(rotation))
+    overriddenOrientation = cameraOrientationFacing(rotation)
 }
 
 /**
@@ -38,3 +39,6 @@ internal fun cameraFacingRotation(orientation: Quaternionf): Quaternionf = Quate
  * @return 新的原版鏡頭轉向。不改動傳入的轉向。
  */
 internal fun cameraOrientationFacing(facing: Quaternionf): Quaternionf = Quaternionf(facing).rotateY(PI.toFloat())
+
+/** 暫時指定的原版鏡頭轉向。畫完場景後由呼叫端還原。 */
+private var overriddenOrientation: Quaternionf? = null

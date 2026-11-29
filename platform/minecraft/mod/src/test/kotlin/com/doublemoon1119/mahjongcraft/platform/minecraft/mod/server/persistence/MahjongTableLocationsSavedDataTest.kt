@@ -49,7 +49,7 @@ class MahjongTableLocationsSavedDataTest {
 
         assertEquals(
             expected = MahjongTableLocationsSavedData.CURRENT_VERSION,
-            actual = nbt.getInt(MahjongTableLocationsSavedData.NBT_KEY_VERSION),
+            actual = nbt.getIntOr(MahjongTableLocationsSavedData.NBT_KEY_VERSION, 0),
         )
     }
 
@@ -71,7 +71,7 @@ class MahjongTableLocationsSavedDataTest {
         val state = MahjongTableLocationsSavedData.create()
         state.update(mapOf(valid.tableId to valid))
         val nbt = state.writeData(CompoundTag())
-        nbt.getList(MahjongTableLocationsSavedData.NBT_KEY_ENTRIES, Tag.TAG_COMPOUND.toInt())
+        nbt.getListOrEmpty(MahjongTableLocationsSavedData.NBT_KEY_ENTRIES)
             .add(CompoundTag().apply { putString(MahjongTableLocationsSavedData.NBT_KEY_TABLE_ID, "not-a-uuid") })
 
         assertEquals(listOf(valid), MahjongTableLocationsSavedData.fromNbt(nbt).entries)
@@ -98,15 +98,15 @@ class MahjongTableLocationsSavedDataTest {
     fun `test missing or mistyped coordinates do not become zero`() {
         val valid = TableLocationEntry(Uuid.random(), TableLocation("minecraft:overworld", 4, 5, 6), 2)
         val nbt = indexedNbt(valid)
-        val entries = nbt.getList(MahjongTableLocationsSavedData.NBT_KEY_ENTRIES, Tag.TAG_COMPOUND.toInt())
+        val entries = nbt.getListOrEmpty(MahjongTableLocationsSavedData.NBT_KEY_ENTRIES)
         entries.add(
-            entries.getCompound(0).copy().apply {
+            entries.getCompoundOrEmpty(0).copy().apply {
                 putString(MahjongTableLocationsSavedData.NBT_KEY_TABLE_ID, Uuid.random().toString())
                 remove("X")
             },
         )
         entries.add(
-            entries.getCompound(0).copy().apply {
+            entries.getCompoundOrEmpty(0).copy().apply {
                 putString(MahjongTableLocationsSavedData.NBT_KEY_TABLE_ID, Uuid.random().toString())
                 putString("Y", "5")
             },
@@ -120,8 +120,8 @@ class MahjongTableLocationsSavedDataTest {
     fun `test duplicate table ids keep the first valid entry`() {
         val first = TableLocationEntry(Uuid.random(), TableLocation("minecraft:overworld", 4, 5, 6), 2)
         val nbt = indexedNbt(first)
-        val entries = nbt.getList(MahjongTableLocationsSavedData.NBT_KEY_ENTRIES, Tag.TAG_COMPOUND.toInt())
-        entries.add(entries.getCompound(0).copy().apply { putInt("X", 99) })
+        val entries = nbt.getListOrEmpty(MahjongTableLocationsSavedData.NBT_KEY_ENTRIES)
+        entries.add(entries.getCompoundOrEmpty(0).copy().apply { putInt("X", 99) })
         val restored = MahjongTableLocationsSavedData.fromNbt(nbt).entries
 
         assertEquals(listOf(first), restored)

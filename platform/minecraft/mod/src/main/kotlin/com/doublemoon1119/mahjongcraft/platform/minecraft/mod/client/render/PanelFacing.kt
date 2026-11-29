@@ -1,5 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
+import net.minecraft.client.Minecraft
 import org.joml.Matrix4f
 import org.joml.Vector3f
 
@@ -11,10 +12,16 @@ import org.joml.Vector3f
  */
 internal object PanelFacing {
     /**
-     * 觀看者是否看得到以目前轉換畫出的文字。
+     * 取得目前世界繪製使用的投影矩陣。
      *
-     * 以文字頂點順序在視角座標中的朝向判斷：透視投影（世界中）以面板到鏡頭的方向比較，鏡頭在視角座標的原點。
-     * 正交投影（畫面中的場景）以固定的視線方向比較。投影把畫面上下或左右翻轉時，看得到的一面也跟著相反。
+     * 26.3 的投影矩陣放在相機狀態裡，不再由 `RenderSystem` 直接提供。
+     *
+     * @return 目前的投影矩陣；還沒開始繪製世界時為透視投影。
+     */
+    fun cameraProjection(): Matrix4f = Minecraft.getInstance().gameRenderer.gameRenderState().levelRenderState.cameraRenderState.projectionMatrix
+
+    /**
+     * 觀看者是否看得到以目前轉換畫出的文字。
      *
      * @param position 面板本地座標到視角座標的轉換。
      * @param projection 目前的投影矩陣。

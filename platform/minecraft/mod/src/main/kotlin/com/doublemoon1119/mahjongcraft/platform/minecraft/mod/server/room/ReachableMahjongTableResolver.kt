@@ -32,8 +32,8 @@ class ReachableMahjongTableResolver(
      * @return 玩家可互動且已載入的麻將桌。
      */
     internal fun findReachable(player: ServerPlayer): List<LocatedMahjongTable> {
-        val world = player.serverLevel()
-        val dimensionId = world.dimension().location().toString()
+        val world = player.level()
+        val dimensionId = world.dimension().identifier().toString()
         val chunkX = player.blockX shr CHUNK_COORDINATE_SHIFT
         val chunkZ = player.blockZ shr CHUNK_COORDINATE_SHIFT
         val reachDistance = reachDistanceFor(player)
@@ -57,7 +57,7 @@ class ReachableMahjongTableResolver(
      * @return 符合位置與距離條件的桌子。否則為 null。
      */
     internal fun resolve(player: ServerPlayer, pos: BlockPos): LocatedMahjongTable? {
-        val table = MahjongTableLookup.find(player.serverLevel(), pos) ?: return null
+        val table = MahjongTableLookup.find(player.level(), pos) ?: return null
         return table.takeIf { distanceTo(player, pos) <= reachDistanceFor(player) }
     }
 

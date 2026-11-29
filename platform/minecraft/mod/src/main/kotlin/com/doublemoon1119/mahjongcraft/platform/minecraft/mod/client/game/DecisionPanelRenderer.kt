@@ -12,7 +12,6 @@ import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
-import org.joml.Vector3f
 import kotlin.math.roundToInt
 
 /**
@@ -181,20 +180,20 @@ internal fun GuiGraphicsExtractor.drawDecisionPanel(
 ) {
     val layout = measured.geometry
     fill(layout.panelLeft, layout.panelTop, layout.panelRight, layout.panelBottom, DECISION_PANEL_BACKGROUND)
-    drawCenteredString(renderer, content.title, layout.screenWidth / 2, layout.headerTextTop(renderer.lineHeight), HEADER_TEXT_COLOR)
+    centeredText(renderer, content.title, layout.screenWidth / 2, layout.headerTextTop(renderer.lineHeight), HEADER_TEXT_COLOR)
     content.triggerTileAssetKey?.let { assetKey ->
         val panel = layout.triggerPanelBounds
         fill(panel.x, panel.y, panel.x + panel.width, panel.y + panel.height, DECISION_PANEL_BACKGROUND)
         content.triggerLines.forEachIndexed { index, line ->
-            drawCenteredString(renderer, line, layout.screenWidth / 2, layout.triggerTextLineTop(index), TRIGGER_TEXT_COLOR)
+            centeredText(renderer, line, layout.screenWidth / 2, layout.triggerTextLineTop(index), TRIGGER_TEXT_COLOR)
         }
         val tile = layout.triggerTileBounds
         drawTile(assetKey, tile.x, tile.y)
     }
     // 裁切範圍以畫面座標指定，不受矩陣影響；面板平移到其他位置繪製時，裁切範圍跟著平移。
-    val offset = pose().last().pose().getTranslation(Vector3f())
-    val offsetX = offset.x.roundToInt()
-    val offsetY = offset.y.roundToInt()
+    // 2D 矩陣棧的位移就在 m20／m21。
+    val offsetX = pose().m20.roundToInt()
+    val offsetY = pose().m21.roundToInt()
     enableScissor(layout.viewportLeft + offsetX, layout.cardTop + offsetY, layout.viewportRight + offsetX, layout.cardBottom + offsetY)
     content.entries.forEachIndexed { index, entry ->
         drawDecisionCard(
@@ -264,7 +263,7 @@ private fun GuiGraphicsExtractor.drawDecisionCard(
         }
     }
     lines.body.forEachIndexed { index, line ->
-        drawCenteredString(
+        centeredText(
             renderer,
             line,
             placement.x + placement.width / 2,
@@ -273,7 +272,7 @@ private fun GuiGraphicsExtractor.drawDecisionCard(
         )
     }
     lines.hint.forEachIndexed { index, line ->
-        drawCenteredString(
+        centeredText(
             renderer,
             line,
             placement.x + placement.width / 2,

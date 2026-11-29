@@ -52,7 +52,7 @@ class TableOverlayVisibilityNbtTest {
     fun `writing a deadline preserves unrelated presentation data`() {
         val nbt = CompoundTag().apply { putString("Lines", "presentation") }
         TableOverlayVisibilityNbt.write(nbt, 100L)
-        assertEquals("presentation", nbt.getString("Lines"))
+        assertEquals("presentation", nbt.getStringOr("Lines", ""))
     }
 
     /** 隱藏步驟已執行、只剩等待時，還原後仍隱藏到原本期限。 */

@@ -50,11 +50,11 @@ class ExampleActorPoseTest {
             putBoolean("NoGravity", true)
         }
         original.writeOriginal(nbt)
-        val pose = nbt.getCompound("Pose")
-        assertEquals(original.head, Rotations(pose.getList("Head", Tag.TAG_FLOAT.toInt())))
-        assertEquals(original.rightArm, Rotations(pose.getList("RightArm", Tag.TAG_FLOAT.toInt())))
-        assertEquals(original.rightLeg, Rotations(pose.getList("RightLeg", Tag.TAG_FLOAT.toInt())))
-        assertFalse(nbt.getBoolean("NoGravity"))
-        assertEquals("Named actor", nbt.getString("CustomName"))
+        val pose = nbt.getCompoundOrEmpty("Pose")
+        assertEquals(original.head, Rotations(pose.getListOrEmpty("Head")))
+        assertEquals(original.rightArm, Rotations(pose.getListOrEmpty("RightArm")))
+        assertEquals(original.rightLeg, Rotations(pose.getListOrEmpty("RightLeg")))
+        assertFalse(nbt.getBooleanOr("NoGravity", false))
+        assertEquals("Named actor", nbt.getStringOr("CustomName", ""))
     }
 }

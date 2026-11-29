@@ -18,10 +18,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Vertica
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import kotlin.math.ceil
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 顯示初始或交易後的唯讀牌面，以及該筆結算保存的完整和牌手牌。
@@ -174,8 +174,8 @@ internal class HistoryRoundStateScreen(
             !canQuery -> Component.translatable(MinecraftHistoryScreenKeys.QUERY_LOADING_TOOLTIP)
             else -> null
         }
-        queryButtons[0].tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_PREVIOUS_TRANSACTION, MinecraftHistoryScreenKeys.HINT_INITIAL_STATE, queryStatus))
-        queryButtons[1].tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_TRANSACTION, MinecraftHistoryScreenKeys.HINT_LAST_TRANSACTION, queryStatus))
+        queryButtons[0].setTooltip(Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_PREVIOUS_TRANSACTION, MinecraftHistoryScreenKeys.HINT_INITIAL_STATE, queryStatus)))
+        queryButtons[1].setTooltip(Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_TRANSACTION, MinecraftHistoryScreenKeys.HINT_LAST_TRANSACTION, queryStatus)))
         val rows = state?.let(::rows).orEmpty()
         val contentHeight = rows.sumOf { it.height } + 8
         if (state != null) {
@@ -259,9 +259,9 @@ internal class HistoryRoundStateScreen(
                                         button.x = textX + nested.buttonOffset
                                         button.y = nestedY + (nested.height - button.height) / 2
                                         button.active = nested.actionEnabled
-                                        button.tooltip = Tooltip.create(nested.tooltip)
+                                        button.setTooltip(Tooltip.create(nested.tooltip))
                                         button.visible = button.y + button.height > layout.contentTop && button.y < layout.contentBottom
-                                        button.render(context, pointerX, pointerY, delta)
+                                        button.extractRenderState(context, pointerX, pointerY, delta)
                                     }
                                     is Row.Group -> {
                                         val hit = groups.render(context, nested.layout, state.tileCatalog, layout.left + 16, nestedY + 4, mouseX, mouseY, nested.taken, nested.markers, nested.notes, linkedTile, session.tileAppearance(state.identity.matchId))
@@ -330,7 +330,7 @@ internal class HistoryRoundStateScreen(
             secondary = HistoryPaging.totalText(round?.transactionCount),
         )
         renderWidgets(context, mouseX, mouseY, delta)
-        if (!dragging) tooltip?.let { context.renderComponentTooltip(font, it, mouseX, mouseY) }
+        if (!dragging) tooltip?.let { context.setComponentTooltipForNextFrame(font, it, mouseX, mouseY) }
     }
 
     /**
@@ -546,7 +546,7 @@ internal class HistoryRoundStateScreen(
         if (button == 0 && currentRound()?.stateStatus == HistoryBrowseStatus.Ready) {
             val state = currentRound()?.state
             val insideContent = mouseX >= layout.left && mouseX < layout.right && mouseY >= layout.contentTop && mouseY < layout.contentBottom
-            if (insideContent && sortButtons.values.any { it.visible && it.mouseClicked(mouseX, mouseY, button) }) return true
+            if (insideContent && sortButtons.values.any { it.visible && it.mouseClicked(event, doubleClick) }) return true
             if (state != null) {
                 var y = layout.contentTop + 4 - scroll.toInt()
                 rows(state).forEach { row ->
@@ -561,7 +561,7 @@ internal class HistoryRoundStateScreen(
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     /**
@@ -577,18 +577,20 @@ internal class HistoryRoundStateScreen(
     /**
      * 拖曳不穿透其他控制項。
      *
-     * @param mouseX 水平座標。
-     * @param mouseY 垂直座標。
-     * @param button 按鍵。
+     * @param event 滑鼠事件，提供游標座標與按鍵。
      * @param deltaX 水平位移。
      * @param deltaY 垂直位移。
      * @return 是否處理。
      */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean = if (dragging && button == 0) {
-        updateDrag(mouseY)
-        true
-    } else {
-        super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseY = event.y()
+        val button = event.button()
+        return if (dragging && button == 0) {
+            updateDrag(mouseY)
+            true
+        } else {
+            super.mouseDragged(event, deltaX, deltaY)
+        }
     }
 
     /**
@@ -605,7 +607,7 @@ internal class HistoryRoundStateScreen(
         val button = event.button()
         val handled = dragging && button == 0
         dragging = false
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     /** 共用測量列。 */

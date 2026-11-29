@@ -38,7 +38,7 @@ internal interface RuleCatalogueExit {
  */
 internal class ReturnRuleCatalogueToScreen(override val returnScreen: Screen) : RuleCatalogueExit {
     override fun back(client: Minecraft) {
-        client.setScreenAndShow(returnScreen)
+        client.gui.setScreen(returnScreen)
     }
 }
 
@@ -47,6 +47,6 @@ internal object CloseRuleCatalogueToGame : RuleCatalogueExit {
     override val returnScreen: Screen? = null
 
     override fun back(client: Minecraft) {
-        client.setScreenAndShow(null)
+        client.gui.setScreen(null)
     }
 }

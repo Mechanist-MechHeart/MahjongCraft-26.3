@@ -3,6 +3,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.block
 import net.minecraft.core.BlockPos
 import net.minecraft.world.level.BlockGetter
 import net.minecraft.world.level.LevelAccessor
+import net.minecraft.world.level.LevelReader
 import net.minecraft.world.level.block.state.BlockState
 import net.minecraft.world.level.block.state.properties.BlockStateProperties
 import net.minecraft.world.level.material.FluidState
@@ -26,6 +27,6 @@ internal fun BlockState.waterloggedFluidState(): FluidState = if (getValue(Block
  * @param world 方塊所在世界。
  * @param pos 方塊位置。
  */
-internal fun BlockState.scheduleWaterTickIfWaterlogged(world: LevelAccessor, pos: BlockPos) {
-    if (getValue(BlockStateProperties.WATERLOGGED)) world.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world))
+internal fun BlockState.scheduleWaterTickIfWaterlogged(world: LevelReader, pos: BlockPos) {
+    if (getValue(BlockStateProperties.WATERLOGGED)) (world as? LevelAccessor)?.scheduleTick(pos, Fluids.WATER, Fluids.WATER.getTickDelay(world))
 }

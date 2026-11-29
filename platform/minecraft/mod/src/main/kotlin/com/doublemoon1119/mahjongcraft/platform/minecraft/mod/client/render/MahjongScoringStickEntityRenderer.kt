@@ -3,17 +3,17 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongScoringStickEntity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.item.MahjongScoringStickItem
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModItems
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.stick.MahjongScoringStickDenomination
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileMotionAnimation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileMotionAnimationSpec
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
 
@@ -24,20 +24,18 @@ import net.minecraft.world.item.ItemStack
  */
 class MahjongScoringStickEntityRenderer(
     context: EntityRendererProvider.Context,
-) : EntityRenderer<MahjongScoringStickEntity>(context) {
+) : BridgedEntityRenderer<MahjongScoringStickEntity>(context) {
     /** 共用 Vanilla item renderer，避免建立另一套點棒模型格式。 */
-    private val itemRenderer = context.itemRenderer
-
     /** 依 entity yaw 旋轉模型，並讓點棒底面貼齊 entity 位置。 */
-    override fun render(
+    override fun renderEntity(
         entity: MahjongScoringStickEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongScoringStickEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (entity.isInvisible) return
         val elapsedAnimationTicks = entity.level().gameTime.toDouble() + tickDelta - entity.animationStartGameTime
         val animationFrame = if (entity.animating) {
@@ -55,23 +53,22 @@ class MahjongScoringStickEntityRenderer(
         matrices.pushPose()
         if (animationFrame != null) matrices.translate(animationFrame.offset.x, animationFrame.offset.y, animationFrame.offset.z)
         matrices.translate(0.0, MahjongScoringStickEntity.STICK_HEIGHT / 2.0, 0.0)
-        matrices.mulPose(Axis.YP.rotationDegrees(-entity.yRot + 180.0f))
+        matrices.applyRotation(Axis.YP.rotationDegrees(-entity.yRot + 180.0f))
         matrices.translate(0.0, MODEL_Y_CENTER_COMPENSATION, 0.0)
-        itemRenderer.renderStatic(
-            stickStacks.getValue(entity.denomination),
-            ItemDisplayContext.HEAD,
-            light,
-            OverlayTexture.NO_OVERLAY,
-            matrices,
-            vertexConsumers,
-            entity.level(),
-            entity.id,
+        vertexConsumers.submitItem(
+            stack = stickStacks.getValue(entity.denomination),
+            mode = ItemDisplayContext.HEAD,
+            poseStack = matrices,
+            lightCoords = light,
+            overlayCoords = OverlayTexture.NO_OVERLAY,
+            level = entity.level(),
+            seed = entity.id,
         )
         matrices.popPose()
     }
 
     /** ItemRenderer 依 model predicate 自行解析材質，因此 entity renderer 不提供單一 texture。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongScoringStickEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongScoringStickEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     companion object {
         /**

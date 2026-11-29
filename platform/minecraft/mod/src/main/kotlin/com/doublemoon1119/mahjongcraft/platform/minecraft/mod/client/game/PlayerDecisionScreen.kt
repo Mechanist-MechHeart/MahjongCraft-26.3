@@ -11,9 +11,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.wrapDes
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftHudKeys
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
-import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil
-import net.minecraft.network.chat.Component
 import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
 
 /**
  * 透明且不暫停遊戲的權威操作選擇介面。
@@ -25,6 +24,9 @@ import net.minecraft.client.input.MouseButtonEvent
  * @property isReaction 是否為回應他家動作的決策，決定跳過時提交 Pass 或進入直接出牌。
  * @property controller 接收玩家操作並提供文字、倒數與牌面繪製功能的控制器。
  */
+/** 說明提示框的底色。 */
+private val descriptionTooltipBackground: Int = 0xF0100010.toInt()
+
 internal class PlayerDecisionScreen(
     private val prompt: PlayerDecisionPromptDto,
     private val isReaction: Boolean,
@@ -145,7 +147,7 @@ internal class PlayerDecisionScreen(
     /** Esc 只暫時收起，不提交 Pass。 */
     override fun onClose() {
         controller.dismiss(prompt.decisionKey)
-        minecraft?.setScreenAndShow(null)
+        minecraft.gui.setScreen(null)
     }
 
     /** 操作區內的滾輪一律轉為水平捲動。 */
@@ -183,12 +185,12 @@ internal class PlayerDecisionScreen(
             scrollbarDragStartScroll = horizontalScroll
             return true
         }
-        if (skipButton?.mouseClicked(mouseX, mouseY, button) == true) return true
+        if (skipButton?.mouseClicked(event, doubleClick) == true) return true
         if (
             mouseX in layout.viewportLeft.toDouble()..layout.viewportRight.toDouble() &&
             mouseY in layout.cardTop.toDouble()..layout.cardBottom.toDouble()
         ) {
-            return cardButtons.any { it.mouseClicked(mouseX, mouseY, button) }
+            return cardButtons.any { it.mouseClicked(event, doubleClick) }
         }
         return false
     }
@@ -214,8 +216,8 @@ internal class PlayerDecisionScreen(
             draggingScrollbar = false
             return true
         }
-        skipButton?.mouseReleased(mouseX, mouseY, button)
-        cardButtons.forEach { it.mouseReleased(mouseX, mouseY, button) }
+        skipButton?.mouseReleased(event)
+        cardButtons.forEach { it.mouseReleased(event) }
         return false
     }
 
@@ -237,9 +239,9 @@ internal class PlayerDecisionScreen(
             mouseY = mouseY,
             drawTile = { assetKey, x, y -> drawTile(context, assetKey, x, y) },
         ) {
-            cardButtons.forEach { it.render(context, mouseX, mouseY, delta) }
+            cardButtons.forEach { it.extractRenderState(context, mouseX, mouseY, delta) }
         }
-        skipButton?.render(context, mouseX, mouseY, delta)
+        skipButton?.extractRenderState(context, mouseX, mouseY, delta)
         controller.timerOverlayWidth(HEADER_TIMER_SCALE)?.let { timerWidth ->
             controller.renderTimerOverlay(
                 context = context,
@@ -288,9 +290,10 @@ internal class PlayerDecisionScreen(
         val width = if (lines.size > lineCount) maximumWidth else lines.maxOf(font::width).coerceIn(1, maximumWidth)
         val height = lineCount * font.lineHeight
         val position = layout.descriptionTooltipPosition(card = placements[index], width = width, height = height)
-        TooltipRenderUtil.renderTooltipBackground(context, position.x, position.y, width, height, DESCRIPTION_TOOLTIP_Z)
+        // 26.3 沒有共用的提示框背景繪製，這裡自己填一塊面板底色。
+        context.fill(position.x, position.y, position.x + width, position.y + height, descriptionTooltipBackground)
         context.pose().pushMatrix()
-        context.pose().translate(0f, 0f, DESCRIPTION_TOOLTIP_Z.toFloat())
+        context.pose().translate(0f, 0f)
         drawWrappedDescription(
             context = context,
             renderer = font,

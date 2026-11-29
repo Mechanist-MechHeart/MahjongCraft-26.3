@@ -18,18 +18,16 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Vertica
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.applyTabScroll
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongTileFaceRenderer
 import net.minecraft.ChatFormatting
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
+import net.minecraft.client.input.CharacterEvent
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
-import net.minecraft.util.FormattedCharSequence
-import net.minecraft.client.input.MouseButtonEvent
-import net.minecraft.client.input.KeyEvent
 
 /**
  * 可切換規則、分類與搜尋的唯讀規則一覽。上方控制區、分類頁籤與底部按鈕固定，只有中間的條目會捲動。
@@ -89,10 +87,10 @@ internal class RuleCatalogueScreen(
     private lateinit var clear: Button
 
     /** 視窗大小改變後重建控制項，捲到選中的頁籤，並保留原本有鍵盤焦點的頁籤。 */
-    override fun resize(client: Minecraft, width: Int, height: Int) {
+    override fun resize(width: Int, height: Int) {
         val focusedIndex = children().filterIsInstance<TabWidget>().indexOfFirst { it === focused }
         revealSelectedTab = true
-        super.resize(client, width, height)
+        super.resize(width, height)
         children().filterIsInstance<TabWidget>().getOrNull(focusedIndex)?.let { tab ->
             setFocused(tab)
         }
@@ -146,7 +144,7 @@ internal class RuleCatalogueScreen(
         }
         selector.active = options.size > 1
         selector.selectorExpanded = { dropdown.isOpenFor(RULE_SELECTOR_KEY) }
-        selector.tooltip = Tooltip.create(optionTooltip(descriptionKeys = description, current = name, options = options.map { it.displayName }))
+        selector.setTooltip(Tooltip.create(optionTooltip(descriptionKeys = description, current = name, options = options.map { it.displayName })))
     }
 
     /** 分類頁籤，「全部分類」排第一。頁籤放不下時可左右捲動，選中的頁籤保持看得見。 */
@@ -210,7 +208,7 @@ internal class RuleCatalogueScreen(
         search.setMaxLength(MAX_SEARCH_LENGTH)
         search.setValue(state.searchText)
         search.setHint(Component.literal(presenter.text(MinecraftRuleCatalogueScreenKeys.SEARCH_HINT)).withStyle(ChatFormatting.DARK_GRAY))
-        search.tooltip = Tooltip.create(Component.literal(presenter.text(MinecraftRuleCatalogueScreenKeys.SEARCH_TOOLTIP)).withStyle(ChatFormatting.GRAY))
+        search.setTooltip(Tooltip.create(Component.literal(presenter.text(MinecraftRuleCatalogueScreenKeys.SEARCH_TOOLTIP)).withStyle(ChatFormatting.GRAY)))
         search.setResponder(::searchChanged)
         addRenderableWidget(search)
         clear = button(label = presenter.text(MinecraftRuleCatalogueScreenKeys.CLEAR), bounds = layout.clear) { search.setValue("") }
@@ -244,7 +242,7 @@ internal class RuleCatalogueScreen(
         }
         selector.active = onOpeningRule
         selector.selectorExpanded = { dropdown.isOpenFor(SOURCE_SELECTOR_KEY) }
-        selector.tooltip = Tooltip.create(optionTooltip(descriptionKeys = description, current = current, options = names))
+        selector.setTooltip(Tooltip.create(optionTooltip(descriptionKeys = description, current = current, options = names)))
     }
 
     /** 設定來源選擇器左側的標籤。 */
@@ -341,7 +339,7 @@ internal class RuleCatalogueScreen(
             context.text(font, sourceLabel(), layout.contentLeft, labelY, SOURCE_LABEL_COLOR)
         }
         renderWidgets(context, pointerX, pointerY, delta)
-        if (contentTooltip.isNotEmpty() && !scroll.isDragging) context.renderComponentTooltip(font, contentTooltip, mouseX, mouseY)
+        if (contentTooltip.isNotEmpty() && !scroll.isDragging) context.setComponentTooltipForNextFrame(font, contentTooltip, mouseX, mouseY)
         dropdown.render(context, font, height, mouseX, mouseY)
     }
 
@@ -453,7 +451,7 @@ internal class RuleCatalogueScreen(
         if (button == 0 && layout.scrollbarBounds.contains(mouseX, mouseY) && scroll.press(mouseY = mouseY, layout = layout, contentHeight = contentHeight)) {
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     /**
@@ -472,7 +470,7 @@ internal class RuleCatalogueScreen(
         val button = event.button()
         if (dropdown.isOpen) return true
         if (button == 0 && scroll.drag(mouseY = mouseY, layout = layout, contentHeight = contentHeight)) return true
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     /**
@@ -488,37 +486,32 @@ internal class RuleCatalogueScreen(
         val mouseY = event.y()
         val button = event.button()
         if (button == 0 && scroll.release()) return true
-        return super.mouseReleased(mouseX, mouseY, button)
+        return super.mouseReleased(event)
     }
 
     /** 下拉清單展開時不讓底層元件排入提示框。 */
-    override fun setTooltipForNextRenderPass(lines: List<FormattedCharSequence>, positioner: ClientTooltipPositioner, focused: Boolean) {
-        if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
-    }
-
     override fun keyPressed(event: KeyEvent): Boolean {
-
         val keyCode = event.key()
 
         val scanCode = 0
 
         val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
-        return super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(event)
     }
 
-    override fun charTyped(chr: Char, modifiers: Int): Boolean = dropdown.isOpen || super.charTyped(chr, modifiers)
+    override fun charTyped(event: CharacterEvent): Boolean = dropdown.isOpen || super.charTyped(event)
 
     /** 依開啟來源返回原畫面或回到遊戲。 */
     override fun onClose() {
-        minecraft?.let(exit::back)
+        minecraft.let(exit::back)
     }
 
     /** 開啟規則一覽的來源失效時直接關回遊戲。 */
     override fun tick() {
         super.tick()
-        val client = minecraft ?: return
-        if (!exit.isValid(client)) client.setScreenAndShow(null)
+        val client = this.minecraft
+        if (!exit.isValid(client)) client.gui.setScreen(null)
     }
 
     /** 通知開啟來源規則一覽已被移除。 */

@@ -2,7 +2,6 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.metadata.MinecraftResourceIds
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.Tag
 
 /** 規則物件身分的共用 NBT 讀寫。不改動所屬桌子或其他實體欄位。 */
 object TablePropIdentityNbt {
@@ -19,13 +18,13 @@ object TablePropIdentityNbt {
      * @return 兩個完整命名空間 ID。缺少、型別錯誤或內容無效時為 null，交由同步移除重建。
      */
     fun read(nbt: CompoundTag): TablePropIdentity? {
-        if (!nbt.contains(NBT_KEY_PLACEMENT_ID, Tag.TAG_STRING.toInt()) ||
-            !nbt.contains(NBT_KEY_RULE_MODULE_ID, Tag.TAG_STRING.toInt())
+        if (!nbt.contains(NBT_KEY_PLACEMENT_ID) ||
+            !nbt.contains(NBT_KEY_RULE_MODULE_ID)
         ) {
             return null
         }
-        val placementId = nbt.getString(NBT_KEY_PLACEMENT_ID)
-        val ruleModuleId = nbt.getString(NBT_KEY_RULE_MODULE_ID)
+        val placementId = nbt.getStringOr(NBT_KEY_PLACEMENT_ID, "")
+        val ruleModuleId = nbt.getStringOr(NBT_KEY_RULE_MODULE_ID, "")
         if (!MinecraftResourceIds.isValid(placementId) || !MinecraftResourceIds.isValid(ruleModuleId)) return null
         return TablePropIdentity(placementId, ruleModuleId)
     }

@@ -1,13 +1,11 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
-import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.renderpearl.api.vertex.VertexFormat
-import net.minecraft.client.renderer.RenderStateShard
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.texturedQuadRenderType
 import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.resources.Identifier
 import java.util.concurrent.ConcurrentHashMap
 
-/** 中央結算面板的牌面材質層。正常測試並寫入深度，與排行榜背景採相同的世界空間規則。 */
+/** 中央結算面板的牌面材質層。正常測試深度，與排行榜背景採相同的世界空間規則。 */
 internal object ExhaustiveDrawSettlementTileFaceRenderType {
     private val layers = ConcurrentHashMap<Identifier, RenderType>()
 
@@ -25,23 +23,5 @@ internal object ExhaustiveDrawSettlementTileFaceRenderType {
      * @param texture 此層使用的牌面貼圖。
      * @return 使用此貼圖設定的 render layer。
      */
-    private fun create(texture: Identifier): RenderType = RenderType.create(
-        "mahjongcraft_exhaustive_draw_settlement_tile_face",
-        DefaultVertexFormat.POSITION_COLOR_TEX_LIGHTMAP,
-        VertexFormat.Mode.QUADS,
-        BUFFER_SIZE,
-        false,
-        true,
-        RenderType.CompositeState.builder()
-            .setTextureState(RenderStateShard.TextureStateShard(texture, false, false))
-            .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)
-            .setTransparencyState(RenderStateShard.TRANSLUCENT_TRANSPARENCY)
-            .setDepthTestState(RenderStateShard.LEQUAL_DEPTH_TEST)
-            .setCullState(RenderStateShard.NO_CULL)
-            .setLightmapState(RenderStateShard.NO_LIGHTMAP)
-            .setWriteMaskState(RenderStateShard.COLOR_DEPTH_WRITE)
-            .createCompositeState(false),
-    )
-
-    private const val BUFFER_SIZE = 256
+    private fun create(texture: Identifier): RenderType = texturedQuadRenderType("mahjongcraft_exhaustive_draw_settlement_tile_face", texture)
 }

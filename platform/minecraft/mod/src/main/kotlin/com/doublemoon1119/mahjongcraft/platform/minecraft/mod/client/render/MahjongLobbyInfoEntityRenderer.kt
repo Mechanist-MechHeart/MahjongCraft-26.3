@@ -2,16 +2,17 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.MahjongClientConfigStore
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongLobbyInfoEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.cameraFacingRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.room.MinecraftRoomScreenKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.rule.RuleModuleDisplayNameRegistry
 import com.mojang.blaze3d.vertex.PoseStack
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
+import net.minecraft.world.phys.AABB
 
 /**
  * 將等待中遊戲渲染成面向觀看者的三行半透明提示面板。
@@ -24,19 +25,19 @@ class MahjongLobbyInfoEntityRenderer(
     context: EntityRendererProvider.Context,
     private val ruleNames: RuleModuleDisplayNameRegistry,
     private val configStore: MahjongClientConfigStore,
-) : EntityRenderer<MahjongLobbyInfoEntity>(context) {
+) : BridgedEntityRenderer<MahjongLobbyInfoEntity>(context) {
     private val textRenderer = context.font
 
-    override fun render(
+    override fun renderEntity(
         entity: MahjongLobbyInfoEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<MahjongLobbyInfoEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (!configStore.current.presentationVisibility.lobbyInfoEnabled) return
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
         val ruleName = ruleNames.find(entity.ruleModuleId)?.let(Component::translatable) ?: Component.literal(entity.ruleModuleId)
         val lines = listOf(
             Component.translatable(MinecraftRoomScreenKeys.LOBBY_WAITING) to TITLE_COLOR,
@@ -50,7 +51,7 @@ class MahjongLobbyInfoEntityRenderer(
         )
         WorldPanelDeferral.draw(matrices, vertexConsumers) { panelMatrices, panelConsumers ->
             panelMatrices.pushPose()
-            panelMatrices.mulPose(entityRenderDispatcher.cameraFacingRotation())
+            panelMatrices.applyRotation(entityRenderDispatcher.cameraFacingRotation())
             panelMatrices.scale(-TEXT_SCALE, -TEXT_SCALE, TEXT_SCALE)
             val lineHeight = textRenderer.lineHeight + LINE_SPACING
             val totalHeight = lines.size * lineHeight
@@ -83,7 +84,7 @@ class MahjongLobbyInfoEntityRenderer(
     }
 
     /** 繪製不使用單一材質。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongLobbyInfoEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: MahjongLobbyInfoEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     private companion object {
         const val TEXT_SCALE = 0.025f
@@ -96,4 +97,7 @@ class MahjongLobbyInfoEntityRenderer(
         const val FULL_COLOR = 0xFFFF9D45.toInt()
         const val HINT_COLOR = 0xFFAAAAAA.toInt()
     }
+
+    /** 這個實體的內容比預設範圍大，裁剪時改用實體自己算的範圍。 */
+    override fun cullingBox(entity: MahjongLobbyInfoEntity, base: AABB): AABB = entity.cullingBox()
 }

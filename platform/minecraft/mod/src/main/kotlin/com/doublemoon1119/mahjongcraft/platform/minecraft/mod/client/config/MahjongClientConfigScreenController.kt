@@ -11,6 +11,7 @@ import com.mojang.blaze3d.platform.InputConstants
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.resources.Identifier
 
 /**
  * 集中註冊並處理 Client Config Screen 的快捷鍵與程式化開啟入口。
@@ -58,25 +59,25 @@ class MahjongClientConfigScreenController(
         openKeyBinding = events.registerKeyMapping(
             mapping = KeyMapping(
                 MinecraftClientConfigScreenKeys.OPEN_KEY,
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 InputConstants.UNKNOWN.value,
-                MinecraftClientConfigScreenKeys.KEY_CATEGORY,
+                keyCategory,
             ),
         )
         historyKeyBinding = events.registerKeyMapping(
             mapping = KeyMapping(
                 MinecraftClientConfigScreenKeys.OPEN_HISTORY_KEY,
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 InputConstants.UNKNOWN.value,
-                MinecraftClientConfigScreenKeys.KEY_CATEGORY,
+                keyCategory,
             ),
         )
         ruleCatalogueKeyBinding = events.registerKeyMapping(
             mapping = KeyMapping(
                 MinecraftClientConfigScreenKeys.OPEN_RULE_CATALOGUE_KEY,
-                InputConstants.Type.KEYSYM,
+                InputConstants.Type.KEYBOARD,
                 InputConstants.UNKNOWN.value,
-                MinecraftClientConfigScreenKeys.KEY_CATEGORY,
+                keyCategory,
             ),
         )
         events.onClientTickEnd(::tick)
@@ -130,7 +131,7 @@ class MahjongClientConfigScreenController(
      * @param parent 返回目標。null 表示關回遊戲。
      */
     private fun open(client: Minecraft, parent: Screen?) {
-        client.setScreenAndShow(screen(parent))
+        client.gui.setScreen(screen(parent))
     }
 
     /**
@@ -147,4 +148,8 @@ class MahjongClientConfigScreenController(
         preferenceService = preferenceService,
         hudPreviewRenderer = hudPreviewRenderer,
     )
+
+    /** 26.3 的按鍵分類要先登記，標籤取自 `key.category.<識別碼>` 的翻譯。 */
+    private val keyCategory: KeyMapping.Category =
+        KeyMapping.Category.register(Identifier.fromNamespaceAndPath("mahjongcraft", "config"))
 }

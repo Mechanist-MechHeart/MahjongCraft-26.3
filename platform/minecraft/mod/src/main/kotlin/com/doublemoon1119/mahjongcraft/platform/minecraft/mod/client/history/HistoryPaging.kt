@@ -2,9 +2,9 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.history
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.history.MinecraftHistoryScreenKeys
 import net.minecraft.ChatFormatting
+import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
 /**
@@ -27,7 +27,7 @@ internal object HistoryPaging {
      *
      * @return 按住 Shift 時為 true。
      */
-    fun jumpsToEnd(): Boolean = Screen.hasShiftDown()
+    fun jumpsToEnd(): Boolean = Minecraft.getInstance().hasShiftDown()
 
     /**
      * 建立翻頁按鈕的提示：點擊與按住 Shift 點擊的操作，查詢中或冷卻中時再加一行黃字。
@@ -70,8 +70,8 @@ internal object HistoryPaging {
         lines.forEachIndexed { index, (line, color) ->
             val scale = (bounds.width.toFloat() / textRenderer.width(line).coerceAtLeast(1)).coerceAtMost(1f)
             context.pose().pushMatrix()
-            context.pose().translate((bounds.x + bounds.width / 2).toDouble(), (top + index * LINE_STEP).toDouble(), 0.0)
-            context.pose().scale(scale, scale, 1f)
+            context.pose().translate((bounds.x + bounds.width / 2).toFloat(), (top + index * LINE_STEP).toFloat())
+            context.pose().scale(scale, scale)
             context.centeredText(textRenderer, line, 0, 0, color)
             context.pose().popMatrix()
         }

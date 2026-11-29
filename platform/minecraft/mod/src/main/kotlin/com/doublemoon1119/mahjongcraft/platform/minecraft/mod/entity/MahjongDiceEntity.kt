@@ -6,18 +6,25 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.dice.DiceAnimationVect
 import com.doublemoon1119.mahjongcraft.platform.minecraft.dice.DiceRollAnimationSpec
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModItems
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
+import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
+import net.minecraft.world.phys.Vec3
 import kotlin.uuid.Uuid
 
 /**
@@ -73,7 +80,7 @@ class MahjongDiceEntity(
     }
 
     /** 骰子只提供視線選取，不阻擋玩家或其他 entity。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 骰子不參與一般 entity 推擠。 */
     override fun isPushable(): Boolean = false
@@ -85,7 +92,7 @@ class MahjongDiceEntity(
     override fun isAttackable(): Boolean = !isRemoved && !managedByGame && !rolling
 
     /** 右鍵自由放置骰子時循環朝上點數。 */
-    override fun interact(player: Player, hand: InteractionHand): InteractionResult {
+    override fun interact(player: Player, hand: InteractionHand, location: Vec3): InteractionResult {
         if (managedByGame || rolling) return InteractionResult.PASS
         if (!level().isClientSide) point = point.next()
         return if (level().isClientSide) InteractionResult.SUCCESS else InteractionResult.CONSUME
@@ -96,7 +103,7 @@ class MahjongDiceEntity(
         val player = attacker as? Player ?: return false
         if (managedByGame || rolling) return false
         if (!level().isClientSide) {
-            if (!player.abilities.instabuild) spawnAtLocation(ItemStack(ModItems.MAHJONG_DICE))
+            if (!player.abilities.instabuild) spawnAtLocation(level() as ServerLevel, ItemStack(ModItems.MAHJONG_DICE))
             playSound(SoundEvents.ITEM_FRAME_BREAK, 1.0f, 1.0f)
             discard()
         }
@@ -241,21 +248,23 @@ class MahjongDiceEntity(
      * [ROLLING] 不需要另外持久化——[readAnimationQueueFromNbt] 若發現佇列裡有已經啟動中的
      * [AnimationStep.PlayMotion] 會自動重新呼叫 [applyPlayMotion] 補回這兩者，見該方法 KDoc。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        point = MahjongDicePoint.fromValueOrDefault(nbt.getInt(NBT_KEY_POINT))
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
+        point = MahjongDicePoint.fromValueOrDefault(nbt.getIntOr(NBT_KEY_POINT, 0))
         val management = GameManagedEntityNbt.read(nbt)
         managedByGame = management.managedByGame
         managedTableId = management.tableId
-        entityData.set(ANIMATION_SEED, nbt.getLong(NBT_KEY_ANIMATION_SEED))
-        entityData.set(ANIMATION_START_OFFSET_X, nbt.getFloat(NBT_KEY_ANIMATION_START_OFFSET_X))
-        entityData.set(ANIMATION_START_OFFSET_Y, nbt.getFloat(NBT_KEY_ANIMATION_START_OFFSET_Y))
-        entityData.set(ANIMATION_START_OFFSET_Z, nbt.getFloat(NBT_KEY_ANIMATION_START_OFFSET_Z))
+        entityData.set(ANIMATION_SEED, nbt.getLongOr(NBT_KEY_ANIMATION_SEED, 0L))
+        entityData.set(ANIMATION_START_OFFSET_X, nbt.getFloatOr(NBT_KEY_ANIMATION_START_OFFSET_X, 0f))
+        entityData.set(ANIMATION_START_OFFSET_Y, nbt.getFloatOr(NBT_KEY_ANIMATION_START_OFFSET_Y, 0f))
+        entityData.set(ANIMATION_START_OFFSET_Z, nbt.getFloatOr(NBT_KEY_ANIMATION_START_OFFSET_Z, 0f))
         rolling = false
         readAnimationQueueFromNbt(nbt)
     }
 
     /** 將點數、管理狀態、動畫佇列與投擲動畫本身的參數寫入世界存檔，理由同 [readAdditionalSaveData]。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         nbt.putInt(NBT_KEY_POINT, point.value)
         GameManagedEntityNbt.write(nbt, managedByGame, managedTableId)
         nbt.putLong(NBT_KEY_ANIMATION_SEED, animationSeed)
@@ -263,6 +272,8 @@ class MahjongDiceEntity(
         nbt.putFloat(NBT_KEY_ANIMATION_START_OFFSET_Y, entityData[ANIMATION_START_OFFSET_Y])
         nbt.putFloat(NBT_KEY_ANIMATION_START_OFFSET_Z, entityData[ANIMATION_START_OFFSET_Z])
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -320,4 +331,7 @@ class MahjongDiceEntity(
         private val ANIMATION_START_OFFSET_Z: EntityDataAccessor<Float> =
             SynchedEntityData.defineId(MahjongDiceEntity::class.java, EntityDataSerializers.FLOAT)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

@@ -27,7 +27,7 @@ internal class CenteredIntegerEditBox(
         setBordered(false)
     }
 
-    override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractWidgetRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val originalX = x
         val originalY = y
         val originalWidth = width
@@ -43,7 +43,7 @@ internal class CenteredIntegerEditBox(
             y = originalY + (originalHeight - VANILLA_VISIBLE_TEXT_HEIGHT) / 2
             width = (contentWidth - centeredPadding * 2).coerceAtLeast(1)
             height = VANILLA_VISIBLE_TEXT_HEIGHT
-            super.renderWidget(context, mouseX, mouseY, delta)
+            super.extractWidgetRenderState(context, mouseX, mouseY, delta)
         } finally {
             x = originalX
             y = originalY

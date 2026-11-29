@@ -20,11 +20,11 @@ import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.ConfirmScreen
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.Uuid
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 房主管理暫時排除者的可搜尋清單。只送解除請求，更新以伺服器快照為準。
@@ -149,7 +149,7 @@ internal class RoomExcludedParticipantsScreen(
             }.dimensions(left + listWidth - FormScreenLayout.BUTTON_HEIGHT - ROW_BUTTON_INSET, top + index * ROW_HEIGHT + 8, FormScreenLayout.BUTTON_HEIGHT, FormScreenLayout.BUTTON_HEIGHT)
                 .build().also {
                     it.icon = PixelIcon.CROSS
-                    it.tooltip = Tooltip.create(Component.translatable(MinecraftRoomScreenKeys.ALLOW_REJOINING))
+                    it.setTooltip(Tooltip.create(Component.translatable(MinecraftRoomScreenKeys.ALLOW_REJOINING)))
                     it.active = id !in pending
                 }
             rowButtons += addRenderableWidget(button)
@@ -165,14 +165,14 @@ internal class RoomExcludedParticipantsScreen(
                     readRoom()?.excludedPlayerIds.orEmpty().forEach { pending[it] = clock.now() + CONFIRMATION_TIMEOUT }
                     allowAll()
                 }
-                minecraft?.setScreenAndShow(this@RoomExcludedParticipantsScreen)
+                minecraft.gui.setScreen(this@RoomExcludedParticipantsScreen)
             },
             Component.translatable(MinecraftRoomScreenKeys.ALLOW_ALL_REJOINING),
             Component.translatable(MinecraftRoomScreenKeys.ALLOW_ALL_CONFIRMATION),
         ) {
             override fun isPauseScreen(): Boolean = false
         }
-        minecraft?.setScreenAndShow(confirmation)
+        minecraft.gui.setScreen(confirmation)
     }
 
     override fun tick() {
@@ -227,8 +227,7 @@ internal class RoomExcludedParticipantsScreen(
             val y = top + index * ROW_HEIGHT
             if (mouseX in (left + 36) until (left + listWidth - 28) && mouseY in (y + 17) until (y + 31)) {
                 identities[id]?.let {
-                    context.renderTooltip(
-                        font,
+                    context.setTooltipForNextFrame(
                         Component.translatable(MinecraftRoomScreenKeys.EXCLUDED_UUID, it.id.toString()),
                         mouseX,
                         mouseY,
@@ -247,7 +246,6 @@ internal class RoomExcludedParticipantsScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -266,11 +264,10 @@ internal class RoomExcludedParticipantsScreen(
             refreshRows()
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -280,22 +277,21 @@ internal class RoomExcludedParticipantsScreen(
             if (scroll.dragTo(mouseY, scrollbar)) refreshRows()
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
 
         val button = event.button()
         if (button == 0) scroll.endDrag()
-        return super.mouseReleased(mouseX, mouseY, button)
+        return super.mouseReleased(event)
     }
 
     override fun onClose() {
-        minecraft?.setScreenAndShow(parent)
+        minecraft.gui.setScreen(parent)
     }
 
     override fun isPauseScreen(): Boolean = false

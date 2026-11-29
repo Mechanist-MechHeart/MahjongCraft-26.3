@@ -34,8 +34,8 @@ internal object FabricChannelPayloads {
             { buf -> ChannelPayload(type, ByteArray(buf.readableBytes()).also(buf::readBytes)) },
         )
         when (direction) {
-            ChannelDirection.TO_CLIENT -> PayloadTypeRegistry.playS2C().register(type, codec)
-            ChannelDirection.TO_SERVER -> PayloadTypeRegistry.playC2S().register(type, codec)
+            ChannelDirection.TO_CLIENT -> PayloadTypeRegistry.clientboundPlay().register(type, codec)
+            ChannelDirection.TO_SERVER -> PayloadTypeRegistry.serverboundPlay().register(type, codec)
         }
     }
 

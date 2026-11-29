@@ -1,15 +1,15 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.TablePropTileEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongTileDimensions
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 
 /**
@@ -21,7 +21,7 @@ import net.minecraft.world.item.ItemDisplayContext
 class TablePropTileEntityRenderer(
     context: EntityRendererProvider.Context,
     private val tileFaceRenderer: MahjongTileFaceRenderer,
-) : EntityRenderer<TablePropTileEntity>(context) {
+) : BridgedEntityRenderer<TablePropTileEntity>(context) {
     /**
      * 將公開副本平放在平台分配的位置，沿用規則指定的整套牌組外觀。
      *
@@ -32,18 +32,19 @@ class TablePropTileEntityRenderer(
      * @param vertexConsumers 頂點緩衝來源。
      * @param light 世界光照。
      */
-    override fun render(
+    override fun renderEntity(
         entity: TablePropTileEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<TablePropTileEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (entity.isInvisible) return
         matrices.pushPose()
-        matrices.mulPose(Axis.YP.rotationDegrees(-entity.yRot + 180f))
-        matrices.mulPose(Axis.XP.rotationDegrees(90f))
+        matrices.applyRotation(Axis.YP.rotationDegrees(-entity.yRot + 180f))
+        matrices.applyRotation(Axis.XP.rotationDegrees(90f))
         matrices.translate(0.0, 0.0, -MahjongTileDimensions.TILE_DEPTH / 2)
         MahjongTileItemRenderer.renderWithAppearance(
             appearanceId = entity.appearanceId,
@@ -56,7 +57,6 @@ class TablePropTileEntityRenderer(
         )
         tileFaceRenderer.renderModelLabels(entity.assetKey, matrices, vertexConsumers, light)
         matrices.popPose()
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
     }
 
     /**
@@ -65,5 +65,5 @@ class TablePropTileEntityRenderer(
      * @param entity 要繪製的展示實體。
      * @return 牌面模型使用的方塊材質圖集。
      */
-    override fun getTextureLocation(entity: TablePropTileEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: TablePropTileEntity): Identifier = BLOCK_ATLAS_TEXTURE
 }

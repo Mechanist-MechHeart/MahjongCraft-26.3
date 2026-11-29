@@ -23,9 +23,9 @@ import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 import org.lwjgl.glfw.GLFW
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 顯示牌譜對局開局時的規則設定。版面與房間設定頁相同，以分類頁籤切換，每一列左邊是欄位名稱、右邊是設定值，
@@ -95,7 +95,7 @@ internal class HistoryRuleSettingsScreen(
             }
                 .dimensions(footer.buttonX(0), layout.footerY, footer.buttonWidth(0), FormScreenLayout.BUTTON_HEIGHT)
                 .build()
-                .also { it.tooltip = Tooltip.create(Component.translatable(MinecraftHistoryScreenKeys.RULE_CATALOGUE_TOOLTIP).withStyle(ChatFormatting.GRAY)) },
+                .also { it.setTooltip(Tooltip.create(Component.translatable(MinecraftHistoryScreenKeys.RULE_CATALOGUE_TOOLTIP).withStyle(ChatFormatting.GRAY))) },
         )
         addRenderableWidget(
             RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftHistoryScreenKeys.BACK)) { session.backToSummary() }
@@ -275,7 +275,7 @@ internal class HistoryRuleSettingsScreen(
             scrollIndex = bar.scrollIndexFor(mouseY, grabOffset)
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     /**
@@ -296,7 +296,7 @@ internal class HistoryRuleSettingsScreen(
             scrollIndex = layout.scrollbar(fieldCount = currentFields().size, scrollIndex = scrollIndex).scrollIndexFor(mouseY, grabOffset)
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     /**
@@ -313,7 +313,7 @@ internal class HistoryRuleSettingsScreen(
         val button = event.button()
         val handled = dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT
         dragging = false
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     /** 繪製規則名稱、唯讀說明、分類頁籤與目前分類的欄位。 */
@@ -328,7 +328,7 @@ internal class HistoryRuleSettingsScreen(
         retryButton?.active = session.controller.canRetry()
         retryButton?.visible = status is HistoryBrowseStatus.Failed
         catalogueButton?.visible = status == HistoryBrowseStatus.Ready && ruleCatalogueContext(state.ruleSettings?.config) != null
-        retryButton?.tooltip = if (session.controller.isRefreshCoolingDown()) Tooltip.create(Component.translatable(MinecraftHistoryScreenKeys.QUERY_COOLDOWN_TOOLTIP)) else null
+        retryButton?.setTooltip(if (session.controller.isRefreshCoolingDown()) Tooltip.create(Component.translatable(MinecraftHistoryScreenKeys.QUERY_COOLDOWN_TOOLTIP)) else null)
         renderHeader(context, layout)
         var hoveredTooltip: List<Component>? = null
         when (status) {
@@ -342,7 +342,7 @@ internal class HistoryRuleSettingsScreen(
             }
         }
         renderWidgets(context, mouseX, mouseY, delta)
-        hoveredTooltip?.let { context.renderComponentTooltip(font, it, mouseX, mouseY) }
+        hoveredTooltip?.let { context.setComponentTooltipForNextFrame(font, it, mouseX, mouseY) }
     }
 
     /**

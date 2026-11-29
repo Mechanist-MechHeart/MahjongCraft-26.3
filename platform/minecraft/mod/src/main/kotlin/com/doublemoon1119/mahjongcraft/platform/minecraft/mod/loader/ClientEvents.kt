@@ -1,22 +1,17 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.renderpearl.api.vertex.VertexFormat
-import net.minecraft.client.Camera
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.entity.Entity
-import net.minecraft.world.item.ItemStack
 
 /**
  * 載入器提供的用戶端事件。
@@ -71,23 +66,15 @@ interface ClientEvents {
      *
      * @param listener 收到玩家、世界與使用的手，回傳處理結果與使用後的物品。
      */
-    fun onClientUseItem(listener: (LocalPlayer, ClientLevel, InteractionHand) -> InteractionResultHolder<ItemStack>)
+    fun onClientUseItem(listener: (LocalPlayer, ClientLevel, InteractionHand) -> InteractionResult)
 
     /**
-     * 每一幀開始繪製世界時。
+     * 每一幀收集世界繪製內容時。26.3 起世界幾何只能經提交節點送出，
+     * 因此這個時間點提供目前的座標轉換與一個把舊式頂點寫入轉成提交節點的繪製緩衝。
      *
-     * @param listener 繪製開始時的處理。
+     * @param listener 收到目前的座標轉換與繪製緩衝。
      */
-    fun onWorldRenderStart(listener: () -> Unit)
-
-    /**
-     * 每一幀整個世界畫完、手上物品與介面還沒畫時。光影模組的陰影與後製也已完成，之後畫的東西不會再被加上光影。
-     *
-     * 原版沒有這個時間點的事件，由共用的 mixin 經 [WorldRenderFinishedHook] 提供。
-     *
-     * @param listener 畫完時的處理。
-     */
-    fun onWorldRenderFinished(listener: () -> Unit)
+    fun onWorldCollectSubmits(listener: (PoseStack, MultiBufferSource) -> Unit)
 
     /**
      * 每一幀遊戲畫面畫聊天欄之前，可以把 HUD 畫在聊天欄下面。介面隱藏時是否呼叫由載入器決定，處理本身仍須自行檢查。
@@ -100,30 +87,12 @@ interface ClientEvents {
     fun onHudRenderBeforeChat(listener: (GuiGraphicsExtractor) -> Unit)
 
     /**
-     * 每一幀繪製除錯用線條之前，可以把線框畫進世界。
-     *
-     * @param listener 收到目前的座標轉換、繪製緩衝與攝影機。
-     */
-    fun onWorldRenderBeforeDebug(listener: (PoseStack, MultiBufferSource, Camera) -> Unit)
-
-    /**
      * 用戶端資源重新載入時。在資源載入流程中呼叫，不一定在用戶端主執行緒上。
      *
      * @param id 這個處理的識別碼。
      * @param listener 收到重新載入後的資源管理器。
      */
     fun onClientResourceReload(id: Identifier, listener: (ResourceManager) -> Unit)
-
-    /**
-     * 登記一個自訂核心著色器。每次用戶端資源重新載入、原版重新建立著色器時都會重新建立並交給 [onLoaded]。
-     *
-     * 著色器設定檔位於 `assets/<命名空間>/shaders/core/<路徑>.json`，其中的頂點與片段程式可以用帶命名空間的名稱指定。
-     *
-     * @param id 著色器的識別碼。
-     * @param format 著色器接收的頂點格式。
-     * @param onLoaded 收到建立好的著色器。
-     */
-    fun onRegisterCoreShader(id: Identifier, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit)
 
     /**
      * 登記一個按鍵綁定，讓它出現在按鍵設定中並由用戶端更新狀態。

@@ -54,6 +54,6 @@ class ManagedTableNbtTest {
 
         ManagedTableNbt.write(nbt, Uuid.parse("00000000-0000-0000-0000-000000000001"))
 
-        assertEquals("value", nbt.getString("OtherKey"))
+        assertEquals("value", nbt.getStringOr("OtherKey", ""))
     }
 }

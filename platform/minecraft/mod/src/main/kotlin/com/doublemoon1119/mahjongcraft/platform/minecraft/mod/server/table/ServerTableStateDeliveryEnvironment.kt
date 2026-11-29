@@ -7,8 +7,8 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationEnt
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationRegistry
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
-import net.minecraft.resources.ResourceKey
 import net.minecraft.resources.Identifier
+import net.minecraft.resources.ResourceKey
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
 

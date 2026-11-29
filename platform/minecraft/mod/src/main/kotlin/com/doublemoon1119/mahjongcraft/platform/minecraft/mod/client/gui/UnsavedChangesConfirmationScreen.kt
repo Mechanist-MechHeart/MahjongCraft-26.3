@@ -28,7 +28,7 @@ internal class UnsavedChangesConfirmationScreen(
         addRenderableWidget(
             RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftClientConfigScreenKeys.APPLY_AND_BACK)) { onApply() }
                 .dimensions(left, height / 2, buttonWidth, 20).build().also {
-                    it.tooltip = changesPreview?.let(Tooltip::create)
+                    it.setTooltip(changesPreview?.let(Tooltip::create))
                 },
         )
         addRenderableWidget(
@@ -36,7 +36,7 @@ internal class UnsavedChangesConfirmationScreen(
                 .dimensions(left, height / 2 + 24, buttonWidth, 20).build(),
         )
         addRenderableWidget(
-            RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftClientConfigScreenKeys.CONTINUE_EDITING)) { minecraft?.setScreenAndShow(previousScreen) }
+            RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftClientConfigScreenKeys.CONTINUE_EDITING)) { minecraft.gui.setScreen(previousScreen) }
                 .dimensions(left, height / 2 + 48, buttonWidth, 20).build(),
         )
     }
@@ -46,7 +46,7 @@ internal class UnsavedChangesConfirmationScreen(
 
     /** Esc 返回前一個畫面，避免無聲放棄變更。 */
     override fun onClose() {
-        minecraft?.setScreenAndShow(previousScreen)
+        minecraft.gui.setScreen(previousScreen)
     }
 
     /** 繪製確認標題與說明。 */

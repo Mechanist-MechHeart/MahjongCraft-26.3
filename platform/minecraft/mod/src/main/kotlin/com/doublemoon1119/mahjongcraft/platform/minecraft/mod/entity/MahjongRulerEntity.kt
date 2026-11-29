@@ -2,6 +2,8 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModItems
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.ruler.MahjongRulerColor
 import com.doublemoon1119.mahjongcraft.platform.minecraft.ruler.MahjongRulerDimensions
 import com.doublemoon1119.mahjongcraft.platform.minecraft.ruler.MahjongRulerPosture
@@ -9,15 +11,20 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundEvents
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
+import net.minecraft.world.damagesource.DamageSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.AABB
+import net.minecraft.world.phys.Vec3
 
 /**
  * 放在方塊上的牌尺，純裝飾，不參與牌局。
@@ -67,22 +74,22 @@ class MahjongRulerEntity(
     }
 
     /** 依朝向與擺法計算包住整支牌尺的範圍，底面貼齊實體位置。 */
-    override fun makeBoundingBox(): AABB {
+    override fun makeBoundingBox(position: Vec3): AABB {
         // 父類別建構時就會計算範圍，此時同步欄位還沒建立，以剛放下時的平放計算。
-        val currentPosture = if (entityData == null) MahjongRulerPosture.FLAT else posture
+        val currentPosture = posture
         val footprint = MahjongRulerDimensions.footprint(yRot.toDouble(), currentPosture)
         return AABB(
-            x - footprint.halfX,
-            y,
-            z - footprint.halfZ,
-            x + footprint.halfX,
-            y + MahjongRulerDimensions.height(currentPosture),
-            z + footprint.halfZ,
+            position.x - footprint.halfX,
+            position.y,
+            position.z - footprint.halfZ,
+            position.x + footprint.halfX,
+            position.y + MahjongRulerDimensions.height(currentPosture),
+            position.z + footprint.halfZ,
         )
     }
 
     /** 牌尺不提供物理阻擋，僅供視線選取。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 牌尺不參與一般 entity 推擠。 */
     override fun isPushable(): Boolean = false
@@ -99,7 +106,7 @@ class MahjongRulerEntity(
      * @param player 進行互動的玩家。
      * @param hand 玩家使用的手。
      */
-    override fun interact(player: Player, hand: InteractionHand): InteractionResult {
+    override fun interact(player: Player, hand: InteractionHand, location: Vec3): InteractionResult {
         if (!player.isShiftKeyDown) return InteractionResult.PASS
         if (level().isClientSide) return InteractionResult.SUCCESS
         posture = posture.next()
@@ -114,7 +121,7 @@ class MahjongRulerEntity(
     override fun skipAttackInteraction(attacker: Entity): Boolean {
         val player = attacker as? Player ?: return false
         if (!level().isClientSide) {
-            if (!player.abilities.instabuild) spawnAtLocation(asItemStack())
+            if (!player.abilities.instabuild) spawnAtLocation(level() as ServerLevel, asItemStack())
             playSound(SoundEvents.ITEM_FRAME_BREAK, 1.0f, 1.0f)
             discard()
         }
@@ -138,9 +145,10 @@ class MahjongRulerEntity(
      *
      * @param nbt entity 的持久化資料。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        color = MahjongRulerColor.fromNameOrDefault(nbt.getString(NBT_KEY_COLOR))
-        posture = MahjongRulerPosture.fromNameOrDefault(nbt.getString(NBT_KEY_POSTURE))
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
+        color = MahjongRulerColor.fromNameOrDefault(nbt.getStringOr(NBT_KEY_COLOR, ""))
+        posture = MahjongRulerPosture.fromNameOrDefault(nbt.getStringOr(NBT_KEY_POSTURE, ""))
     }
 
     /**
@@ -148,9 +156,12 @@ class MahjongRulerEntity(
      *
      * @param nbt 接收 entity 持久化資料的 NBT。
      */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         nbt.putString(NBT_KEY_COLOR, color.name)
         nbt.putString(NBT_KEY_POSTURE, posture.name)
+
+        output.storeSavedData(nbt)
     }
 
     private companion object {
@@ -166,4 +177,7 @@ class MahjongRulerEntity(
         /** 以名稱同步擺法。 */
         val POSTURE: EntityDataAccessor<String> = SynchedEntityData.defineId(MahjongRulerEntity::class.java, EntityDataSerializers.STRING)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

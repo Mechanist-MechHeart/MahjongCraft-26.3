@@ -32,5 +32,5 @@ object TrackingPlayers {
      * @param pos 要查詢的方塊位置。
      * @return 看得到該區塊的玩家。
      */
-    fun of(level: ServerLevel, pos: BlockPos): List<ServerPlayer> = level.chunkSource.chunkMap.getPlayers(ChunkPos(pos), false)
+    fun of(level: ServerLevel, pos: BlockPos): List<ServerPlayer> = level.chunkSource.chunkMap.getPlayers(ChunkPos(pos.x shr 4, pos.z shr 4), false)
 }

@@ -17,6 +17,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.network.chat.Component
 import net.minecraft.sounds.SoundEvents
@@ -25,7 +26,6 @@ import org.lwjgl.glfw.GLFW
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 顯示單場牌譜的基本資訊、排名與各局列表。
@@ -84,7 +84,7 @@ internal class HistorySummaryScreen(
         )
         copyButton = miniButton(Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_COPY)) { copyMatchId() }
         ruleSettingsButton = miniButton(Component.translatable(MinecraftHistoryScreenKeys.RULE_SETTINGS_TITLE)) { session.openRuleSettings() }.also {
-            it.tooltip = Tooltip.create(ControlTooltip.description(Component.translatable(MinecraftHistoryScreenKeys.RULE_SETTINGS_OPEN_HINT)))
+            it.setTooltip(Tooltip.create(ControlTooltip.description(Component.translatable(MinecraftHistoryScreenKeys.RULE_SETTINGS_OPEN_HINT))))
         }
     }
 
@@ -160,7 +160,7 @@ internal class HistorySummaryScreen(
         }
         if (detail != null && layout.containsContent(mouseX, mouseY)) {
             placeContentButtons(detail)
-            if (copyButton.mouseClicked(mouseX, mouseY, button) || ruleSettingsButton.mouseClicked(mouseX, mouseY, button)) return true
+            if (copyButton.mouseClicked(event, doubleClick) || ruleSettingsButton.mouseClicked(event, doubleClick)) return true
             if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
                 val offset = scrollOffset(detail)
                 rows(detail).filterIsInstance<RoundRow>().firstOrNull { layout.containsRow(mouseX, mouseY, rowTop(it, offset), it.height) }?.let { row ->
@@ -170,7 +170,7 @@ internal class HistorySummaryScreen(
                 }
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     /** 播放與按鈕相同的點擊音效。 */
@@ -191,18 +191,20 @@ internal class HistorySummaryScreen(
     /**
      * 持續處理捲軸拖曳。
      *
-     * @param mouseX 游標水平座標。
-     * @param mouseY 游標垂直座標。
-     * @param button 滑鼠按鍵。
+     * @param event 滑鼠事件，提供游標座標與按鍵。
      * @param deltaX 水平位移。
      * @param deltaY 垂直位移。
      * @return 是否處理此輸入。
      */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean = if (dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-        updateDrag(mouseY)
-        true
-    } else {
-        super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseY = event.y()
+        val button = event.button()
+        return if (dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            updateDrag(mouseY)
+            true
+        } else {
+            super.mouseDragged(event, deltaX, deltaY)
+        }
     }
 
     /**
@@ -219,7 +221,7 @@ internal class HistorySummaryScreen(
         val button = event.button()
         val handled = dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT
         dragging = false
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     /** 繪製摘要畫面。 */
@@ -235,7 +237,7 @@ internal class HistorySummaryScreen(
         var hoveredTooltip: List<Component>? = null
         retryButton?.active = session.controller.canRetry()
         retryButton?.visible = status is HistoryBrowseStatus.Failed
-        retryButton?.tooltip = if (session.controller.isRefreshCoolingDown()) Tooltip.create(Component.translatable(MinecraftHistoryScreenKeys.QUERY_COOLDOWN_TOOLTIP)) else null
+        retryButton?.setTooltip(if (session.controller.isRefreshCoolingDown()) Tooltip.create(Component.translatable(MinecraftHistoryScreenKeys.QUERY_COOLDOWN_TOOLTIP)) else null)
         context.enableScissor(layout.left, layout.contentTop, layout.right, layout.contentBottom)
         when (status) {
             HistoryBrowseStatus.Idle, HistoryBrowseStatus.Loading -> message(context, Component.translatable(MinecraftHistoryScreenKeys.LOADING), STATUS_COLOR)
@@ -245,7 +247,7 @@ internal class HistorySummaryScreen(
         context.disableScissor()
         renderScrollbar(context, contentHeight(detail()))
         renderWidgets(context, mouseX, mouseY, delta)
-        hoveredTooltip?.let { context.renderComponentTooltip(font, it, mouseX, mouseY) }
+        hoveredTooltip?.let { context.setComponentTooltipForNextFrame(font, it, mouseX, mouseY) }
     }
 
     /**
@@ -284,15 +286,17 @@ internal class HistorySummaryScreen(
         val pointerX = if (pointerInside) mouseX else OFFSCREEN_POINTER
         val pointerY = if (pointerInside) mouseY else OFFSCREEN_POINTER
         val copied = copiedAt?.elapsedNow()?.let { it < COPIED_NOTICE } == true
-        copyButton.tooltip = Tooltip.create(
-            if (copied) {
-                Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_MATCH_ID_COPIED).withStyle(ChatFormatting.GREEN)
-            } else {
-                Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_COPY_MATCH_ID).withStyle(ChatFormatting.GRAY)
-            },
+        copyButton.setTooltip(
+            Tooltip.create(
+                if (copied) {
+                    Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_MATCH_ID_COPIED).withStyle(ChatFormatting.GREEN)
+                } else {
+                    Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_COPY_MATCH_ID).withStyle(ChatFormatting.GRAY)
+                },
+            ),
         )
-        copyButton.render(context, pointerX, pointerY, delta)
-        ruleSettingsButton.render(context, pointerX, pointerY, delta)
+        copyButton.extractRenderState(context, pointerX, pointerY, delta)
+        ruleSettingsButton.extractRenderState(context, pointerX, pointerY, delta)
         return tooltip
     }
 

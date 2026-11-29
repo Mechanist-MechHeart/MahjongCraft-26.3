@@ -61,7 +61,7 @@ class AiCharacterSnapshotSender internal constructor(
      * @param playerIds 同一內容的完整名冊。
      */
     override fun sendAuthorized(player: ServerPlayer, tableId: Uuid, expectedMatchId: Uuid?, playerIds: Set<Uuid>) {
-        check(player.server.isSameThread) { "Character delivery requires the server thread" }
+        check(player.level().getServer().isSameThread) { "Character delivery requires the server thread" }
         val state = persistence.characterSnapshot() ?: return
         val metadata = state.characters
         val game = state.authoritative.games[tableId]
@@ -83,7 +83,7 @@ class AiCharacterSnapshotSender internal constructor(
         val references = players.keys.mapNotNull { member ->
             val actor = bindings.find(tableId, member)?.entity ?: identities[member]
                 ?.takeIf { it.sourceId == SeatedParticipantSources.WORLD_ENTITY }
-                ?.let { player.serverLevel().getEntity(it.subjectId.toJavaUuid()) }
+                ?.let { player.level().getEntity(it.subjectId.toJavaUuid()) }
             actor?.takeIf { !it.isRemoved && it.level() === player.level() && player in TrackingPlayers.of(it) }
                 ?.let { member to it.uuid.toKotlinUuid() }
         }.toMap()

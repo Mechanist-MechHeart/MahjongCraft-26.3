@@ -3,9 +3,14 @@ package com.doublemoon1119.mahjongcraft.example.minecraft.mod.table
 import com.doublemoon1119.mahjongcraft.example.minecraft.mod.vanilla.ExampleEntity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.ManagedTableNbt
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.TablePropIdentityNbt
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.nbt.CompoundTag
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 
 /**
@@ -35,7 +40,7 @@ class ExampleHandRevealChipEntity(
     }
 
     /** 晶片不阻擋其他實體。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 晶片不參與實體推擠。 */
     override fun isPushable(): Boolean = false
@@ -44,13 +49,17 @@ class ExampleHandRevealChipEntity(
     override fun isPickable(): Boolean = false
 
     /** 保存桌面同步所需的管理身分。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         ManagedTableNbt.write(nbt, managedTableId)
         TablePropIdentityNbt.write(nbt, placementId, tablePropRuleModuleId)
+
+        output.storeSavedData(nbt)
     }
 
     /** 還原桌面同步所需的管理身分。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         managedTableId = ManagedTableNbt.read(nbt)
         val identity = TablePropIdentityNbt.read(nbt)
         placementId = identity?.placementId.orEmpty()

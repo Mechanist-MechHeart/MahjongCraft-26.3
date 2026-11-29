@@ -23,11 +23,11 @@ private const val NBT_KEY_CONTINUING_WIN_PRESENTATION_BUSY_UNTIL_GAME_TIME: Stri
  */
 fun MahjongTableControllerState.readNbt(nbt: CompoundTag) {
     restore(
-        tableId = nbt.getString(NBT_KEY_TABLE_ID)
+        tableId = nbt.getStringOr(NBT_KEY_TABLE_ID, "")
             .takeIf(String::isNotBlank)
             ?.let { encoded -> runCatching { Uuid.parse(encoded) }.getOrNull() },
-        presentationBusyUntilGameTime = nbt.getLong(NBT_KEY_PRESENTATION_BUSY_UNTIL_GAME_TIME),
-        continuingWinPresentationBusyUntilGameTime = nbt.getLong(NBT_KEY_CONTINUING_WIN_PRESENTATION_BUSY_UNTIL_GAME_TIME),
+        presentationBusyUntilGameTime = nbt.getLongOr(NBT_KEY_PRESENTATION_BUSY_UNTIL_GAME_TIME, 0L),
+        continuingWinPresentationBusyUntilGameTime = nbt.getLongOr(NBT_KEY_CONTINUING_WIN_PRESENTATION_BUSY_UNTIL_GAME_TIME, 0L),
     )
 }
 

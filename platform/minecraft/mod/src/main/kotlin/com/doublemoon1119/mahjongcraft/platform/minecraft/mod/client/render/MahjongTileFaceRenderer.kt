@@ -2,11 +2,13 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.decision.DecisionTileOrientationDto
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.MahjongClientConfigStore
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.model.MahjongTileModelLoadingPlugin
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongTileEntity
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.rotateDegrees
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setColor
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setLight
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setUv
@@ -19,16 +21,14 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileLabelRegistry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileLabelText
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.findFor
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.tilePreviewTexture
-import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.renderer.LightTexture
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
-import org.joml.Matrix4f
+import net.minecraft.util.LightCoordsUtil
 import kotlin.math.roundToInt
 
 /**
@@ -74,11 +74,11 @@ class MahjongTileFaceRenderer(
         }
         context.pose().pushMatrix()
         if (orientation == DecisionTileOrientationDto.ROTATED_RIGHT) {
-            context.pose().translate((x + height).toDouble(), y.toDouble(), 0.0)
-            context.pose().mulPose(Axis.ZP.rotationDegrees(90f))
+            context.pose().translate((x + height).toFloat(), y.toFloat())
+            context.pose().rotateDegrees(90f)
         } else {
-            context.pose().translate(x.toDouble(), (y + width).toDouble(), 0.0)
-            context.pose().mulPose(Axis.ZP.rotationDegrees(-90f))
+            context.pose().translate(x.toFloat(), (y + width).toFloat())
+            context.pose().rotateDegrees(-90f)
         }
         renderUprightGui(context, assetKey, 0, 0, width, height, appearance)
         context.pose().popMatrix()
@@ -120,7 +120,7 @@ class MahjongTileFaceRenderer(
         val opacity = (alpha.coerceIn(0f, 1f) * 255).roundToInt()
         fun vertex(x: Float, y: Float, u: Float, v: Float) {
             buffer.addVertex(matrix, x, y, z).setColor(255, 255, 255, opacity).setUv(u, v)
-                .setLight(LightTexture.FULL_BRIGHT).finishVertex()
+                .setLight(LightCoordsUtil.FULL_BRIGHT).finishVertex()
         }
         vertex(left, top, preview.u0, preview.v0)
         vertex(right, top, preview.u1, preview.v0)
@@ -178,7 +178,7 @@ class MahjongTileFaceRenderer(
             halfHeight - metrics.marginY,
             -(MahjongTileEntity.TILE_DEPTH / 2.0) - MODEL_LABEL_SURFACE_OFFSET,
         )
-        matrices.mulPose(Axis.YP.rotationDegrees(180f))
+        matrices.applyRotation(Axis.YP.rotationDegrees(180f))
         matrices.scale(metrics.scale, -metrics.scale, metrics.scale)
         val originX = if (isLeft) 0f else -renderer.width(label.text).toFloat()
         drawLabelWithOutline(
@@ -186,7 +186,7 @@ class MahjongTileFaceRenderer(
             label = label,
             x = originX,
             y = 0f,
-            matrix = matrices.last().pose(),
+            poseStack = matrices,
             consumers = consumers,
             light = light,
         )
@@ -233,9 +233,9 @@ class MahjongTileFaceRenderer(
             label = label,
             x = 0f,
             y = 0f,
-            matrix = matrices.last().pose(),
+            poseStack = matrices,
             consumers = consumers,
-            light = LightTexture.FULL_BRIGHT,
+            light = LightCoordsUtil.FULL_BRIGHT,
             alpha = alpha,
         )
         matrices.popPose()
@@ -262,23 +262,21 @@ class MahjongTileFaceRenderer(
         appearance: MinecraftTileSetAppearanceDefinition,
     ) {
         val preview = resolvePreviewTexture(assetKey, appearance)
-        // 平面預覽貼圖可帶半透明像素（例如透明牌墊的白底），繪製時開啟混合；不透明貼圖不受影響。
-        RenderSystem.enableBlend()
-        RenderSystem.defaultBlendFunc()
+        // 平面預覽貼圖可帶半透明像素（例如透明牌墊的白底）；26.3 的管線本身已開透明混合。
         context.blit(
+            RenderPipelines.GUI_TEXTURED,
             resourceId(preview.resourceId),
             x,
             y,
-            width,
-            height,
             preview.u0 * UV_DRAW_SCALE,
             preview.v0 * UV_DRAW_SCALE,
+            width,
+            height,
             ((preview.u1 - preview.u0) * UV_DRAW_SCALE).roundToInt(),
             ((preview.v1 - preview.v0) * UV_DRAW_SCALE).roundToInt(),
             UV_DRAW_SCALE,
             UV_DRAW_SCALE,
         )
-        RenderSystem.disableBlend()
         val label = tileLabelRegistry.findFor(assetKey, tileAssetRegistry) ?: return
         if (!clientConfigStore.current.tileLabelsEnabled && !label.forced) return
         label.topLeft?.let { renderGuiLabel(context, it, x, y, width, height, alignRight = false) }
@@ -302,20 +300,11 @@ class MahjongTileFaceRenderer(
         val labelWidth = renderer.width(label.text) * metrics.scale
         val drawX = if (alignRight) x + width - metrics.marginX - labelWidth else x + metrics.marginX
         context.pose().pushMatrix()
-        context.pose().translate(drawX.toDouble(), (y + metrics.marginY).toDouble(), LABEL_Z)
-        context.pose().scale(metrics.scale, metrics.scale, 1f)
-        drawLabelWithOutline(
-            renderer = renderer,
-            label = label,
-            x = 0f,
-            y = 0f,
-            matrix = context.pose().last().pose(),
-            consumers = context.bufferSource(),
-            light = LightTexture.FULL_BRIGHT,
-        )
+        context.pose().translate(drawX, y + metrics.marginY)
+        context.pose().scale(metrics.scale, metrics.scale)
+        // 26.3 的 GUI 文字沒有描邊版本，這裡直接畫一般文字。
+        context.text(renderer, Component.literal(label.text), 0, 0, label.color.toArgb())
         context.pose().popMatrix()
-        // 與原版繪製文字相同，立即送出暫存的文字，讓標籤套用目前的裁切範圍與繪製順序。
-        context.flush()
     }
 
     /**
@@ -335,20 +324,22 @@ class MahjongTileFaceRenderer(
         label: TileLabelText,
         x: Float,
         y: Float,
-        matrix: Matrix4f,
+        poseStack: PoseStack,
         consumers: MultiBufferSource,
         light: Int,
         alpha: Float = 1f,
     ) {
-        renderer.drawInBatch8xOutline(
-            Component.literal(label.text).visualOrderText,
-            x,
-            y,
-            withAlpha(label.color.toArgb(), alpha),
-            withAlpha(LABEL_OUTLINE_COLOR, alpha),
-            matrix,
-            consumers,
-            light,
+        consumers.submitText(
+            poseStack = poseStack,
+            x = x,
+            y = y,
+            text = Component.literal(label.text).visualOrderText,
+            dropShadow = false,
+            displayMode = Font.DisplayMode.NORMAL,
+            lightCoords = light,
+            color = withAlpha(label.color.toArgb(), alpha),
+            backgroundColor = withAlpha(LABEL_OUTLINE_COLOR, alpha),
+            outlineColor = -1,
         )
     }
 
@@ -382,7 +373,7 @@ class MahjongTileFaceRenderer(
      * @return 可載入的貼圖與正規化 UV 範圍。
      */
     private fun resolvePreviewTexture(assetKey: String, appearance: MinecraftTileSetAppearanceDefinition): MinecraftTilePreviewTexture {
-        val effectiveAppearance = MahjongTileModelLoadingPlugin.effectiveAppearance(appearance)
+        val effectiveAppearance = appearance
         val requested = tilePreviewTexture(assetKey, tileAssetRegistry, effectiveAppearance)
         val requestedId = resourceId(requested.resourceId)
         return if (Minecraft.getInstance().resourceManager.getResource(requestedId).isPresent) {

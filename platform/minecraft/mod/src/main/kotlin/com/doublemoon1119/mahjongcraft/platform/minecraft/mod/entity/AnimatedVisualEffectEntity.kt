@@ -1,12 +1,18 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
 import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
 
@@ -105,7 +111,7 @@ abstract class AnimatedVisualEffectEntity(
     }
 
     /** 純視覺 entity 不阻擋其他 entity。 */
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     /** 純視覺 entity 不參與推擠。 */
     override fun isPushable(): Boolean = false
@@ -142,18 +148,20 @@ abstract class AnimatedVisualEffectEntity(
     }
 
     /** 從世界存檔還原效果描述與絕對時間軸。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         entityData.set(TABLE_ID, ManagedTableNbt.read(nbt)?.toString().orEmpty())
-        entityData.set(EFFECT_KEY, nbt.getString(NBT_KEY_EFFECT_KEY))
-        entityData.set(TARGET_ENTITY_ID, nbt.getString(NBT_KEY_TARGET_ENTITY_ID))
-        entityData.set(ANIMATION_SEED, nbt.getLong(NBT_KEY_ANIMATION_SEED))
-        entityData.set(START_GAME_TIME, nbt.getLong(NBT_KEY_START_GAME_TIME))
-        entityData.set(END_GAME_TIME, nbt.getLong(NBT_KEY_END_GAME_TIME))
+        entityData.set(EFFECT_KEY, nbt.getStringOr(NBT_KEY_EFFECT_KEY, ""))
+        entityData.set(TARGET_ENTITY_ID, nbt.getStringOr(NBT_KEY_TARGET_ENTITY_ID, ""))
+        entityData.set(ANIMATION_SEED, nbt.getLongOr(NBT_KEY_ANIMATION_SEED, 0L))
+        entityData.set(START_GAME_TIME, nbt.getLongOr(NBT_KEY_START_GAME_TIME, 0L))
+        entityData.set(END_GAME_TIME, nbt.getLongOr(NBT_KEY_END_GAME_TIME, 0L))
         readAnimationQueueFromNbt(nbt)
     }
 
     /** 將效果描述與絕對時間軸寫入世界存檔。位置與 entity UUID 由原版 entity 序列化負責。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         ManagedTableNbt.write(nbt, managedTableId)
         nbt.putString(NBT_KEY_EFFECT_KEY, effectKey)
         nbt.putString(NBT_KEY_TARGET_ENTITY_ID, targetEntityId?.toString().orEmpty())
@@ -161,6 +169,8 @@ abstract class AnimatedVisualEffectEntity(
         nbt.putLong(NBT_KEY_START_GAME_TIME, startGameTime)
         nbt.putLong(NBT_KEY_END_GAME_TIME, endGameTime)
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -203,4 +213,7 @@ abstract class AnimatedVisualEffectEntity(
         private val END_GAME_TIME: EntityDataAccessor<Long> =
             SynchedEntityData.defineId(AnimatedVisualEffectEntity::class.java, EntityDataSerializers.LONG)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

@@ -25,15 +25,22 @@ internal class RoomExcludedParticipantsButton(
     /** 原版圖示只建立一次，不在每一幀建立 ItemStack。 */
     private val icon = ItemStack(Items.BARRIER)
 
-    override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractContents(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val label = Component.translatable(MinecraftRoomScreenKeys.EXCLUDED_COUNT, count())
-        tooltip = Tooltip.create(label)
+        setTooltip(Tooltip.create(label))
         message = Component.empty()
         try {
-            super.renderWidget(context, mouseX, mouseY, delta)
+            // 26.3 的 Button.extractContents 是 protected，Kotlin 端不能直接呼叫，這裡自己畫按鈕底色。
+            context.fill(x, y, x + width, y + height, if (isHovered) buttonHoverColor else buttonBackgroundColor)
         } finally {
             message = label
         }
-        context.renderItem(icon, x + 2, y + 2)
+        context.item(icon, x + 2, y + 2)
     }
+
+    /** 按鈕底色。 */
+    private val buttonBackgroundColor: Int = 0xFF3C3C3C.toInt()
+
+    /** 游標停在按鈕上時的底色。 */
+    private val buttonHoverColor: Int = 0xFF5A5A5A.toInt()
 }

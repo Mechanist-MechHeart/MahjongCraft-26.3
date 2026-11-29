@@ -2,14 +2,21 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.animation.AnimationStep
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import com.doublemoon1119.mahjongcraft.platform.minecraft.settlement.MatchSettlementPresentationTemplate
 import com.doublemoon1119.mahjongcraft.platform.minecraft.settlement.MatchSettlementRevealOrder
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import kotlin.uuid.Uuid
 
 /**
@@ -113,7 +120,7 @@ class MatchSettlementPresentationEntity(
         MatchSettlementRevealOrder.FIRST_TO_LAST -> players.sortedBy(MatchSettlementPlayerSnapshot::finalRank)
     }
 
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
 
     override fun isPushable(): Boolean = false
 
@@ -145,15 +152,16 @@ class MatchSettlementPresentationEntity(
      *
      * @param nbt entity 的持久化資料。
      */
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
         entityData.set(TABLE_ID, ManagedTableNbt.read(nbt)?.toString().orEmpty())
-        entityData.set(START_GAME_TIME, nbt.getLong(NBT_START_GAME_TIME))
-        entityData.set(END_GAME_TIME, nbt.getLong(NBT_END_GAME_TIME))
-        entityData.set(TEMPLATE_KEY, nbt.getString(NBT_TEMPLATE_KEY))
-        entityData.set(PLAYERS, nbt.getString(NBT_PLAYERS))
-        entityData.set(REVEAL_ORDER, nbt.getString(NBT_REVEAL_ORDER))
-        entityData.set(ROW_REVEAL_INTERVAL, nbt.getInt(NBT_ROW_REVEAL_INTERVAL))
-        entityData.set(READING_TICKS, nbt.getInt(NBT_READING_TICKS))
+        entityData.set(START_GAME_TIME, nbt.getLongOr(NBT_START_GAME_TIME, 0L))
+        entityData.set(END_GAME_TIME, nbt.getLongOr(NBT_END_GAME_TIME, 0L))
+        entityData.set(TEMPLATE_KEY, nbt.getStringOr(NBT_TEMPLATE_KEY, ""))
+        entityData.set(PLAYERS, nbt.getStringOr(NBT_PLAYERS, ""))
+        entityData.set(REVEAL_ORDER, nbt.getStringOr(NBT_REVEAL_ORDER, ""))
+        entityData.set(ROW_REVEAL_INTERVAL, nbt.getIntOr(NBT_ROW_REVEAL_INTERVAL, 0))
+        entityData.set(READING_TICKS, nbt.getIntOr(NBT_READING_TICKS, 0))
         readAnimationQueueFromNbt(nbt)
     }
 
@@ -162,7 +170,8 @@ class MatchSettlementPresentationEntity(
      *
      * @param nbt 接收 entity 持久化資料的 NBT。
      */
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         ManagedTableNbt.write(nbt, managedTableId)
         nbt.putLong(NBT_START_GAME_TIME, startGameTime)
         nbt.putLong(NBT_END_GAME_TIME, endGameTime)
@@ -172,6 +181,8 @@ class MatchSettlementPresentationEntity(
         nbt.putInt(NBT_ROW_REVEAL_INTERVAL, rowRevealIntervalTicks)
         nbt.putInt(NBT_READING_TICKS, readingTicks)
         writeAnimationQueueToNbt(nbt)
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -297,4 +308,7 @@ class MatchSettlementPresentationEntity(
             )
         }
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

@@ -1,8 +1,8 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
-import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
 
@@ -27,7 +27,7 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param delta 這一幀的時間進度。
      */
     protected fun renderScreenBackground(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        super.renderBackground(context, mouseX, mouseY, delta)
+        // 26.3 不再由 Screen 提供背景繪製，這裡留給子類別覆寫。
     }
 
     /**
@@ -41,12 +41,10 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
     protected fun renderContentBackground(context: GuiGraphicsExtractor) {
         val top = ContentBackground.TOP
         val bottom = ContentBackground.bottom(height)
-        val inWorld = minecraft?.level != null
-        RenderSystem.enableBlend()
-        context.blit(if (inWorld) INWORLD_LIST_BACKGROUND else LIST_BACKGROUND, 0, top, width.toFloat(), bottom.toFloat(), width, bottom - top, TILE_SIZE, TILE_SIZE)
-        context.blit(if (inWorld) INWORLD_HEADER_SEPARATOR else HEADER_SEPARATOR, 0, top - SEPARATOR_HEIGHT, 0f, 0f, width, SEPARATOR_HEIGHT, TILE_SIZE, SEPARATOR_HEIGHT)
-        context.blit(if (inWorld) INWORLD_FOOTER_SEPARATOR else FOOTER_SEPARATOR, 0, bottom, 0f, 0f, width, SEPARATOR_HEIGHT, TILE_SIZE, SEPARATOR_HEIGHT)
-        RenderSystem.disableBlend()
+        val inWorld = minecraft.level != null
+        context.blit(RenderPipelines.GUI_TEXTURED, if (inWorld) INWORLD_LIST_BACKGROUND else LIST_BACKGROUND, 0, top, width.toFloat(), bottom.toFloat(), width, bottom - top, TILE_SIZE, TILE_SIZE)
+        context.blit(RenderPipelines.GUI_TEXTURED, if (inWorld) INWORLD_HEADER_SEPARATOR else HEADER_SEPARATOR, 0, top - SEPARATOR_HEIGHT, 0f, 0f, width, SEPARATOR_HEIGHT, TILE_SIZE, SEPARATOR_HEIGHT)
+        context.blit(RenderPipelines.GUI_TEXTURED, if (inWorld) INWORLD_FOOTER_SEPARATOR else FOOTER_SEPARATOR, 0, bottom, 0f, 0f, width, SEPARATOR_HEIGHT, TILE_SIZE, SEPARATOR_HEIGHT)
     }
 
     /**
@@ -58,10 +56,11 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param delta 這一幀的時間進度。
      */
     protected fun renderWidgets(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
-        super.render(context, mouseX, mouseY, delta)
+        super.extractRenderState(context, mouseX, mouseY, delta)
     }
 
-    final override fun renderBackground(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
+    /** 26.3 的畫面不再有 renderBackground，背景由各畫面自己畫。 */
+    protected fun renderBackgroundPlaceholder(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
 
     final override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean = mouseWheelScrolled(mouseX, mouseY, scrollY)
 

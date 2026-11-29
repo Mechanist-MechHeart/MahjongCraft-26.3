@@ -1,11 +1,14 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.block.entity
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.core.BlockPos
-import net.minecraft.core.HolderLookup
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.world.level.block.entity.BlockEntity
 import net.minecraft.world.level.block.entity.BlockEntityType
 import net.minecraft.world.level.block.state.BlockState
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 
 /**
  * 本 mod 方塊實體的基底：子類別在 [readData] 與 [writeData] 存讀自己的資料，各版本的原版存讀方法都交給它們。
@@ -33,13 +36,13 @@ abstract class MahjongBlockEntity(
      */
     protected abstract fun writeData(nbt: CompoundTag)
 
-    final override fun loadAdditional(nbt: CompoundTag, registries: HolderLookup.Provider) {
-        super.loadAdditional(nbt, registries)
-        readData(nbt)
+    final override fun loadAdditional(input: ValueInput) {
+        super.loadAdditional(input)
+        readData(input.savedData())
     }
 
-    final override fun saveAdditional(nbt: CompoundTag, registries: HolderLookup.Provider) {
-        super.saveAdditional(nbt, registries)
-        writeData(nbt)
+    final override fun saveAdditional(output: ValueOutput) {
+        super.saveAdditional(output)
+        output.storeSavedData(CompoundTag().also(::writeData))
     }
 }

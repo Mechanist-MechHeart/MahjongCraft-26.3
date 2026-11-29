@@ -1,17 +1,16 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.renderToBuffer
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setColor
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MahjongTileTableLayout
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
-import net.minecraft.client.model.TridentModel
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.rendertype.RenderType
-import net.minecraft.client.renderer.entity.ItemRenderer
+import net.minecraft.client.model.`object`.projectile.TridentModel
+import net.minecraft.client.renderer.rendertype.RenderTypes
 import net.minecraft.client.renderer.texture.OverlayTexture
 import org.joml.Matrix4f
 import kotlin.math.PI
@@ -54,7 +53,7 @@ class WinCelebrationEffectGeometry(private val tridentModel: TridentModel) {
 
         val rotation = seedRotation(seed) + progress * FULL_ROTATION_RADIANS
         val entry = matrices.last()
-        val lightningBuffer = vertexConsumers.getBuffer(RenderType.lightning())
+        val lightningBuffer = vertexConsumers.getBuffer(RenderTypes.lightning())
         lightningStrike(
             buffer = lightningBuffer,
             positionMatrix = entry.pose(),
@@ -122,21 +121,16 @@ class WinCelebrationEffectGeometry(private val tridentModel: TridentModel) {
 
         matrices.pushPose()
         matrices.translate(0.0, TRIDENT_START_HEIGHT + (TRIDENT_END_HEIGHT - TRIDENT_START_HEIGHT) * easedFall, 0.0)
-        matrices.mulPose(Axis.YP.rotationDegrees(seededYaw))
-        matrices.mulPose(Axis.ZP.rotationDegrees(fallingTilt + wobble.toFloat()))
+        matrices.applyRotation(Axis.YP.rotationDegrees(seededYaw))
+        matrices.applyRotation(Axis.ZP.rotationDegrees(fallingTilt + wobble.toFloat()))
         matrices.scale(tridentScale, tridentScale, tridentScale)
         matrices.translate(0.0, TRIDENT_TIP_TO_MODEL_ORIGIN, 0.0)
-        val buffer = ItemRenderer.getFoilBufferDirect(
-            consumers,
-            tridentModel.renderType(TridentModel.TEXTURE),
-            false,
-            true,
-        )
-        tridentModel.renderToBuffer(
-            pose = matrices,
-            buffer = buffer,
-            light = light,
-            overlay = OverlayTexture.NO_OVERLAY,
+        consumers.submitModel(
+            model = tridentModel,
+            poseStack = matrices,
+            texture = TridentModel.TEXTURE,
+            lightCoords = light,
+            overlayCoords = OverlayTexture.NO_OVERLAY,
             color = OPAQUE_WHITE,
         )
         matrices.popPose()

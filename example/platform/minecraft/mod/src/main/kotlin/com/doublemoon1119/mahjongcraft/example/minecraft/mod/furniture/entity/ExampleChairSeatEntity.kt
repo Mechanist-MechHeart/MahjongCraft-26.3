@@ -13,6 +13,8 @@ import net.minecraft.world.entity.EntityType
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.vehicle.DismountHelper
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.AABB
 import net.minecraft.world.phys.Vec3
 
@@ -71,10 +73,10 @@ class ExampleChairSeatEntity(
     override fun hurt(source: DamageSource, amount: Float): Boolean = false
 
     /** 方塊位置與乘客由原版保存，沒有額外欄位。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun readAdditionalSaveData(input: ValueInput) = Unit
 
     /** 方塊位置與乘客由原版保存，沒有額外欄位。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun addAdditionalSaveData(output: ValueOutput) = Unit
 
     /** 查詢指定方塊上的範例椅子座位。 */
     companion object {

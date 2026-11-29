@@ -13,8 +13,8 @@ object ClientCommandFeedback {
      */
     fun send(message: Component) {
         val client = Minecraft.getInstance()
-        client.gui.chat.addMessage(message)
-        client.narrator.sayNow(message)
+        client.gui.hud.getChat().addClientSystemMessage(message)
+        client.narrator.saySystemNow(message)
     }
 
     /**

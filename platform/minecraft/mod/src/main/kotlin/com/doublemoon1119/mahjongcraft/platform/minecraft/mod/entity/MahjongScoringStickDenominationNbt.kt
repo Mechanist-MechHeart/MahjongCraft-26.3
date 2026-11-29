@@ -2,7 +2,6 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.stick.MahjongScoringStickDenomination
 import net.minecraft.nbt.CompoundTag
-import net.minecraft.nbt.Tag
 
 /**
  * 點棒面額的持久化讀寫。
@@ -30,8 +29,8 @@ internal object MahjongScoringStickDenominationNbt {
      * @return 欄位中的有效面額。欄位不存在或名稱無效時為百分棒。
      */
     fun read(nbt: CompoundTag): MahjongScoringStickDenomination = when {
-        nbt.contains(NBT_KEY_DENOMINATION, Tag.TAG_STRING.toInt()) ->
-            MahjongScoringStickDenomination.fromNameOrDefault(nbt.getString(NBT_KEY_DENOMINATION))
+        nbt.contains(NBT_KEY_DENOMINATION) ->
+            MahjongScoringStickDenomination.fromNameOrDefault(nbt.getStringOr(NBT_KEY_DENOMINATION, ""))
         else -> MahjongScoringStickDenomination.P100
     }
 }

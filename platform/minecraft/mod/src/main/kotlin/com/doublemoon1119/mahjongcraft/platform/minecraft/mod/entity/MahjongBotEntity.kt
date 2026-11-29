@@ -2,13 +2,16 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.UNKNOWN_TILE_ASSET_KEY
-import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.Vec3
 
 /**
@@ -77,7 +80,7 @@ class MahjongBotEntity(
     fun swingProgress(tickDelta: Float): Float = ((tickCount - swingAge + tickDelta) / MahjongBotArmAnimation.DURATION_TICKS).coerceIn(0f, 1f)
 
     /** 不接受傷害，不讓攻擊改變角色接管或權威對局。 */
-    override fun hurt(source: DamageSource, amount: Float): Boolean = false
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 
     /** 可被滑鼠射線命中，供座位物品互動使用。受擊仍不造成傷害。 */
     override fun isPickable(): Boolean = true
@@ -86,13 +89,13 @@ class MahjongBotEntity(
     override fun isPushable(): Boolean = false
 
     /** 保留身體碰撞供安全席位查詢辨識。 */
-    override fun canBeCollidedWith(): Boolean = true
+    override fun canBeCollidedWith(other: Entity?): Boolean = true
 
     /** 角色由牌局恢復，不保存自訂世界狀態。 */
-    override fun addAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun addAdditionalSaveData(output: ValueOutput) = Unit
 
     /** 不從區塊 NBT 恢復代理。 */
-    override fun readAdditionalSaveData(nbt: CompoundTag) = Unit
+    override fun readAdditionalSaveData(input: ValueInput) = Unit
 
     /** 公開模型尺寸及本機動畫常數。 */
     companion object {

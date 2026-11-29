@@ -16,7 +16,7 @@ class TileActionPopupKindNbtTest {
             val nbt = CompoundTag()
             TileActionPopupKindNbt.write(nbt, key, kind)
 
-            assertEquals(kind.name, nbt.getString(key))
+            assertEquals(kind.name, nbt.getStringOr(key, ""))
             assertEquals(kind, TileActionPopupKindNbt.read(nbt, key))
         }
     }

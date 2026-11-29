@@ -102,7 +102,7 @@ class AiCharacterManager internal constructor(
             bindings.coordinator.keys().forEach { key ->
                 val actor = bindings.coordinator.find(key) ?: return@forEach
                 val location = tableLocations.get(key.tableId)?.location
-                val tableInChunk = location?.dimensionId == world.dimension().location().toString() &&
+                val tableInChunk = location?.dimensionId == world.dimension().identifier().toString() &&
                     location.x shr CHUNK_SHIFT == chunk.pos.x &&
                     location.z shr CHUNK_SHIFT == chunk.pos.z
                 if (actor.entity.level() === world && (actor.entity.chunkPosition() == chunk.pos || tableInChunk)) bindings.coordinator.remove(key)

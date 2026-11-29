@@ -3,13 +3,20 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.animation.AnimationStep
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.block.MahjongTableLookup
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModEntities
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.savedData
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.storeSavedData
 import net.minecraft.core.BlockPos
 import net.minecraft.nbt.CompoundTag
 import net.minecraft.network.syncher.EntityDataAccessor
 import net.minecraft.network.syncher.EntityDataSerializers
 import net.minecraft.network.syncher.SynchedEntityData
+import net.minecraft.server.level.ServerLevel
+import net.minecraft.world.damagesource.DamageSource
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.level.Level
+import net.minecraft.world.level.storage.ValueInput
+import net.minecraft.world.level.storage.ValueOutput
 import net.minecraft.world.phys.AABB
 import kotlin.uuid.Uuid
 
@@ -75,11 +82,11 @@ class MahjongLobbyInfoEntity(
         MahjongTableLookup.find(level(), pos, expectedTableId) ?: return discard()
     }
 
-    override fun canBeCollidedWith(): Boolean = false
+    override fun canBeCollidedWith(other: Entity?): Boolean = false
     override fun isPushable(): Boolean = false
     override fun isPickable(): Boolean = false
 
-    override fun getBoundingBoxForCulling(): AABB = AABB(
+    fun cullingBox(): AABB = AABB(
         x - WIDTH / 2.0,
         y - HEIGHT / 2.0,
         z - WIDTH / 2.0,
@@ -100,17 +107,19 @@ class MahjongLobbyInfoEntity(
         data.define(MANAGED_TABLE_ID, "")
     }
 
-    override fun readAdditionalSaveData(nbt: CompoundTag) {
-        ruleModuleId = nbt.getString(NBT_RULE_MODULE_ID)
-        playerCount = nbt.getInt(NBT_PLAYER_COUNT)
-        maximumPlayerCount = nbt.getInt(NBT_MAXIMUM_PLAYER_COUNT)
+    override fun readAdditionalSaveData(input: ValueInput) {
+        val nbt = input.savedData()
+        ruleModuleId = nbt.getStringOr(NBT_RULE_MODULE_ID, "")
+        playerCount = nbt.getIntOr(NBT_PLAYER_COUNT, 0)
+        maximumPlayerCount = nbt.getIntOr(NBT_MAXIMUM_PLAYER_COUNT, 0)
         managedTableId = ManagedTableNbt.read(nbt)
         if (nbt.contains(NBT_CONTROLLER_X)) {
-            controllerPos = BlockPos(nbt.getInt(NBT_CONTROLLER_X), nbt.getInt(NBT_CONTROLLER_Y), nbt.getInt(NBT_CONTROLLER_Z))
+            controllerPos = BlockPos(nbt.getIntOr(NBT_CONTROLLER_X, 0), nbt.getIntOr(NBT_CONTROLLER_Y, 0), nbt.getIntOr(NBT_CONTROLLER_Z, 0))
         }
     }
 
-    override fun addAdditionalSaveData(nbt: CompoundTag) {
+    override fun addAdditionalSaveData(output: ValueOutput) {
+        val nbt = CompoundTag()
         nbt.putString(NBT_RULE_MODULE_ID, ruleModuleId)
         nbt.putInt(NBT_PLAYER_COUNT, playerCount)
         nbt.putInt(NBT_MAXIMUM_PLAYER_COUNT, maximumPlayerCount)
@@ -120,6 +129,8 @@ class MahjongLobbyInfoEntity(
             nbt.putInt(NBT_CONTROLLER_Y, it.y)
             nbt.putInt(NBT_CONTROLLER_Z, it.z)
         }
+
+        output.storeSavedData(nbt)
     }
 
     companion object {
@@ -141,4 +152,7 @@ class MahjongLobbyInfoEntity(
         private val MANAGED_TABLE_ID: EntityDataAccessor<String> =
             SynchedEntityData.defineId(MahjongLobbyInfoEntity::class.java, EntityDataSerializers.STRING)
     }
+
+    /** 展示用實體不受傷害。 */
+    override fun hurtServer(level: ServerLevel, source: DamageSource, damage: Float): Boolean = false
 }

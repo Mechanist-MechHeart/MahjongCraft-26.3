@@ -1,7 +1,7 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ModRegistrar
-import net.minecraft.advancements.CriterionTrigger
+import net.minecraft.advancements.triggers.CriterionTrigger
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.Identifier
 

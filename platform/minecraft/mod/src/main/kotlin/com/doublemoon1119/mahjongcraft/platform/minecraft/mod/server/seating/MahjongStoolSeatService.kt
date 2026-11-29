@@ -91,7 +91,7 @@ class MahjongStoolSeatService(
             ) {
                 return false
             }
-            if (!entity.startRiding(seat, true)) return false
+            entity.startRiding(seat, true, true)
             seat.positionRider(entity)
             synchronizeSeatedFacing(entity, seatYaw)
             if (entity.vehicle !== seat) return false
@@ -211,7 +211,7 @@ class MahjongStoolSeatService(
             body.maxY,
             body.maxZ + COLLISION_MARGIN,
         )
-        if (minimum.y < world.minBuildHeight || maximum.y >= world.maxBuildHeight || !world.worldBorder.isWithinBounds(body)) return false
+        if (minimum.y < world.minY || maximum.y >= world.maxY || !world.worldBorder.isWithinBounds(body)) return false
         for (chunkX in (minimum.x shr 4)..(maximum.x shr 4)) {
             for (chunkZ in (minimum.z shr 4)..(maximum.z shr 4)) {
                 if (!world.chunkSource.hasChunk(chunkX, chunkZ)) return false
@@ -222,7 +222,7 @@ class MahjongStoolSeatService(
                 SeatCollisionPolicy.blocks(
                     removed = it.isRemoved,
                     spectator = it.isSpectator,
-                    physical = it is LivingEntity || it.canBeCollidedWith(),
+                    physical = it is LivingEntity || it.canBeCollidedWith(null),
                 ) &&
                     !SeatCollisionScope.ignores(entity, it)
             }.isEmpty()

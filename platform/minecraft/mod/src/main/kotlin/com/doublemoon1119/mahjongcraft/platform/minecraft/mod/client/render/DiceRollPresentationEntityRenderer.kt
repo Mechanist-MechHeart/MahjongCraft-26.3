@@ -4,19 +4,20 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.config.Mahj
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.DiceRollPresentationEntity
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongDicePoint
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModItems
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.BLOCK_ATLAS_TEXTURE
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.applyRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.cameraFacingRotation
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftMessageKeys
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
-import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.Identifier
-import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
+import net.minecraft.world.phys.AABB
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -29,29 +30,27 @@ import kotlin.math.sin
 class DiceRollPresentationEntityRenderer(
     context: EntityRendererProvider.Context,
     private val configStore: MahjongClientConfigStore,
-) : EntityRenderer<DiceRollPresentationEntity>(context) {
+) : BridgedEntityRenderer<DiceRollPresentationEntity>(context) {
     /** 共用原版 item renderer，讓結果模型與桌面骰子使用相同模型及材質。 */
-    private val itemRenderer = context.itemRenderer
-
     /** 共用原版文字 renderer。 */
     private val textRenderer = context.font
 
     /** 依絕對遊戲時間繪製結果面板。結果尚未揭示或已結束時不渲染。 */
-    override fun render(
+    override fun renderEntity(
         entity: DiceRollPresentationEntity,
-        yaw: Float,
-        tickDelta: Float,
+        state: RenderState<DiceRollPresentationEntity>,
         matrices: PoseStack,
         vertexConsumers: MultiBufferSource,
         light: Int,
     ) {
+        val yaw = state.renderYaw
+        val tickDelta = state.partialTick
         if (!configStore.current.presentationVisibility.diceResultEnabled) return
         val elapsed = entity.elapsedResultTicks(tickDelta)
         val duration = (entity.endGameTime - entity.revealGameTime).toDouble()
         if (elapsed < 0.0 || elapsed >= duration) return
         val points = entity.points
         if (points.size !in SUPPORTED_DICE_COUNTS) return
-        super.render(entity, yaw, tickDelta, matrices, vertexConsumers, light)
 
         val alpha = panelAlpha(elapsed, duration)
         val entranceScale = entranceScale(elapsed)
@@ -61,7 +60,7 @@ class DiceRollPresentationEntityRenderer(
 
         WorldPanelDeferral.draw(matrices, vertexConsumers) { panelMatrices, panelConsumers ->
             panelMatrices.pushPose()
-            panelMatrices.mulPose(entityRenderDispatcher.cameraFacingRotation())
+            panelMatrices.applyRotation(entityRenderDispatcher.cameraFacingRotation())
             panelMatrices.scale(-PIXEL_SCALE, -PIXEL_SCALE, PIXEL_SCALE)
             WorldPanelRenderer.drawBackground(
                 left = -panelWidth / 2f,
@@ -125,19 +124,18 @@ class DiceRollPresentationEntityRenderer(
         matrices.pushPose()
         matrices.translate(centerX.toDouble(), centerY.toDouble(), DICE_Z.toDouble())
         matrices.scale(DICE_PIXEL_SIZE * scale, DICE_PIXEL_SIZE * scale, DICE_PIXEL_SIZE * scale)
-        matrices.mulPose(Axis.XP.rotationDegrees(RESULT_FACE_ROTATION_DEGREES))
-        matrices.mulPose(Axis.XP.rotationDegrees(point.xRotationDegrees))
-        matrices.mulPose(Axis.YP.rotationDegrees(point.yRotationDegrees))
+        matrices.applyRotation(Axis.XP.rotationDegrees(RESULT_FACE_ROTATION_DEGREES))
+        matrices.applyRotation(Axis.XP.rotationDegrees(point.xRotationDegrees))
+        matrices.applyRotation(Axis.YP.rotationDegrees(point.yRotationDegrees))
         matrices.translate(0.0, DICE_MODEL_CENTER_OFFSET_Y, 0.0)
-        itemRenderer.renderStatic(
-            DICE_STACK,
-            ItemDisplayContext.HEAD,
-            light,
-            OverlayTexture.NO_OVERLAY,
-            matrices,
-            consumers,
-            null,
-            point.value,
+        consumers.submitItem(
+            stack = DICE_STACK,
+            mode = ItemDisplayContext.HEAD,
+            poseStack = matrices,
+            lightCoords = light,
+            overlayCoords = OverlayTexture.NO_OVERLAY,
+            level = null,
+            seed = point.value,
         )
         matrices.popPose()
     }
@@ -208,7 +206,7 @@ class DiceRollPresentationEntityRenderer(
     private fun panelWidth(diceCount: Int): Float = HORIZONTAL_PADDING * 2f + DICE_PIXEL_SIZE + (diceCount - 1) * DICE_CENTER_GAP
 
     /** ItemRenderer 自行解析材質，因此 entity renderer 不提供單一 texture。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: DiceRollPresentationEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
+    override fun textureLocation(entity: DiceRollPresentationEntity): Identifier = BLOCK_ATLAS_TEXTURE
 
     companion object {
         /** 支援的骰子數量。 */
@@ -268,4 +266,7 @@ class DiceRollPresentationEntityRenderer(
         /** 共用骰子物品模型。 */
         private val DICE_STACK = ItemStack(ModItems.MAHJONG_DICE)
     }
+
+    /** 這個實體的內容比預設範圍大，裁剪時改用實體自己算的範圍。 */
+    override fun cullingBox(entity: DiceRollPresentationEntity, base: AABB): AABB = entity.cullingBox()
 }

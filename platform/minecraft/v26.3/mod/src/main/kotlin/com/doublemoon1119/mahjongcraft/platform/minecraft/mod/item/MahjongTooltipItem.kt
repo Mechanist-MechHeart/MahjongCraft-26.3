@@ -4,6 +4,8 @@ import net.minecraft.network.chat.Component
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.TooltipFlag
+import net.minecraft.world.item.component.TooltipDisplay
+import java.util.function.Consumer
 
 /**
  * 在物品提示框加入說明文字的物品：子類別在 [addTooltipLines] 加入文字，各版本的原版提示框方法都交給它。
@@ -20,7 +22,10 @@ abstract class MahjongTooltipItem(properties: Properties) : Item(properties) {
      */
     protected abstract fun addTooltipLines(stack: ItemStack, lines: MutableList<Component>, flag: TooltipFlag)
 
-    final override fun appendHoverText(stack: ItemStack, context: TooltipContext, tooltip: MutableList<Component>, flag: TooltipFlag) {
-        addTooltipLines(stack, tooltip, flag)
+    @Deprecated("26.3 的 Item.appendHoverText 本身已棄用，這裡跟著標記以避免警告")
+    final override fun appendHoverText(stack: ItemStack, context: TooltipContext, display: TooltipDisplay, builder: Consumer<Component>, flag: TooltipFlag) {
+        val lines = mutableListOf<Component>()
+        addTooltipLines(stack, lines, flag)
+        lines.forEach(builder)
     }
 }

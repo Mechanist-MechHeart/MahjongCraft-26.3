@@ -324,7 +324,7 @@ fun bracketedInteractiveLabel(
     clickEvent: ClickEvent? = null,
     color: ChatFormatting = ChatFormatting.AQUA,
 ): MutableComponent {
-    var style = Style.EMPTY.withColor(color).withHoverEvent(HoverEvent(HoverEvent.Action.SHOW_TEXT, hoverText))
+    var style = Style.EMPTY.withColor(color).withHoverEvent(HoverEvent.ShowText(hoverText))
     if (clickEvent != null) style = style.withClickEvent(clickEvent)
     return Component.literal("[").setStyle(style)
         .append(label.copy().setStyle(style))

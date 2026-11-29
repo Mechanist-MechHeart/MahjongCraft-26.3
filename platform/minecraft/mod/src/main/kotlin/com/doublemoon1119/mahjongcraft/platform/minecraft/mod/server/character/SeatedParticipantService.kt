@@ -232,7 +232,7 @@ internal class SeatedParticipantService(
             val range = min(requestedDistance, TableInteractionReach.SURVIVAL)
             val entries = (-1..1).asSequence().flatMap { x ->
                 (-1..1).asSequence().map { z ->
-                    DimensionChunkKey(world.dimension().location().toString(), (entity.blockX shr 4) + x, (entity.blockZ shr 4) + z)
+                    DimensionChunkKey(world.dimension().identifier().toString(), (entity.blockX shr 4) + x, (entity.blockZ shr 4) + z)
                 }
             }.flatMap { locations.getByChunk(it, TABLES_PER_QUERY).asSequence() }.take(TABLES_PER_QUERY)
             entries.flatMap { entry ->
@@ -266,10 +266,10 @@ internal class SeatedParticipantService(
     private suspend fun refreshExcludedNames(room: Room, current: MinecraftServer) {
         val host = current.playerList.getPlayer(room.hostId.toJavaUuid()) ?: return
         val location = locations.get(room.id)?.location ?: return
-        if (host.serverLevel().dimension().location().toString() != location.dimensionId) return
+        if (host.level().dimension().identifier().toString() != location.dimensionId) return
         for ((identity, member) in room.admission.excludedParticipants) {
             if (server !== current || identity.sourceId != SeatedParticipantSources.WORLD_ENTITY) continue
-            val entity = host.serverLevel().getEntity(identity.subjectId.toJavaUuid()) ?: continue
+            val entity = host.level().getEntity(identity.subjectId.toJavaUuid()) ?: continue
             if (!entity.isAlive || host !in TrackingPlayers.of(entity)) continue
             val eligible = describe(entity, room.hostId) as? ParticipantCheck.Eligible ?: continue
             val envelope = persistence.characterSnapshot() ?: return

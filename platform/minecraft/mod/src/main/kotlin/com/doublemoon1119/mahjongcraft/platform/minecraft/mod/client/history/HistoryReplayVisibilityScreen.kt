@@ -11,12 +11,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenR
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
-import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
-import net.minecraft.network.chat.Component
-import net.minecraft.util.FormattedCharSequence
-import org.lwjgl.glfw.GLFW
-import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.network.chat.Component
+import org.lwjgl.glfw.GLFW
 
 /**
  * 開啟可見性畫面時回放場景的座位與視角。
@@ -283,12 +281,12 @@ internal class HistoryReplayVisibilityScreen(
         selectors.forEach { (row, selector) ->
             selector.message = Component.translatable(current(row).translationKey)
             selector.active = lockedReason(row) == null
-            selector.tooltip = Tooltip.create(tooltip(row))
+            selector.setTooltip(Tooltip.create(tooltip(row)))
         }
         resetButton?.active = !visibility.isDefault
         VerticalScrollbar.render(context, layout.scrollbarLeft, layout.scrollbar(fieldCount = rows.size, scrollIndex = scrollIndex))
         renderWidgets(context, dropdown.pointer(mouseX), dropdown.pointer(mouseY), delta)
-        truncatedLabel?.takeUnless { dropdown.isOpen }?.let { context.renderTooltip(font, it, mouseX, mouseY) }
+        truncatedLabel?.takeUnless { dropdown.isOpen }?.let { context.setTooltipForNextFrame(it, mouseX, mouseY) }
         dropdown.render(context, font, height, mouseX, mouseY)
     }
 
@@ -317,7 +315,6 @@ internal class HistoryReplayVisibilityScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -332,7 +329,7 @@ internal class HistoryReplayVisibilityScreen(
             scrollTo(scrollbar.scrollIndexFor(mouseY, scrollGrabOffset))
             return true
         }
-        return super.mouseClicked(mouseX, mouseY, button)
+        return super.mouseClicked(event, doubleClick)
     }
 
     /** 清單展開時不將拖曳傳遞至背景控制項。拖曳捲軸時逐列捲動。 */
@@ -345,7 +342,7 @@ internal class HistoryReplayVisibilityScreen(
             scrollTo(layout.scrollbar(fieldCount = rows.size, scrollIndex = scrollIndex).scrollIndexFor(mouseY, scrollGrabOffset))
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     /** 清單展開時不將放開滑鼠事件傳遞至背景控制項。放開左鍵時結束拖曳。 */
@@ -358,16 +355,11 @@ internal class HistoryReplayVisibilityScreen(
             scrollDragging = false
             return true
         }
-        return super.mouseReleased(mouseX, mouseY, button)
+        return super.mouseReleased(event)
     }
 
     /** 下拉清單展開時不讓底層元件排入提示框。 */
-    override fun setTooltipForNextRenderPass(lines: List<FormattedCharSequence>, positioner: ClientTooltipPositioner, focused: Boolean) {
-        if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
-    }
-
     override fun keyPressed(event: KeyEvent): Boolean {
-
         val keyCode = event.key()
 
         val scanCode = 0
@@ -378,7 +370,7 @@ internal class HistoryReplayVisibilityScreen(
             onClose()
             return true
         }
-        return super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(event)
     }
 
     override fun isPauseScreen(): Boolean = false

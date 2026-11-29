@@ -18,6 +18,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.literal
 import net.minecraft.network.chat.Component
+import net.minecraft.server.permissions.Permissions
 
 /**
  * 註冊限制管理員使用的 server config reload 與 show 指令。
@@ -51,7 +52,7 @@ class ServerConfigCommand(
                 literal(MinecraftModMetadata.MOD_ID)
                     .then(
                         literal("config")
-                            .requires { source -> source.hasPermission(REQUIRED_PERMISSION_LEVEL) }
+                            .requires { source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR) }
                             .then(literal("reload").executes { context -> reload(context.source) })
                             .then(literal("show").executes { context -> show(context.source) }),
                     ),

@@ -14,11 +14,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.CommonComponents
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import org.lwjgl.glfw.GLFW
-import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 編輯單一多選欄位：一列一個選項，名稱靠左、按鈕外觀的勾選方塊靠右，整列都可以點。
@@ -82,7 +82,7 @@ internal class MultiChoiceScreen(
             refreshSelectionControls()
         }
         footerButton(MultiChoiceLayout.CANCEL, CommonComponents.GUI_CANCEL) { onClose() }.also {
-            it.tooltip = Tooltip.create(Component.translatable(MinecraftRoomScreenKeys.MULTI_CHOICE_CANCEL_HINT).withStyle(ChatFormatting.GRAY))
+            it.setTooltip(Tooltip.create(Component.translatable(MinecraftRoomScreenKeys.MULTI_CHOICE_CANCEL_HINT).withStyle(ChatFormatting.GRAY)))
         }
         doneButton = footerButton(MultiChoiceLayout.DONE, Component.translatable(MinecraftRoomScreenKeys.DONE)) {
             if (MultiChoiceSelection.canApply(selected, editor)) onApply(selected.toSet())
@@ -136,16 +136,18 @@ internal class MultiChoiceScreen(
         }
         val canApply = MultiChoiceSelection.canApply(selected, editor)
         doneButton?.active = canApply
-        doneButton?.tooltip = Tooltip.create(
-            if (canApply) {
-                Component.translatable(MinecraftRoomScreenKeys.MULTI_CHOICE_DONE_HINT).withStyle(ChatFormatting.GRAY)
-            } else {
-                Component.translatable(MinecraftRoomScreenKeys.SELECTION_OUT_OF_RANGE, editor.minimumCount, editor.maximumCount).withStyle(ChatFormatting.RED)
-            },
+        doneButton?.setTooltip(
+            Tooltip.create(
+                if (canApply) {
+                    Component.translatable(MinecraftRoomScreenKeys.MULTI_CHOICE_DONE_HINT).withStyle(ChatFormatting.GRAY)
+                } else {
+                    Component.translatable(MinecraftRoomScreenKeys.SELECTION_OUT_OF_RANGE, editor.minimumCount, editor.maximumCount).withStyle(ChatFormatting.RED)
+                },
+            ),
         )
         val canSelectAll = MultiChoiceSelection.canSelectAll(editor)
         selectAllButton?.active = canSelectAll
-        selectAllButton?.tooltip = if (canSelectAll) null else Tooltip.create(Component.translatable(MinecraftRoomScreenKeys.SELECT_ALL_UNAVAILABLE, editor.maximumCount).withStyle(ChatFormatting.RED))
+        selectAllButton?.setTooltip(if (canSelectAll) null else Tooltip.create(Component.translatable(MinecraftRoomScreenKeys.SELECT_ALL_UNAVAILABLE, editor.maximumCount).withStyle(ChatFormatting.RED)))
     }
 
     override fun mouseWheelScrolled(mouseX: Double, mouseY: Double, amount: Double): Boolean {
@@ -158,7 +160,6 @@ internal class MultiChoiceScreen(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -169,13 +170,13 @@ internal class MultiChoiceScreen(
             if (scroll.beginDrag(mouseY, layout.scrollbar)) init()
             return true
         }
-        if (super.mouseClicked(mouseX, mouseY, button)) return true
+        if (super.mouseClicked(event, doubleClick)) return true
         val index = layout.optionAt(mouseX, mouseY)
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && index != null) {
             val checkbox = checkboxes[editor.optionIds[index]]
             if (checkbox?.active == true) {
-                minecraft?.soundManager?.let(checkbox::playDownSound)
-                checkbox.onPress()
+                minecraft.soundManager.let(checkbox::playDownSound)
+                checkbox.onPress(event)
                 setFocused(checkbox)
                 return true
             }
@@ -184,7 +185,6 @@ internal class MultiChoiceScreen(
     }
 
     override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -194,11 +194,10 @@ internal class MultiChoiceScreen(
             if (scroll.dragTo(mouseY, layout().scrollbar)) init()
             return true
         }
-        return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
+        return super.mouseDragged(event, deltaX, deltaY)
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
-
         val mouseX = event.x()
 
         val mouseY = event.y()
@@ -206,12 +205,12 @@ internal class MultiChoiceScreen(
         val button = event.button()
         val handled = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && scroll.dragging
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) scroll.endDrag()
-        return handled || super.mouseReleased(mouseX, mouseY, button)
+        return handled || super.mouseReleased(event)
     }
 
     /** 放棄這次的勾選並返回房間設定頁。 */
     override fun onClose() {
-        minecraft?.setScreenAndShow(parent)
+        minecraft.gui.setScreen(parent)
     }
 
     override fun isPauseScreen(): Boolean = false
@@ -252,9 +251,9 @@ internal class MultiChoiceScreen(
         if (bar.maximumScroll > 0) VerticalScrollbar.render(context, layout.scrollbarX, bar)
         renderWidgets(context, mouseX, mouseY, delta)
         if (hoveredIndex != null) {
-            optionTooltip(editor.optionIds[hoveredIndex], layout)?.let { context.renderTooltip(font, it, mouseX, mouseY) }
+            optionTooltip(editor.optionIds[hoveredIndex], layout)?.let { context.setTooltipForNextFrame(it, mouseX, mouseY) }
         } else if (mouseX in layout.contentLeft until layout.contentRight && mouseY in TITLE_HOVER_TOP until layout.rowsTop - 2) {
-            context.renderTooltip(font, wrap(listOf(Component.translatable(fieldDescriptionKey).withStyle(ChatFormatting.GRAY)), layout.contentWidth), mouseX, mouseY)
+            context.setTooltipForNextFrame(wrap(listOf(Component.translatable(fieldDescriptionKey).withStyle(ChatFormatting.GRAY)), layout.contentWidth), mouseX, mouseY)
         }
     }
 

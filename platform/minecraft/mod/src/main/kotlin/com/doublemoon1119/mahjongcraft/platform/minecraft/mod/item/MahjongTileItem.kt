@@ -9,7 +9,6 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.nextTileAssetKey
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.InteractionHand
 import net.minecraft.world.InteractionResult
-import net.minecraft.world.InteractionResultHolder
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.item.Item
 import net.minecraft.world.item.ItemStack
@@ -34,11 +33,11 @@ class MahjongTileItem(settings: Properties) : Item(settings) {
      * @param user 使用物品的玩家。
      * @param hand 玩家使用的手。
      */
-    override fun use(world: Level, user: Player, hand: InteractionHand): InteractionResultHolder<ItemStack> {
+    override fun use(world: Level, user: Player, hand: InteractionHand): InteractionResult {
         val stack = user.getItemInHand(hand)
-        if (user.isShiftKeyDown) return InteractionResultHolder.pass(stack)
+        if (user.isShiftKeyDown) return InteractionResult.PASS
         if (!world.isClientSide) advanceTileAssetKey(stack)
-        return InteractionResultHolder.sidedSuccess(stack, world.isClientSide)
+        return if (world.isClientSide) InteractionResult.SUCCESS else InteractionResult.SUCCESS_SERVER
     }
 
     /**

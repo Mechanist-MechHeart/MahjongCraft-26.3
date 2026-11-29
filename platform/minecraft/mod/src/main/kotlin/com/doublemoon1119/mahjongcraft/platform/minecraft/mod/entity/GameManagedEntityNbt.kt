@@ -16,7 +16,7 @@ object GameManagedEntityNbt {
      * @return 讀取到的牌局管理狀態。
      */
     fun read(nbt: CompoundTag): GameManagedEntityState = GameManagedEntityState(
-        managedByGame = nbt.getBoolean(NBT_KEY_MANAGED_BY_GAME),
+        managedByGame = nbt.getBooleanOr(NBT_KEY_MANAGED_BY_GAME, false),
         tableId = ManagedTableNbt.read(nbt),
     )
 

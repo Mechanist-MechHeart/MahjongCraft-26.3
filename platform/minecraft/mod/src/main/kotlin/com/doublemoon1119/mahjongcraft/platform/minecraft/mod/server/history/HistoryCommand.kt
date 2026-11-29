@@ -17,6 +17,7 @@ import net.minecraft.ChatFormatting
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.literal
 import net.minecraft.network.chat.Component
+import net.minecraft.server.permissions.Permissions
 import kotlin.uuid.Uuid
 
 /**
@@ -42,7 +43,7 @@ class HistoryCommand(
                 literal(MinecraftModMetadata.MOD_ID)
                     .then(
                         literal(HISTORY_SUBCOMMAND)
-                            .requires { source -> source.hasPermission(REQUIRED_PERMISSION_LEVEL) }
+                            .requires { source -> source.permissions().hasPermission(Permissions.COMMANDS_MODERATOR) }
                             .then(literal(STATUS_SUBCOMMAND).executes { context -> status(context.source) })
                             .then(literal(RETRY_SUBCOMMAND).executes { context -> retry(context.source) })
                             .then(

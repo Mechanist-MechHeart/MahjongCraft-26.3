@@ -1,12 +1,11 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.addVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.finishVertex
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.setColor
-import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.gui.Font
-import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
 
@@ -72,7 +71,7 @@ object WorldPanelRenderer {
     ) {
         matrices.pushPose()
         matrices.translate(0.0, 0.0, z.toDouble())
-        renderer.drawInBatch(text, x, y, color, false, matrices.last().pose(), consumers, Font.DisplayMode.NORMAL, 0, light)
+        consumers.submitText(matrices, x, y, text.visualOrderText, false, Font.DisplayMode.NORMAL, light, color, 0, -1)
         matrices.popPose()
     }
 
@@ -82,7 +81,7 @@ object WorldPanelRenderer {
      * @param matrices 面板正面的座標轉換。
      * @return 在正面那一側時為 true。
      */
-    fun facesViewer(matrices: PoseStack): Boolean = PanelFacing.facesViewer(matrices.last().pose(), RenderSystem.getProjectionMatrix())
+    fun facesViewer(matrices: PoseStack): Boolean = PanelFacing.facesViewer(matrices.last().pose(), PanelFacing.cameraProjection())
 
     /**
      * 依實際字型像素寬度截斷並補 `...`。寬度連省略號都容納不了時仍保留省略號。

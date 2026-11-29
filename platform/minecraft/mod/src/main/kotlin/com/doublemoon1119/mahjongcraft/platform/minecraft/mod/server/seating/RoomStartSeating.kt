@@ -43,7 +43,7 @@ internal class RoomStartSeating(
         }
         val participants = riders.filterNotNull().filter {
             val body = it.boundingBox
-            SeatCollisionPolicy.blocks(it.isRemoved, it.isSpectator, it is LivingEntity || it.canBeCollidedWith()) &&
+            SeatCollisionPolicy.blocks(it.isRemoved, it.isSpectator, it is LivingEntity || it.canBeCollidedWith(null)) &&
                 body.maxX > body.minX &&
                 body.maxY > body.minY &&
                 body.maxZ > body.minZ
@@ -92,7 +92,7 @@ internal class RoomStartSeating(
             if (!rider.isAlive || rider.level() !== original.world) continue
             val vehicle = original.vehicle
             if (vehicle != null) {
-                val restored = vehicle.isAlive && rider.startRiding(vehicle, true)
+                val restored = vehicle.isAlive && rider.startRiding(vehicle, true, true)
                 if (!restored) {
                     val request = table.requests.firstOrNull { request ->
                         abs(request.seat.x - original.x) <= 0.25 && abs(request.seat.z - original.z) <= 0.25
