@@ -14,7 +14,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder
 import net.minecraft.advancements.critereon.ContextAwarePredicate
 import net.minecraft.advancements.critereon.EntityPredicate
 import net.minecraft.advancements.critereon.SimpleCriterionTrigger
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import java.util.Optional
 
@@ -84,7 +84,7 @@ class MahjongAchievementCriterion : SimpleCriterionTrigger<MahjongAchievementCri
     /** 進度條件識別碼與 JSON 欄位解析。 */
     companion object {
         /** 進度 JSON 引用此條件的 trigger ID。 */
-        val ID: ResourceLocation = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_achievement")
+        val ID: Identifier = resourceId(MinecraftModMetadata.MOD_ID, "mahjong_achievement")
 
         /** 同次觸發必須達成的成果 ID 清單欄位。 */
         private const val ACHIEVEMENTS = "achievements"

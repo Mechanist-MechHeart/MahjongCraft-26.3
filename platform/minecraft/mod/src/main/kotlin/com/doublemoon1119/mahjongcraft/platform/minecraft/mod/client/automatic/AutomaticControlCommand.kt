@@ -15,10 +15,10 @@ import com.mojang.brigadier.suggestion.Suggestions
 import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.MutableComponent
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.util.concurrent.CompletableFuture
 
 /**
@@ -46,7 +46,7 @@ class AutomaticControlCommand(
 
     override fun <S : Any> build(): LiteralArgumentBuilder<S> = literal<S>(CLIENT_COMMAND_ROOT).then(
         literal<S>(AUTOMATIC_CONTROL_SUBCOMMAND).then(
-            argument<S, ResourceLocation>(CONTROL_ID_ARGUMENT, ResourceLocationArgument.id())
+            argument<S, Identifier>(CONTROL_ID_ARGUMENT, IdentifierArgument.id())
                 .suggests(::suggestControlIds)
                 .then(modeLiteral(ON_LITERAL, AutomaticControlCommandMode.ON))
                 .then(modeLiteral(OFF_LITERAL, AutomaticControlCommandMode.OFF))
@@ -76,7 +76,7 @@ class AutomaticControlCommand(
         context: CommandContext<*>,
         mode: AutomaticControlCommandMode,
     ): Int {
-        val controlId = context.getArgument(CONTROL_ID_ARGUMENT, ResourceLocation::class.java).toString()
+        val controlId = context.getArgument(CONTROL_ID_ARGUMENT, Identifier::class.java).toString()
         return when (val result = commandService.execute(controlId, mode)) {
             is ClientAutomaticControlCommandResult.Updated -> {
                 ClientCommandFeedback.send(updatedMessage(result.controlId, result.previousEnabled, result.enabled))
@@ -161,7 +161,7 @@ class AutomaticControlCommand(
                 pendingFeedback = null
             } else if (!pending.resyncReported && commandService.isResyncing(pending.requestId)) {
                 pendingFeedback = pending.copy(resyncReported = true)
-                client.player?.displayClientMessage(Component.translatable(MinecraftMessageKeys.AUTOMATIC_CONTROL_RESYNCING), false)
+                client.player?.sendSystemMessage(Component.translatable(MinecraftMessageKeys.AUTOMATIC_CONTROL_RESYNCING))
             }
             return
         }
@@ -178,7 +178,7 @@ class AutomaticControlCommand(
             ClientAutomaticControlResultKind.NOT_APPLIED -> Component.translatable(MinecraftMessageKeys.AUTOMATIC_CONTROL_NOT_APPLIED)
             ClientAutomaticControlResultKind.UNCONFIRMED -> Component.translatable(MinecraftMessageKeys.AUTOMATIC_CONTROL_UNCONFIRMED)
         }
-        client.player?.displayClientMessage(message, false)
+        client.player?.sendSystemMessage(message)
     }
 
     /**

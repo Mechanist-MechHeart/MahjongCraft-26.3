@@ -5,7 +5,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientEvent
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.HudBeforeChatHook
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.WorldRenderFinishedHook
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents
@@ -21,12 +21,12 @@ import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener
 import net.minecraft.client.Camera
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.ShaderInstance
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.PackType
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.world.InteractionHand
@@ -83,7 +83,7 @@ object FabricClientEvents : ClientEvents {
     }
 
     /** Fabric 以原版 `Gui.render` 繪製遊戲畫面，由共用的 mixin 經 [HudBeforeChatHook] 通知。 */
-    override fun onHudRenderBeforeChat(listener: (GuiGraphics) -> Unit) {
+    override fun onHudRenderBeforeChat(listener: (GuiGraphicsExtractor) -> Unit) {
         HudBeforeChatHook.addListener(listener)
     }
 
@@ -95,14 +95,14 @@ object FabricClientEvents : ClientEvents {
         }
     }
 
-    override fun onRegisterCoreShader(id: ResourceLocation, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit) {
+    override fun onRegisterCoreShader(id: Identifier, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit) {
         CoreShaderRegistrationCallback.EVENT.register { context -> context.register(id, format, onLoaded) }
     }
 
-    override fun onClientResourceReload(id: ResourceLocation, listener: (ResourceManager) -> Unit) {
+    override fun onClientResourceReload(id: Identifier, listener: (ResourceManager) -> Unit) {
         ResourceManagerHelper.get(PackType.CLIENT_RESOURCES).registerReloadListener(
             object : SimpleSynchronousResourceReloadListener {
-                override fun getFabricId(): ResourceLocation = id
+                override fun getFabricId(): Identifier = id
 
                 override fun onResourceManagerReload(manager: ResourceManager) {
                     listener(manager)

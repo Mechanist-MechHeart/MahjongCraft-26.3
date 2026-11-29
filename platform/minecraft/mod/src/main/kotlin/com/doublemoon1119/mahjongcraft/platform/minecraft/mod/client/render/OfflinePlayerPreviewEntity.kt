@@ -9,7 +9,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.room.MinecraftRoomScre
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 /**
  * 找不到真人玩家可預覽（離線、profile 未知）時，room screen 拿來畫全身模型的純視覺替身——固定套用
@@ -27,6 +27,6 @@ class OfflinePlayerPreviewEntity(world: ClientLevel, profile: GameProfile) : Cus
     override fun getName(): Component = Component.translatable(MinecraftRoomScreenKeys.OFFLINE_PLAYER)
 
     private companion object {
-        val TEXTURE: ResourceLocation = resourceId(MinecraftModMetadata.MOD_ID, "textures/entity/player/offline_player_skin.png")
+        val TEXTURE: Identifier = resourceId(MinecraftModMetadata.MOD_ID, "textures/entity/player/offline_player_skin.png")
     }
 }

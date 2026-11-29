@@ -40,7 +40,7 @@ import kotlin.uuid.toKotlinUuid
  * 指令本身只設定 [pendingOpen]，[openScreen] 延後到下一次用戶端 tick 結束才執行：
  *
  * - 在聊天室輸入指令按下 Enter 時，原版 `ChatScreen.keyPressed()` 在指令執行之後、同一次呼叫內再呼叫一次
- *   `client.setScreen(null)` 關閉聊天視窗。若 `setScreen(RoomScreen)` 在同一次呼叫中同步執行，會立刻被蓋掉。
+ *   `client.setScreenAndShow(null)` 關閉聊天視窗。若 `setScreen(RoomScreen)` 在同一次呼叫中同步執行，會立刻被蓋掉。
  * - `Minecraft` 是 `ReentrantBlockableEventLoop`。`execute { ... }` 只在呼叫端不在 client 執行緒、或正在跑佇列任務時才排入佇列。
  *   從指令 callback 呼叫會原地同步執行，不會延後，因此改用 tick 事件，排在 `keyPressed()` 整個呼叫鏈結束之後。
  * - 點擊聊天訊息裡的連結不會觸發 `ChatScreen` 的這段收尾邏輯。
@@ -121,7 +121,7 @@ class RoomConfigScreenCommand(
             client.gui.setOverlayMessage(Component.translatable(MinecraftMessageKeys.PLAYER_NOT_IN_ANY_GAME), false)
             return
         }
-        client.setScreen(
+        client.setScreenAndShow(
             RoomScreen(
                 stateStore = stateStore,
                 characters = characters,

@@ -60,6 +60,6 @@ class SeatingSession internal constructor(
             SeatAssignmentResult.RIDING -> MinecraftSeatingKeys.RIDING
             SeatAssignmentResult.FAILED -> MinecraftSeatingKeys.FAILED
         }
-        if (key != null) player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.YELLOW), false)
+        if (key != null) player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.YELLOW))
     }
 }

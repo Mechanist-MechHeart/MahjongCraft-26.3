@@ -15,12 +15,13 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.PixelIc
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.RestartableMarqueeButtonWidget
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenRendering
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import kotlin.math.ceil
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 顯示初始或交易後的唯讀牌面，以及該筆結算保存的完整和牌手牌。
@@ -150,7 +151,7 @@ internal class HistoryRoundStateScreen(
      * @param mouseY 游標垂直座標。
      * @param delta 幀內插值。
      */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
         val round = currentRound()
@@ -199,7 +200,7 @@ internal class HistoryRoundStateScreen(
                 n = ((layout.contentBottom - layout.contentTop - 32) / LINE_HEIGHT).coerceAtLeast(1),
             )
             lines.forEachIndexed { index, line ->
-                context.drawString(font, line, layout.left + 8, layout.contentTop + 8 + index * LINE_HEIGHT, TEXT_COLOR)
+                context.text(font, line, layout.left + 8, layout.contentTop + 8 + index * LINE_HEIGHT, TEXT_COLOR)
             }
             if (status is HistoryBrowseStatus.Failed) {
                 val retryWidth = 80.coerceAtMost((layout.contentWidth - 16).coerceAtLeast(1))
@@ -219,7 +220,7 @@ internal class HistoryRoundStateScreen(
                     when (row) {
                         is Row.Line -> {
                             row.participant?.let { session.participants.render(it, context, layout.left + 8, y, 10, matchId = session.controller.state.value.summary?.detail?.summary?.matchId) }
-                            context.drawString(font, row.text, layout.left + row.indent, y, row.color)
+                            context.text(font, row.text, layout.left + row.indent, y, row.color)
                             if (hover) tooltip = listOf(row.fullText)
                         }
                         is Row.Group -> {
@@ -245,13 +246,13 @@ internal class HistoryRoundStateScreen(
                                 when (nested) {
                                     is Row.Line -> {
                                         nested.participant?.let { session.participants.render(it, context, layout.left + 16, nestedY, 10, matchId = session.controller.state.value.summary?.detail?.summary?.matchId) }
-                                        context.drawString(font, nested.text, layout.left + nested.indent + 8, nestedY, nested.color)
+                                        context.text(font, nested.text, layout.left + nested.indent + 8, nestedY, nested.color)
                                         if (nestedHover) tooltip = listOf(nested.fullText)
                                     }
                                     is Row.HandHeading -> {
                                         val textX = layout.left + nested.inset
                                         val textY = nestedY + (nested.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2
-                                        nested.label?.let { context.drawString(font, it, textX, textY, MUTED_COLOR) }
+                                        nested.label?.let { context.text(font, it, textX, textY, MUTED_COLOR) }
                                         val button = sortButton(nested.seat)
                                         button.message = nested.action
                                         button.width = nested.buttonWidth
@@ -281,7 +282,7 @@ internal class HistoryRoundStateScreen(
                                 PixelIcons.icon(context = context, icon = PixelIcon.OPEN_RIGHT, x = layout.left + 9, y = y + 4, color = ACCENT_COLOR)
                             }
                             font.split(label, (layout.contentWidth - 40).coerceAtLeast(1)).forEachIndexed { index, line ->
-                                context.drawString(font, line, layout.left + 22, y + 4 + index * LINE_HEIGHT, ACCENT_COLOR)
+                                context.text(font, line, layout.left + 22, y + 4 + index * LINE_HEIGHT, ACCENT_COLOR)
                             }
                             if (hover) tooltip = listOf(Component.translatable(if (row.expanded) MinecraftHistoryScreenKeys.STATE_WALL_COLLAPSE_TOOLTIP else MinecraftHistoryScreenKeys.STATE_WALL_EXPAND_TOOLTIP))
                             if (row.expanded) {
@@ -292,7 +293,7 @@ internal class HistoryRoundStateScreen(
                                     } else {
                                         Component.translatable(MinecraftHistoryScreenKeys.STATE_RESERVED, row.reservedCount)
                                     }
-                                    context.drawString(font, sectionLabel, layout.left + 16, nestedY, MUTED_COLOR)
+                                    context.text(font, sectionLabel, layout.left + 16, nestedY, MUTED_COLOR)
                                     nestedY += LINE_HEIGHT
                                     val nestedHover = !dragging && layout.containsCard(mouseX.toDouble(), mouseY.toDouble(), nestedY, nested.height)
                                     val hit = groups.render(context, nested.layout, state.tileCatalog, layout.left + 16, nestedY + 4, mouseX, mouseY, nested.taken, nested.markers, nested.notes, linkedTile, session.tileAppearance(state.identity.matchId))
@@ -532,7 +533,10 @@ internal class HistoryRoundStateScreen(
      * @param button 按鍵。
      * @return 是否處理。
      */
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (button == 0 && currentRound()?.stateStatus == HistoryBrowseStatus.Ready && layout.maximumScroll(readyHeight()) > 0 && layout.isOverScrollbar(mouseX, mouseY)) {
             dragging = true
             grabOffset = layout.grabOffset(readyHeight(), scroll, mouseY)
@@ -595,7 +599,10 @@ internal class HistoryRoundStateScreen(
      * @param button 按鍵。
      * @return 是否處理。
      */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         val handled = dragging && button == 0
         dragging = false
         return handled || super.mouseReleased(mouseX, mouseY, button)

@@ -1,7 +1,7 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.room
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.room.MinecraftRoomScreenKeys
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
@@ -25,7 +25,7 @@ internal class RoomExcludedParticipantsButton(
     /** 原版圖示只建立一次，不在每一幀建立 ItemStack。 */
     private val icon = ItemStack(Items.BARRIER)
 
-    override fun renderWidget(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val label = Component.translatable(MinecraftRoomScreenKeys.EXCLUDED_COUNT, count())
         tooltip = Tooltip.create(label)
         message = Component.empty()

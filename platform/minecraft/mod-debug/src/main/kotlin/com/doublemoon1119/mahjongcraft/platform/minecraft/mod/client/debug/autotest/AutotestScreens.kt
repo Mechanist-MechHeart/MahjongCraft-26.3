@@ -19,7 +19,7 @@ internal const val SCREEN_SETTLE_TICKS = 2
  * @param className 畫面類別名稱。
  * @return 在時限內出現時為 true。
  */
-internal suspend fun AutotestContext.waitForScreen(className: String): Boolean = waitUntil(SCREEN_TIMEOUT) { client.screen?.javaClass?.simpleName == className }
+internal suspend fun AutotestContext.waitForScreen(className: String): Boolean = waitUntil(SCREEN_TIMEOUT) { client.gui.screen()?.javaClass?.simpleName == className }
 
 /**
  * 按下目前畫面中文字含有指定翻譯鍵的第一個可按的按鈕，與玩家點擊相同。
@@ -50,7 +50,7 @@ internal fun AutotestContext.pressButtonShowing(text: String): Boolean {
  *
  * @return 按鈕。沒有畫面時為空。
  */
-internal fun AutotestContext.screenButtons(): List<AbstractButton> = client.screen?.let(::buttonsIn).orEmpty()
+internal fun AutotestContext.screenButtons(): List<AbstractButton> = client.gui.screen()?.let(::buttonsIn).orEmpty()
 
 /**
  * 元件與其子元件中的全部按鈕。

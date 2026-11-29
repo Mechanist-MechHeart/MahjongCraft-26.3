@@ -1,6 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
@@ -11,14 +11,14 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 object HudBeforeChatHook {
     /** 聊天欄之前的監聽器。 */
-    private val listeners = CopyOnWriteArrayList<(GuiGraphics) -> Unit>()
+    private val listeners = CopyOnWriteArrayList<(GuiGraphicsExtractor) -> Unit>()
 
     /**
      * 登記聊天欄之前的繪製。
      *
      * @param listener 收到本幀繪製環境的處理。
      */
-    fun addListener(listener: (GuiGraphics) -> Unit) {
+    fun addListener(listener: (GuiGraphicsExtractor) -> Unit) {
         listeners += listener
     }
 
@@ -28,7 +28,7 @@ object HudBeforeChatHook {
      * @param context 本幀繪製環境。
      */
     @JvmStatic
-    fun fire(context: GuiGraphics) {
+    fun fire(context: GuiGraphicsExtractor) {
         listeners.forEach { it(context) }
     }
 }

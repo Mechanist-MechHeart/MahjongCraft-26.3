@@ -9,7 +9,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Horizon
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.wrapLinesBalanced
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftHudKeys
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import org.joml.Vector3f
@@ -168,7 +168,7 @@ internal fun decisionPanelLayout(
  * @param drawTile 在指定左上角畫出一張預覽尺寸的牌面。
  * @param renderCardButtons 在裁切區內繪製卡片按鈕的回呼。
  */
-internal fun GuiGraphics.drawDecisionPanel(
+internal fun GuiGraphicsExtractor.drawDecisionPanel(
     renderer: Font,
     measured: MeasuredDecisionPanel,
     content: DecisionPanelContent,
@@ -236,7 +236,7 @@ internal fun GuiGraphics.drawDecisionPanel(
  * @param mouseY 游標垂直座標。
  * @param drawTile 在指定左上角繪製預覽牌面的回呼。
  */
-private fun GuiGraphics.drawDecisionCard(
+private fun GuiGraphicsExtractor.drawDecisionCard(
     renderer: Font,
     layout: DecisionCardLayout,
     card: DecisionCard,
@@ -290,7 +290,7 @@ private fun GuiGraphics.drawDecisionCard(
  * @param centerX 指標中心的水平座標。
  * @param top 指標最上方的垂直座標。
  */
-private fun GuiGraphics.drawClaimedTileMarker(centerX: Int, top: Int) {
+private fun GuiGraphicsExtractor.drawClaimedTileMarker(centerX: Int, top: Int) {
     ClaimedTileMarker.ROW_WIDTHS.forEachIndexed { row, width ->
         val left = centerX - width / 2
         fill(left, top + row, left + width, top + row + 1, ClaimedTileMarker.COLOR)

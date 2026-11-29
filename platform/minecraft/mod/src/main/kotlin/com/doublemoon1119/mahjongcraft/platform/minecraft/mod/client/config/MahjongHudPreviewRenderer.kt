@@ -28,7 +28,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.game.drawDe
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.RestartableMarqueeButtonWidget
 import com.mojang.blaze3d.systems.RenderSystem
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import kotlin.time.Duration.Companion.seconds
 
@@ -87,7 +87,7 @@ class MahjongHudPreviewRenderer(
      * @param opacity 預覽的不透明度。
      */
     internal fun render(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         element: HudElement,
         scenario: HudPreviewScenario,
         layout: MahjongHudLayoutConfig,
@@ -145,12 +145,12 @@ class MahjongHudPreviewRenderer(
      * @param top 範圍上界。
      * @param width 範圍寬度。
      */
-    internal fun renderDecisionPanelAt(context: GuiGraphics, prompt: PlayerDecisionPromptDto, left: Int, top: Int, width: Int) {
+    internal fun renderDecisionPanelAt(context: GuiGraphicsExtractor, prompt: PlayerDecisionPromptDto, left: Int, top: Int, width: Int) {
         val layout = decisionLayout(prompt, width, MEASURE_HEIGHT, panelRatioY = 0.0)
-        context.pose().pushPose()
+        context.pose().pushMatrix()
         context.pose().translate(left.toDouble(), (top - layout.groupTop).toDouble(), 0.0)
         renderDecisionPanel(context, prompt, width, MEASURE_HEIGHT, panelRatioY = 0.0, opacity = 1f)
-        context.pose().popPose()
+        context.pose().popMatrix()
     }
 
     /**
@@ -164,7 +164,7 @@ class MahjongHudPreviewRenderer(
      * @param opacity 預覽不透明度。
      */
     private fun renderDecisionPanel(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         prompt: PlayerDecisionPromptDto,
         screenWidth: Int,
         screenHeight: Int,

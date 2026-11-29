@@ -8,11 +8,11 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.phys.EntityHitResult
 import kotlin.math.abs
@@ -153,7 +153,7 @@ class MahjongTileSelectionConfirmEntityRenderer(
     }
 
     /** 純文字顯示，不提供單一 texture。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongTileSelectionConfirmEntity): ResourceLocation = InventoryMenu.BLOCK_ATLAS
+    override fun getTextureLocation(entity: MahjongTileSelectionConfirmEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
 
     private companion object {
         /** 文字縮放。 */

@@ -317,8 +317,8 @@ class MahjongCraftClientBootstrap(
         MahjongChannels.tableOccupancy.registerClientReceiver(json) { payload ->
             stateStore.apply(payload)
             val client = Minecraft.getInstance()
-            if (!isShowingRoom(client.screen)) {
-                client.setScreen(
+            if (!isShowingRoom(client.gui.screen())) {
+                client.setScreenAndShow(
                     RoomScreen(
                         stateStore = stateStore,
                         characters = characterState,
@@ -358,8 +358,8 @@ class MahjongCraftClientBootstrap(
             automaticControlUpdateCoordinator.clearTable(tableId)
             handTileLayoutController.removeTable(tableId)
             val client = Minecraft.getInstance()
-            if (isShowingRoomForTable(client.screen, tableId)) {
-                client.setScreen(null)
+            if (isShowingRoomForTable(client.gui.screen(), tableId)) {
+                client.setScreenAndShow(null)
             }
         }
         MahjongChannels.privateHandOrder.registerClientReceiver(json, handTileLayoutController::receive)

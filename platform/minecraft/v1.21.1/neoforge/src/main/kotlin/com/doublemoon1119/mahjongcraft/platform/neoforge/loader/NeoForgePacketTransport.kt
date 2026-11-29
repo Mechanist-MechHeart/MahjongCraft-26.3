@@ -3,7 +3,7 @@ package com.doublemoon1119.mahjongcraft.platform.neoforge.loader
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ChannelDirection
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.PacketTransport
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.neoforged.neoforge.network.PacketDistributor
@@ -15,16 +15,16 @@ import net.neoforged.neoforge.network.PacketDistributor
  * 忽略不認得的封包效果相同。
  */
 object NeoForgePacketTransport : PacketTransport {
-    override fun declareChannel(channelId: ResourceLocation, direction: ChannelDirection) {
+    override fun declareChannel(channelId: Identifier, direction: ChannelDirection) {
         NeoForgeChannelPayloads.declare(channelId, direction)
     }
 
-    override fun sendToPlayer(player: ServerPlayer, channelId: ResourceLocation, buf: FriendlyByteBuf) {
+    override fun sendToPlayer(player: ServerPlayer, channelId: Identifier, buf: FriendlyByteBuf) {
         if (!player.connection.hasChannel(channelId)) return
         PacketDistributor.sendToPlayer(player, NeoForgeChannelPayloads.wrap(channelId, buf))
     }
 
-    override fun registerServerReceiver(channelId: ResourceLocation, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit) {
+    override fun registerServerReceiver(channelId: Identifier, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit) {
         NeoForgeChannelPayloads.registerServerReceiver(channelId) { context, buf ->
             // 送往伺服器的封包一定來自伺服器上的玩家。
             val player = context.player() as ServerPlayer

@@ -24,9 +24,9 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.LightTexture
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.network.chat.Component
 import org.joml.Matrix4f
 import kotlin.math.roundToInt
@@ -59,7 +59,7 @@ class MahjongTileFaceRenderer(
      * @param appearance 公開規則指定的牌組外觀，不依隱藏牌種選擇。
      */
     fun renderGui(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         assetKey: String,
         x: Int,
         y: Int,
@@ -72,7 +72,7 @@ class MahjongTileFaceRenderer(
             renderUprightGui(context, assetKey, x, y, width, height, appearance)
             return
         }
-        context.pose().pushPose()
+        context.pose().pushMatrix()
         if (orientation == DecisionTileOrientationDto.ROTATED_RIGHT) {
             context.pose().translate((x + height).toDouble(), y.toDouble(), 0.0)
             context.pose().mulPose(Axis.ZP.rotationDegrees(90f))
@@ -81,7 +81,7 @@ class MahjongTileFaceRenderer(
             context.pose().mulPose(Axis.ZP.rotationDegrees(-90f))
         }
         renderUprightGui(context, assetKey, 0, 0, width, height, appearance)
-        context.pose().popPose()
+        context.pose().popMatrix()
     }
 
     /**
@@ -253,7 +253,7 @@ class MahjongTileFaceRenderer(
      * @param appearance 公開規則指定的牌組外觀。
      */
     private fun renderUprightGui(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         assetKey: String,
         x: Int,
         y: Int,
@@ -296,12 +296,12 @@ class MahjongTileFaceRenderer(
      * @param height 牌面高度。
      * @param alignRight 是否靠右側對齊。
      */
-    private fun renderGuiLabel(context: GuiGraphics, label: TileLabelText, x: Int, y: Int, width: Int, height: Int, alignRight: Boolean) {
+    private fun renderGuiLabel(context: GuiGraphicsExtractor, label: TileLabelText, x: Int, y: Int, width: Int, height: Int, alignRight: Boolean) {
         val renderer = Minecraft.getInstance().font
         val metrics = tileLabelMetrics(width.toFloat(), height.toFloat())
         val labelWidth = renderer.width(label.text) * metrics.scale
         val drawX = if (alignRight) x + width - metrics.marginX - labelWidth else x + metrics.marginX
-        context.pose().pushPose()
+        context.pose().pushMatrix()
         context.pose().translate(drawX.toDouble(), (y + metrics.marginY).toDouble(), LABEL_Z)
         context.pose().scale(metrics.scale, metrics.scale, 1f)
         drawLabelWithOutline(
@@ -313,7 +313,7 @@ class MahjongTileFaceRenderer(
             consumers = context.bufferSource(),
             light = LightTexture.FULL_BRIGHT,
         )
-        context.pose().popPose()
+        context.pose().popMatrix()
         // 與原版繪製文字相同，立即送出暫存的文字，讓標籤套用目前的裁切範圍與繪製順序。
         context.flush()
     }

@@ -9,7 +9,7 @@ import net.minecraft.nbt.CompoundTag
 import net.minecraft.nbt.ListTag
 import net.minecraft.nbt.Tag
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.sounds.SoundSource
 import net.minecraft.world.entity.EntityType
@@ -173,7 +173,7 @@ abstract class AnimatedMahjongEntity<C>(
     /** 播放尚未過期且可由目前 Minecraft registry 解析的動畫聲音。 */
     private fun playAnimationSound(step: AnimationStep.PlaySound) {
         if (level().gameTime > step.expiresAtGameTime) return
-        val sound = ResourceLocation.tryParse(step.soundId)?.let { BuiltInRegistries.SOUND_EVENT.getOptional(it).orElse(null) }
+        val sound = Identifier.tryParse(step.soundId)?.let { BuiltInRegistries.SOUND_EVENT.getOptional(it).orElse(null) }
         if (sound == null) {
             if (unknownSoundIds.add(step.soundId)) {
                 logger.warn("Skipped unknown animation sound ID: {}", step.soundId)

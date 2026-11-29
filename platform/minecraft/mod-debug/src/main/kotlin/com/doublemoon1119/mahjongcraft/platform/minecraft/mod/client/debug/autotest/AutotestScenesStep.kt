@@ -76,7 +76,7 @@ internal object AutotestScenesStep : AutotestStep {
         val pon = context.waitForAction(BuiltInGameActionIds.PON)
         if (!context.check("Pon is offered", pon != null, context.offeredActions()) || pon == null) return
         // 與玩家右鍵自己的手牌相同，重新打開仍有效的選擇畫面。
-        context.client.setScreen(null)
+        context.client.setScreenAndShow(null)
         GlobalContext.get().get<PlayerDecisionHudController>().reopen()
         if (!context.check("The decision screen opens for the pon", context.waitForScreen("PlayerDecisionScreen"))) return
         context.waitTicks(SCREEN_SETTLE_TICKS)

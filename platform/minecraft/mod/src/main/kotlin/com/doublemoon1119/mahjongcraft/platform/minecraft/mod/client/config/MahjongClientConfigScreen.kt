@@ -23,11 +23,12 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.TabWidg
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.UnsavedChangesConfirmationScreen
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftMessageKeys
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 原生 MahjongCraft client 設定畫面。分開編輯本機設定與本局自動操作草稿，不接觸房間規則。
@@ -120,16 +121,16 @@ class MahjongClientConfigScreen(
     override fun onClose() {
         if (automaticDraft.state().pending) return
         if (!hasChanges()) {
-            minecraft?.setScreen(parent)
+            minecraft?.setScreenAndShow(parent)
         } else {
-            minecraft?.setScreen(
+            minecraft?.setScreenAndShow(
                 UnsavedChangesConfirmationScreen(
                     previousScreen = this,
                     onApply = {
-                        minecraft?.setScreen(this)
+                        minecraft?.setScreenAndShow(this)
                         applyDraft(closeAfterSave = true)
                     },
-                    onDiscard = { minecraft?.setScreen(parent) },
+                    onDiscard = { minecraft?.setScreenAndShow(parent) },
                     changesPreview = differenceText(),
                 ),
             )
@@ -157,7 +158,7 @@ class MahjongClientConfigScreen(
                 val result = automaticDraft.applyCompletion(completion)
                 automaticError = if (result?.accepted == true) null else completion.result.toAutomaticControlError()
                 if (result?.closeAfterAcceptance == true) {
-                    minecraft?.setScreen(parent)
+                    minecraft?.setScreenAndShow(parent)
                     return
                 }
                 rebuild()
@@ -166,7 +167,7 @@ class MahjongClientConfigScreen(
         refreshButtons()
     }
 
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
         val layout = layout()
@@ -197,7 +198,13 @@ class MahjongClientConfigScreen(
         return super.mouseWheelScrolled(mouseX, mouseY, amount)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         val layout = layout()
         val scrollbar = layout.scrollbar(rows().size, rowScroll.index)
         if (button == 0 && scrollbar.maximumScroll > 0 && layout.isOverScrollbar(mouseX, mouseY)) {
@@ -207,7 +214,13 @@ class MahjongClientConfigScreen(
         return super.mouseClicked(mouseX, mouseY, button)
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (rowScroll.dragging && button == 0) {
             if (rowScroll.dragTo(mouseY, layout().scrollbar(rows().size, rowScroll.index))) rebuild()
             return true
@@ -215,7 +228,13 @@ class MahjongClientConfigScreen(
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         rowScroll.endDrag()
         return super.mouseReleased(mouseX, mouseY, button)
     }
@@ -392,7 +411,7 @@ class MahjongClientConfigScreen(
             refreshButtons()
             return false
         }
-        if (closeAfterSave) minecraft?.setScreen(parent) else rebuild()
+        if (closeAfterSave) minecraft?.setScreenAndShow(parent) else rebuild()
         return true
     }
 
@@ -472,7 +491,7 @@ class MahjongClientConfigScreen(
      * @param mouseY 游標垂直座標。
      * @return 游標下被截斷的文字全文。游標不在被截斷的文字上時為 null。
      */
-    private fun renderFieldLabels(context: GuiGraphics, layout: FormScreenLayout, mouseX: Int, mouseY: Int): Component? {
+    private fun renderFieldLabels(context: GuiGraphicsExtractor, layout: FormScreenLayout, mouseX: Int, mouseY: Int): Component? {
         var hoveredLabel: Component? = null
         rows().drop(rowScroll.index).take(layout.visibleFieldCount).forEachIndexed { index, row ->
             val rowTop = layout.fieldRowTop(index)
@@ -514,7 +533,7 @@ class MahjongClientConfigScreen(
      * @param mouseX 游標水平座標。
      * @param mouseY 游標垂直座標。
      */
-    private fun renderStatus(context: GuiGraphics, layout: FormScreenLayout, mouseX: Int, mouseY: Int) {
+    private fun renderStatus(context: GuiGraphicsExtractor, layout: FormScreenLayout, mouseX: Int, mouseY: Int) {
         val remote = automaticDraft.state()
         val error = ScreenRendering.ERROR_TEXT_COLOR
         val (status, color) = when {
@@ -567,7 +586,7 @@ class MahjongClientConfigScreen(
                 name = Component.translatable(MinecraftClientConfigScreenKeys.EDIT_HUD_LAYOUT),
                 description = Component.translatable(MinecraftClientConfigScreenKeys.EDIT_HUD_LAYOUT_DESCRIPTION),
                 activate = {
-                    minecraft?.setScreen(
+                    minecraft?.setScreenAndShow(
                         MahjongHudLayoutEditorScreen(
                             parent = this,
                             initialLayout = currentDraft().hudLayout,

@@ -49,7 +49,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.MahjongPlayerInf
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.components.events.GuiEventListener
@@ -65,6 +65,8 @@ import net.minecraft.world.phys.AABB
 import java.util.UUID
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.KeyEvent
 
 /**
  * 空桌、等待房間與進行中對局共用的桌級畫面。
@@ -191,7 +193,7 @@ class RoomScreen(
                     y = FormScreenLayout.PAGE_SWITCH_Y,
                     count = { stateStore.roomSnapshot(tableId)?.excludedPlayerIds?.size ?: 0 },
                     open = {
-                        minecraft?.setScreen(
+                        minecraft?.setScreenAndShow(
                             RoomExcludedParticipantsScreen(
                                 parent = this,
                                 readRoom = { stateStore.roomSnapshot(tableId) },
@@ -423,7 +425,7 @@ class RoomScreen(
         aiStrategyNames.find(key)?.let(Component::translatable) ?: Component.literal(key)
     } ?: Component.literal("AI")
 
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
         ScreenRendering.title(context, font, title, width)
@@ -466,7 +468,13 @@ class RoomScreen(
         return super.mouseWheelScrolled(mouseX, mouseY, amount)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
         if (page == Page.SETTINGS && settingsPage.mouseClicked(mouseX, mouseY, button)) return true
         if (page == Page.ROOM && button == 0) {
@@ -494,7 +502,13 @@ class RoomScreen(
         return super.mouseClicked(mouseX, mouseY, button)
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (page == Page.SETTINGS && settingsPage.mouseDragged(mouseY, button)) return true
         val draggedPlayer = playingInfoDragPlayer
@@ -515,7 +529,13 @@ class RoomScreen(
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         settingsPage.mouseReleased()
         playingInfoDragPlayer?.let { infoScroll(it).endDrag() }
         playingInfoDragPlayer = null
@@ -528,7 +548,13 @@ class RoomScreen(
         if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    override fun keyPressed(event: KeyEvent): Boolean {
+
+        val keyCode = event.key()
+
+        val scanCode = 0
+
+        val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
         return super.keyPressed(keyCode, scanCode, modifiers)
     }
@@ -613,14 +639,14 @@ class RoomScreen(
      * @param mouseX 游標水平座標。
      * @param mouseY 游標垂直座標。
      */
-    private fun renderRoom(context: GuiGraphics, mouseX: Int, mouseY: Int) {
+    private fun renderRoom(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int) {
         val table = stateStore.tableOccupancy(tableId) ?: return
         when (table.occupancy) {
-            TableOccupancyDto.VACANT -> context.drawCenteredString(font, Component.translatable(MinecraftRoomScreenKeys.EMPTY), width / 2, 70, 0xFFFFFF)
+            TableOccupancyDto.VACANT -> context.centeredText(font, Component.translatable(MinecraftRoomScreenKeys.EMPTY), width / 2, 70, 0xFFFFFF)
             TableOccupancyDto.GAME -> {
                 renderPlayingMembers(context, mouseX, mouseY)
                 val grid = playingGrid()
-                context.drawCenteredString(
+                context.centeredText(
                     font,
                     fitClientText(font, Component.translatable(MinecraftRoomScreenKeys.PLAYING), grid.contentRight - grid.contentLeft),
                     width / 2,
@@ -651,7 +677,7 @@ class RoomScreen(
      * @param mouseY 游標垂直座標，用於模型預覽朝向。
      */
     private fun renderPlayingMembers(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
     ) {
@@ -666,7 +692,7 @@ class RoomScreen(
             context.fill(x + 2, y, x + grid.cardWidth - RoomMemberGridLayout.CARD_RIGHT_INSET, y + grid.cardHeight, CardBackground.COLOR)
             val infoTop = grid.infoTop(gridRow)
             renderMemberAppearance(context, player.playerId, player.isAi, figureArea(grid, x, y, infoTop), mouseX, mouseY)
-            context.drawCenteredString(
+            context.centeredText(
                 font,
                 fitClientText(font, Component.literal(playerInfoDisplayName(player) { id -> displayNames.resolve(tableId, id.toString(), true) }), grid.cardWidth - 12),
                 x + grid.cardWidth / 2,
@@ -679,7 +705,7 @@ class RoomScreen(
             val scrollable = grid.maximumInfoScroll(rows.size) > 0
             val textWidth = grid.cardWidth - 12 - if (scrollable) INFO_SCROLLBAR_RESERVED_WIDTH * 2 else 0
             rows.drop(scroll.index).take(grid.visibleInfoRows).forEachIndexed { infoRowIndex, row ->
-                context.drawCenteredString(
+                context.centeredText(
                     font,
                     fitClientText(font, row.first, textWidth),
                     x + grid.cardWidth / 2,
@@ -748,7 +774,7 @@ class RoomScreen(
      * @param mouseY 游標垂直座標，用於模型預覽朝向。
      */
     private fun renderMembers(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         playerIds: List<Uuid>,
         aiIds: Set<Uuid>,
         memberStatus: MemberStatus,
@@ -767,7 +793,7 @@ class RoomScreen(
             val ai = playerId in aiIds
             val statusTop = grid.statusTop(row)
             renderMemberAppearance(context, playerId, ai, figureArea(grid, x, y, statusTop), mouseX, mouseY)
-            context.drawCenteredString(
+            context.centeredText(
                 font,
                 fitClientText(font, memberName(playerId, ai), grid.cardWidth - 12),
                 x + grid.cardWidth / 2,
@@ -785,7 +811,7 @@ class RoomScreen(
             }
             status?.let {
                 val highlighted = memberStatus is MemberStatus.Waiting && playerId in memberStatus.readyPlayerIds
-                context.drawCenteredString(font, it, x + grid.cardWidth / 2, statusTop, if (highlighted) 0x88FF88 else 0xAAAAAA)
+                context.centeredText(font, it, x + grid.cardWidth / 2, statusTop, if (highlighted) 0x88FF88 else 0xAAAAAA)
             }
         }
         renderMemberGridScrollbar(context, grid)
@@ -802,7 +828,7 @@ class RoomScreen(
      * @param mouseY 游標垂直座標，用於模型朝向。
      */
     private fun renderMemberAppearance(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         playerId: Uuid,
         ai: Boolean,
         area: RoomFigureArea,
@@ -868,7 +894,7 @@ class RoomScreen(
      * @param context 畫面繪製情境。
      * @param grid 成員卡片版面幾何。
      */
-    private fun renderMemberGridScrollbar(context: GuiGraphics, grid: RoomMemberGridLayout) {
+    private fun renderMemberGridScrollbar(context: GuiGraphicsExtractor, grid: RoomMemberGridLayout) {
         if (grid.scrollbar.maximumScroll == 0) return
         VerticalScrollbar.render(context, grid.scrollbarLeft, grid.scrollbar)
     }
@@ -898,7 +924,7 @@ class RoomScreen(
      * @param isAi 是否使用 AI 外觀。
      * @param area 卡片上畫人物的範圍與放大倍數。
      */
-    private fun renderPortrait(context: GuiGraphics, playerId: Uuid, isAi: Boolean, area: RoomFigureArea) {
+    private fun renderPortrait(context: GuiGraphicsExtractor, playerId: Uuid, isAi: Boolean, area: RoomFigureArea) {
         if (area.portraitSize == 0) return
         portraitRenderer.render(
             playerId = playerId,
@@ -993,7 +1019,7 @@ class RoomScreen(
 
     /** 關閉整個 RoomScreen，不套用設定頁的階層式 Esc 行為。 */
     private fun closeEntireScreen() {
-        minecraft?.setScreen(null)
+        minecraft?.setScreenAndShow(null)
     }
 
     /** 在目前輸入事件完成後安全重建 widgets，避免舊 widget 被重新設為 focus。 */
@@ -1021,11 +1047,11 @@ class RoomScreen(
         }
 
         override fun openScreen(screen: Screen) {
-            minecraft?.setScreen(screen)
+            minecraft?.setScreenAndShow(screen)
         }
 
         override fun openRuleCatalogue(context: RuleCatalogueBrowseContext) {
-            minecraft?.setScreen(ruleCatalogue.createScreen(context = context, exit = RoomRuleCatalogueExit(this@RoomScreen)))
+            minecraft?.setScreenAndShow(ruleCatalogue.createScreen(context = context, exit = RoomRuleCatalogueExit(this@RoomScreen)))
         }
 
         override fun currentConfig(): GameConfig? = this@RoomScreen.currentConfig()

@@ -3,7 +3,7 @@ package com.doublemoon1119.mahjongcraft.platform.forge.mixin;
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ModelLoadings;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.UnbakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -24,11 +24,11 @@ public abstract class ModelBakeryMixin {
      * @param model 未烘焙模型。
      */
     @Shadow
-    protected abstract void cacheAndQueueDependencies(ResourceLocation id, UnbakedModel model);
+    protected abstract void cacheAndQueueDependencies(Identifier id, UnbakedModel model);
 
     /** 程式提供模型時改用它，並略過讀取模型檔。 */
     @Inject(method = "loadModel", at = @At("HEAD"), cancellable = true)
-    private void mahjongcraft$resolveProvidedModel(ResourceLocation id, CallbackInfo callbackInfo) {
+    private void mahjongcraft$resolveProvidedModel(Identifier id, CallbackInfo callbackInfo) {
         UnbakedModel model = ModelLoadings.resolve(id);
         if (model != null) {
             cacheAndQueueDependencies(id, model);

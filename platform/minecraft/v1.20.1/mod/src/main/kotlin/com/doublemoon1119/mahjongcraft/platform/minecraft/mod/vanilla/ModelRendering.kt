@@ -4,7 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import net.minecraft.client.model.Model
 import net.minecraft.client.model.geom.ModelPart
-import net.minecraft.util.FastColor
+import net.minecraft.util.ARGB
 
 // 以一個 ARGB 顏色繪製模型，名稱與參數與新版 Minecraft 相同。
 
@@ -35,16 +35,16 @@ fun Model.renderToBuffer(pose: PoseStack, buffer: VertexConsumer, light: Int, ov
 }
 
 /** ARGB 顏色中 0 到 1 的紅色。 */
-private fun red(color: Int): Float = FastColor.ARGB32.red(color) / CHANNEL_MAX
+private fun red(color: Int): Float = ARGB.ARGB32.red(color) / CHANNEL_MAX
 
 /** ARGB 顏色中 0 到 1 的綠色。 */
-private fun green(color: Int): Float = FastColor.ARGB32.green(color) / CHANNEL_MAX
+private fun green(color: Int): Float = ARGB.ARGB32.green(color) / CHANNEL_MAX
 
 /** ARGB 顏色中 0 到 1 的藍色。 */
-private fun blue(color: Int): Float = FastColor.ARGB32.blue(color) / CHANNEL_MAX
+private fun blue(color: Int): Float = ARGB.ARGB32.blue(color) / CHANNEL_MAX
 
 /** ARGB 顏色中 0 到 1 的不透明度。 */
-private fun alpha(color: Int): Float = FastColor.ARGB32.alpha(color) / CHANNEL_MAX
+private fun alpha(color: Int): Float = ARGB.ARGB32.alpha(color) / CHANNEL_MAX
 
 /** 顏色分量的最大值。 */
 private const val CHANNEL_MAX = 255f

@@ -32,7 +32,7 @@ internal object AutotestEnterWorldStep : AutotestStep {
     override suspend fun run(context: AutotestContext) {
         val client = context.client
         AutotestWorld.createAndEnter(client)
-        val entered = context.waitUntil(ENTER_TIMEOUT) { client.level != null && client.player != null && client.screen == null && client.overlay == null }
+        val entered = context.waitUntil(ENTER_TIMEOUT) { client.level != null && client.player != null && client.gui.screen() == null && client.overlay == null }
         if (!context.check("Entered the test world", entered, if (entered) null else "Not in the world after $ENTER_TIMEOUT")) return
         context.check("Player is in creative mode", client.gameMode?.playerMode?.isCreative == true)
         // 固定的白天與天氣讓每次截圖的光線相同；不讓生物生成、方塊隨機變化或火焰蔓延改變畫面；關掉指令回饋與進度公告，避免

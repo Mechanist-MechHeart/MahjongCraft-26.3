@@ -14,12 +14,12 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.ruler.MahjongRulerDime
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.blaze3d.vertex.VertexConsumer
 import com.mojang.math.Axis
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 /**
  * 把牌尺畫成半透明的純色長方條，長邊與放置者的視線垂直，依擺法平放或豎放，底面貼齊實體位置。
@@ -58,7 +58,7 @@ class MahjongRulerEntityRenderer(
     }
 
     /** 牌尺使用一張純白貼圖，顏色由頂點決定。 */
-    override fun getTextureLocation(entity: MahjongRulerEntity): ResourceLocation = TEXTURE
+    override fun getTextureLocation(entity: MahjongRulerEntity): Identifier = TEXTURE
 
     /**
      * 一次繪製用的長方條。六個面都以外側為正面。
@@ -120,7 +120,7 @@ class MahjongRulerEntityRenderer(
 
     private companion object {
         /** 牌尺的純白貼圖。 */
-        val TEXTURE: ResourceLocation = resourceId(MinecraftModMetadata.MOD_ID, "textures/entity/mahjong_ruler.png")
+        val TEXTURE: Identifier = resourceId(MinecraftModMetadata.MOD_ID, "textures/entity/mahjong_ruler.png")
 
         /** 長邊的一端。 */
         const val X0: Float = (-MahjongRulerDimensions.LENGTH / 2.0).toFloat()

@@ -5,11 +5,11 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongDice
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.registry.ModItems
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
@@ -80,7 +80,7 @@ class MahjongDiceEntityRenderer(
     }
 
     /** ItemRenderer 自行解析材質，因此 entity renderer 不提供單一 texture。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: MahjongDiceEntity): ResourceLocation = InventoryMenu.BLOCK_ATLAS
+    override fun getTextureLocation(entity: MahjongDiceEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
 
     companion object {
         /** 舊模型由 `10/16 block` 縮放成 `0.125 block` 所需比例。 */

@@ -8,7 +8,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationReg
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 /**
  * 使用正式呈現介面重建開發情境的完整桌面。呼叫端須切換至伺服器主執行緒。
@@ -33,7 +33,7 @@ class DebugGameScenarioPresentationSynchronizer(
     fun synchronize(result: DebugGameScenarioResult) {
         val game = result.game
         val location = requireNotNull(tableLocationRegistry.get(game.id)?.location) { "No table location for debug scenario" }
-        val dimensionId = requireNotNull(ResourceLocation.tryParse(location.dimensionId)) { "Invalid table dimension ID" }
+        val dimensionId = requireNotNull(Identifier.tryParse(location.dimensionId)) { "Invalid table dimension ID" }
         val worldKey = ResourceKey.create(Registries.DIMENSION, dimensionId)
         val world = requireNotNull(serverHolder.current()?.getLevel(worldKey)) { "Table world is not loaded" }
         presentationCleaner.clear(world, game.id, BlockPos(location.x, location.y, location.z))

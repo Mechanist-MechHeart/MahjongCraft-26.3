@@ -61,12 +61,12 @@ internal class ShowcaseClientRunner(private val mode: ShowcaseMode) {
     fun register(events: ClientEvents) {
         events.onClientTickEnd { client ->
             // 與自動測試相同：不經過 Gradle 啟動時，第一次啟動的無障礙設定引導仍會出現，略過它並記下已完成。
-            if (!started && client.screen is AccessibilityOnboardingScreen && client.overlay == null) {
+            if (!started && client.gui.screen() is AccessibilityOnboardingScreen && client.overlay == null) {
                 client.options.onboardAccessibility = false
                 client.options.save()
-                client.setScreen(TitleScreen())
+                client.setScreenAndShow(TitleScreen())
             }
-            if (!started && client.screen is TitleScreen && client.overlay == null) {
+            if (!started && client.gui.screen() is TitleScreen && client.overlay == null) {
                 started = true
                 start(client)
             }

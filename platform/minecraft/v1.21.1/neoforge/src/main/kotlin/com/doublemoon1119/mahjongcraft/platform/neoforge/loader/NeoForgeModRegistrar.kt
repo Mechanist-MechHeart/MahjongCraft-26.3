@@ -5,7 +5,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.RegisteredE
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.RegistrationQueue
 import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.CreativeModeTab
 import net.neoforged.bus.api.EventPriority
 import net.neoforged.bus.api.IEventBus
@@ -19,7 +19,7 @@ import net.neoforged.neoforge.registries.RegisterEvent
  */
 class NeoForgeModRegistrar : ModRegistrar {
     /** 尚未寫入的項目與登記完成後的工作。 */
-    private val queue = RegistrationQueue<ResourceKey<out Registry<*>>, ResourceLocation>()
+    private val queue = RegistrationQueue<ResourceKey<out Registry<*>>, Identifier>()
 
     /**
      * 接上本 mod 的事件匯流排：登記事件時寫入項目，共通設定階段在主執行緒執行登記完成後的工作。
@@ -40,7 +40,7 @@ class NeoForgeModRegistrar : ModRegistrar {
 
     override fun <R : Any, T : R> register(
         registry: ResourceKey<out Registry<R>>,
-        id: ResourceLocation,
+        id: Identifier,
         factory: () -> T,
     ): RegisteredEntry<T> {
         val entry = NeoForgeRegisteredEntry<T>(id)
@@ -61,7 +61,7 @@ class NeoForgeModRegistrar : ModRegistrar {
  * @param T 登記的物件型別。
  * @property id 項目在登記表中的 ID，用於錯誤訊息。
  */
-private class NeoForgeRegisteredEntry<T : Any>(private val id: ResourceLocation) : RegisteredEntry<T> {
+private class NeoForgeRegisteredEntry<T : Any>(private val id: Identifier) : RegisteredEntry<T> {
     /** 寫入登記表的物件。寫入前為 null。 */
     @Volatile
     private var value: T? = null

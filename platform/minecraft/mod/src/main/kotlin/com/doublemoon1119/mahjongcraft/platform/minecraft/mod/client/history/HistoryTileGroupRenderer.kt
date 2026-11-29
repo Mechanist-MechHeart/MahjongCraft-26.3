@@ -13,7 +13,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TILE_BACK_PREVIEW
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileDisplayNameRegistry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.backAppearance
 import net.minecraft.ChatFormatting
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
 /**
@@ -51,7 +51,7 @@ internal class HistoryTileGroupRenderer(
      * @return 游標指向的牌與其提示，或 null。
      */
     fun render(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         layout: HistoryTileGroupLayout,
         catalog: List<TileFaceViewDto>,
         x: Int,
@@ -83,11 +83,11 @@ internal class HistoryTileGroupRenderer(
             if (isTaken) {
                 context.drawOutline(left, top, right, bottom, TAKEN_COLOR)
             } else {
-                context.pose().pushPose()
+                context.pose().pushMatrix()
                 context.pose().translate((x + placement.x).toDouble(), (y + placement.y).toDouble(), 0.0)
                 context.pose().scale(nominalWidth / BASE_WIDTH, nominalHeight / BASE_HEIGHT, 1f)
                 faces.renderGui(context, asset, 0, 0, BASE_WIDTH, BASE_HEIGHT, placement.orientation, tileAppearance)
-                context.pose().popPose()
+                context.pose().popMatrix()
             }
             // 色層只畫在這張牌自己的範圍內，不佔用牌與牌之間的間隔；折角畫在色層之上保持清楚。
             if (isLinkedClaimHighlight(placement.tile, linkedTile, isTaken, notes[placement.tile].orEmpty())) {
@@ -128,7 +128,7 @@ internal class HistoryTileGroupRenderer(
      * @param bottom 下界（不含）。
      * @param color ARGB 顏色。
      */
-    private fun GuiGraphics.drawOutline(
+    private fun GuiGraphicsExtractor.drawOutline(
         left: Int,
         top: Int,
         right: Int,

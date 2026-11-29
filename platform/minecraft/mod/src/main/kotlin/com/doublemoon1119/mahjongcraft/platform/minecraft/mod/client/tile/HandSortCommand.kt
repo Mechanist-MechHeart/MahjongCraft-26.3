@@ -45,7 +45,7 @@ class HandSortCommand(
     /** 切換開關、立即持久化並同步給伺服器，並在本地聊天欄回饋「切換前狀態 → 切換後狀態」。 */
     private fun toggle(): Int = when (val result = preferenceService.toggle()) {
         is ClientAutoSortHandPreferenceUpdateResult.Updated -> {
-            Minecraft.getInstance().player?.displayClientMessage(handSortToggledMessage(result.enabled), false)
+            Minecraft.getInstance().player?.sendSystemMessage(handSortToggledMessage(result.enabled))
             COMMAND_SUCCESS
         }
 

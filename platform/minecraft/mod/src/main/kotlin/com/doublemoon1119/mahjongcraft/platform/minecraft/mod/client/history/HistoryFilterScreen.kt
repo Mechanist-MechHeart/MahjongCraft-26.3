@@ -15,7 +15,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Restart
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenRendering
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import net.minecraft.ChatFormatting
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox
@@ -27,6 +27,8 @@ import org.lwjgl.glfw.GLFW
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.KeyEvent
 
 /**
  * 牌譜篩選子頁：一列一個條件，標籤在左、控制項在右，日期與名次的起訖放在同一列。輸入驗證失敗時保留最近一次
@@ -481,7 +483,13 @@ internal class HistoryFilterScreen(
         placeRows()
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
         val layout = layout
         val scrollbar = layout.scrollbar(fieldCount = rows().size, scrollIndex = scrollIndex)
@@ -495,7 +503,10 @@ internal class HistoryFilterScreen(
     }
 
     /** 規則清單展開時不將拖曳傳遞至背景控制項。拖曳捲軸時逐列捲動。 */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (scrollDragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             scrollTo(layout.scrollbar(fieldCount = rows().size, scrollIndex = scrollIndex).scrollIndexFor(mouseY, scrollGrabOffset))
@@ -505,7 +516,10 @@ internal class HistoryFilterScreen(
     }
 
     /** 規則清單展開時不將放開滑鼠事件傳遞至背景控制項。放開左鍵時結束拖曳。 */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (scrollDragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             scrollDragging = false
@@ -514,7 +528,7 @@ internal class HistoryFilterScreen(
         return super.mouseReleased(mouseX, mouseY, button)
     }
 
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
         ScreenRendering.title(context, font, title, width)
@@ -526,12 +540,12 @@ internal class HistoryFilterScreen(
             val rowTop = layout.fieldRowTop(visibleIndex)
             layout.fieldStripe(visibleIndex).renderIfStriped(context, index)
             val label = HistoryScreenText.trim(Component.translatable(rowLabelKey(row)).string, layout.labelWidth, font::width)
-            context.drawString(font, Component.literal(label), layout.contentLeft, layout.fieldLabelY(rowTop), if (rowHasError(row)) ERROR_COLOR else LABEL_COLOR)
+            context.text(font, Component.literal(label), layout.contentLeft, layout.fieldLabelY(rowTop), if (rowHasError(row)) ERROR_COLOR else LABEL_COLOR)
             val widgets = rowWidgets[row].orEmpty()
             if (widgets.size == 2) {
                 val dashX = layout.controlLeft + layout.controlWidth / 2 - font.width(RANGE_DASH) / 2
                 val controlY = layout.fieldControlY(rowTop)
-                context.drawString(font, RANGE_DASH, dashX, controlY + (FormScreenLayout.BUTTON_HEIGHT - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, LABEL_COLOR)
+                context.text(font, RANGE_DASH, dashX, controlY + (FormScreenLayout.BUTTON_HEIGHT - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, LABEL_COLOR)
             }
         }
         fields.forEach { (field, widget) -> widget.tooltip = Tooltip.create(inputTooltip(field)) }
@@ -557,7 +571,13 @@ internal class HistoryFilterScreen(
         if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    override fun keyPressed(event: KeyEvent): Boolean {
+
+        val keyCode = event.key()
+
+        val scanCode = 0
+
+        val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             session.backToList()

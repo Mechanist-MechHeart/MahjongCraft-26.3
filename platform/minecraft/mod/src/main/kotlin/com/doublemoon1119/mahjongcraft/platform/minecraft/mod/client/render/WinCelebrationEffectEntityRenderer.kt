@@ -5,10 +5,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.WinCelebrat
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.model.TridentModel
 import net.minecraft.client.model.geom.ModelLayers
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.inventory.InventoryMenu
 
 /**
@@ -43,5 +43,5 @@ class WinCelebrationEffectEntityRenderer(
     }
 
     /** 純色線段不使用材質。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: WinCelebrationEffectEntity): ResourceLocation = InventoryMenu.BLOCK_ATLAS
+    override fun getTextureLocation(entity: WinCelebrationEffectEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
 }

@@ -10,7 +10,7 @@ import com.google.gson.JsonParser
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.CreativeModeTab
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
@@ -25,7 +25,7 @@ import kotlin.test.fail
 /** 物品保存欄位以 mod 登記的資料元件存讀。 */
 class ItemStackFieldsTest {
     /** 登記時交出的資料元件 ID，依登記順序。 */
-    private val registeredIds = mutableListOf<ResourceLocation>()
+    private val registeredIds = mutableListOf<Identifier>()
 
     @BeforeTest
     fun registerFields() {
@@ -73,10 +73,10 @@ class ItemStackFieldsTest {
      *
      * @property ids 接收登記的資料元件 ID。
      */
-    private class RecordingRegistrar(private val ids: MutableList<ResourceLocation>) : ModRegistrar {
+    private class RecordingRegistrar(private val ids: MutableList<Identifier>) : ModRegistrar {
         override fun <R : Any, T : R> register(
             registry: ResourceKey<out Registry<R>>,
-            id: ResourceLocation,
+            id: Identifier,
             factory: () -> T,
         ): RegisteredEntry<T> {
             check(registry == Registries.DATA_COMPONENT_TYPE) { "Unexpected registry $registry" }

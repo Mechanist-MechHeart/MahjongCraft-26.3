@@ -3,7 +3,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ModRegistrar
 import net.minecraft.advancements.CriteriaTriggers
 import net.minecraft.advancements.CriterionTrigger
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 /**
  * 登記一個進度觸發器，讓進度檔可以用 [id] 引用它。
@@ -16,7 +16,7 @@ import net.minecraft.resources.ResourceLocation
  * @param factory 建立觸發器的函式。
  * @param onRegistered 觸發器寫入後帶著它呼叫。
  */
-fun <T : CriterionTrigger<*>> registerCriterion(registrar: ModRegistrar, id: ResourceLocation, factory: () -> T, onRegistered: (T) -> Unit) {
+fun <T : CriterionTrigger<*>> registerCriterion(registrar: ModRegistrar, id: Identifier, factory: () -> T, onRegistered: (T) -> Unit) {
     registrar.afterRegistration {
         val trigger = factory()
         check(trigger.id == id) { "Criterion trigger ${trigger.id} is registered as $id" }

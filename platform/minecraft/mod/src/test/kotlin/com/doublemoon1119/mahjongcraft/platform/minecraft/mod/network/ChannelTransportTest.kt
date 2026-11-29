@@ -8,7 +8,7 @@ import com.doublemoon1119.mahjongcraft.testing.flow.bundled.bundledNetworkJson
 import kotlinx.serialization.builtins.serializer
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import kotlin.test.BeforeTest
@@ -75,26 +75,26 @@ class ChannelTransportTest {
     /** 只記錄宣告的頻道。這些測試不經過伺服器端的收送。 */
     private class RecordingPacketTransport : PacketTransport {
         /** 依宣告順序記錄的頻道與方向。 */
-        val declared = mutableListOf<Pair<ResourceLocation, ChannelDirection>>()
+        val declared = mutableListOf<Pair<Identifier, ChannelDirection>>()
 
-        override fun declareChannel(channelId: ResourceLocation, direction: ChannelDirection) {
+        override fun declareChannel(channelId: Identifier, direction: ChannelDirection) {
             declared += channelId to direction
         }
 
-        override fun sendToPlayer(player: ServerPlayer, channelId: ResourceLocation, buf: FriendlyByteBuf) = error("Not used in these tests")
+        override fun sendToPlayer(player: ServerPlayer, channelId: Identifier, buf: FriendlyByteBuf) = error("Not used in these tests")
 
-        override fun registerServerReceiver(channelId: ResourceLocation, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit) = error("Not used in these tests")
+        override fun registerServerReceiver(channelId: Identifier, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit) = error("Not used in these tests")
     }
 
     /** 記錄用戶端送出的封包。 */
     private class RecordingClientPacketTransport : ClientPacketTransport {
         /** 依送出順序記錄的頻道與封包內容。 */
-        val sent = mutableListOf<Pair<ResourceLocation, FriendlyByteBuf>>()
+        val sent = mutableListOf<Pair<Identifier, FriendlyByteBuf>>()
 
-        override fun sendToServer(channelId: ResourceLocation, buf: FriendlyByteBuf) {
+        override fun sendToServer(channelId: Identifier, buf: FriendlyByteBuf) {
             sent += channelId to buf
         }
 
-        override fun registerClientReceiver(channelId: ResourceLocation, receiver: (ClientPacketListener, FriendlyByteBuf) -> Unit) = error("Not used in these tests")
+        override fun registerClientReceiver(channelId: Identifier, receiver: (ClientPacketListener, FriendlyByteBuf) -> Unit) = error("Not used in these tests")
     }
 }

@@ -1,14 +1,14 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader
 
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 
 /**
  * 載入器提供的封包收送方式中，伺服器與用戶端都會用到的部分。
  *
- * 每個頻道以 [ResourceLocation] 識別，封包內容是原始的 [FriendlyByteBuf]。
+ * 每個頻道以 [Identifier] 識別，封包內容是原始的 [FriendlyByteBuf]。
  */
 interface PacketTransport {
     /**
@@ -20,7 +20,7 @@ interface PacketTransport {
      * @param channelId 頻道識別碼。
      * @param direction 頻道上的封包往哪個方向送。
      */
-    fun declareChannel(channelId: ResourceLocation, direction: ChannelDirection)
+    fun declareChannel(channelId: Identifier, direction: ChannelDirection)
 
     /**
      * 從伺服器送一個封包給玩家。
@@ -29,7 +29,7 @@ interface PacketTransport {
      * @param channelId 頻道識別碼。
      * @param buf 封包內容。
      */
-    fun sendToPlayer(player: ServerPlayer, channelId: ResourceLocation, buf: FriendlyByteBuf)
+    fun sendToPlayer(player: ServerPlayer, channelId: Identifier, buf: FriendlyByteBuf)
 
     /**
      * 登記伺服器收到這個頻道的封包時的處理。
@@ -40,5 +40,5 @@ interface PacketTransport {
      * @param channelId 頻道識別碼。
      * @param receiver 收到伺服器、送出封包的玩家與封包內容。
      */
-    fun registerServerReceiver(channelId: ResourceLocation, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit)
+    fun registerServerReceiver(channelId: Identifier, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit)
 }

@@ -4,10 +4,10 @@ import com.mojang.blaze3d.platform.Lighting
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.InventoryScreen
 import net.minecraft.client.renderer.LightTexture
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import org.joml.Quaternionf
@@ -29,7 +29,7 @@ import kotlin.math.roundToInt
  * @param entity 要畫的生物。
  */
 fun renderEntityFollowingLook(
-    context: GuiGraphics,
+    context: GuiGraphicsExtractor,
     centerX: Int,
     feetY: Int,
     scale: Int,

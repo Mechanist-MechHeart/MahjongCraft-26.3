@@ -9,12 +9,12 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.BuiltInMinecraftTileAppearances
 import com.mojang.blaze3d.vertex.PoseStack
 import com.mojang.math.Axis
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import kotlin.math.PI
@@ -205,9 +205,9 @@ class MahjongBotEntityRenderer(
         blockModelRenderer.renderModel(
             matrices.last(),
             if (alpha < 1f) {
-                AlphaVertexConsumer(consumers.getBuffer(RenderType.itemEntityTranslucentCull(InventoryMenu.BLOCK_ATLAS)), alpha)
+                AlphaVertexConsumer(consumers.getBuffer(RenderType.itemEntityTranslucentCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)), alpha)
             } else {
-                consumers.getBuffer(RenderType.entityCutout(InventoryMenu.BLOCK_ATLAS))
+                consumers.getBuffer(RenderType.entityCutout(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS))
             },
             null,
             model,
@@ -221,7 +221,7 @@ class MahjongBotEntityRenderer(
     }
 
     /** 牌體模型從方塊材質圖集選取自己的公開材質。 */
-    override fun getTextureLocation(entity: MahjongBotEntity): ResourceLocation = InventoryMenu.BLOCK_ATLAS
+    override fun getTextureLocation(entity: MahjongBotEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
 
     /**
      * 從關節向下延伸的方柱尺寸。各面材質由共用模型指定。
@@ -239,7 +239,7 @@ class MahjongBotEntityRenderer(
     /** 固定角色比例，不改變任何正式麻將牌模型尺寸。 */
     private companion object {
         /** 四肢模型繼承牌體圖集，六面都使用白色區域。 */
-        val LIMB_MODEL_ID: ResourceLocation = resourceId(BuiltInAiCharacters.TILE_MASCOT_LIMB_MODEL_ID)
+        val LIMB_MODEL_ID: Identifier = resourceId(BuiltInAiCharacters.TILE_MASCOT_LIMB_MODEL_ID)
 
         /** 牌體世界高度。 */
         const val BODY_HEIGHT: Float = 0.8f

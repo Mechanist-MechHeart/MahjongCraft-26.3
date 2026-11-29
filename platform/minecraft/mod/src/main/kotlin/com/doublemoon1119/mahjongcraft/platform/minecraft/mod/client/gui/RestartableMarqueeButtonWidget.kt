@@ -2,10 +2,11 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.fitClientText
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
 import net.minecraft.network.chat.Component
 import kotlin.time.Duration
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 文字過寬時捲動，並在游標每次重新進入後從頭播放的按鈕。
@@ -60,7 +61,7 @@ internal class RestartableMarqueeButtonWidget private constructor(
     /** 本次提示框播放起點的單調時鐘時間。 */
     private var tooltipStartedAt = Duration.ZERO
 
-    override fun renderContents(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun renderContents(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val originalMessage = message
         try {
             message = Component.empty()
@@ -89,7 +90,7 @@ internal class RestartableMarqueeButtonWidget private constructor(
         }
         val expanded = selectorExpanded?.invoke()
         if (expanded != null) renderSelectorArrow(context, expanded)
-        if (outlined || expanded == true) context.renderOutline(x, y, width, height, OUTLINE_COLOR)
+        if (outlined || expanded == true) context.outline(x, y, width, height, OUTLINE_COLOR)
     }
 
     /**
@@ -98,7 +99,7 @@ internal class RestartableMarqueeButtonWidget private constructor(
      * @param context 本幀繪製環境。
      * @param expanded 清單是否展開。展開時箭頭向上。
      */
-    private fun renderSelectorArrow(context: GuiGraphics, expanded: Boolean) {
+    private fun renderSelectorArrow(context: GuiGraphicsExtractor, expanded: Boolean) {
         PixelIcons.arrow(
             context = context,
             x = x + width - SELECTOR_ARROW_RIGHT_INSET - PixelIcons.ARROW_WIDTH,
@@ -110,7 +111,13 @@ internal class RestartableMarqueeButtonWidget private constructor(
 
     override fun clicked(mouseX: Double, mouseY: Double): Boolean = clickClip?.invoke(mouseX, mouseY) != false && super.clicked(mouseX, mouseY)
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (button != SECONDARY_MOUSE_BUTTON || !pressesOnSecondaryClick) return super.mouseClicked(mouseX, mouseY, button)
         if (!active || !visible || !clicked(mouseX, mouseY)) return false
         playDownSound(Minecraft.getInstance().soundManager)
@@ -128,7 +135,7 @@ internal class RestartableMarqueeButtonWidget private constructor(
      * @param text 欲繪製的文字。
      * @param hovered 游標是否位於按鈕上。
      */
-    private fun renderMessage(context: GuiGraphics, text: Component, hovered: Boolean) {
+    private fun renderMessage(context: GuiGraphicsExtractor, text: Component, hovered: Boolean) {
         val textRenderer = Minecraft.getInstance().font
         val padding = if (selectorExpanded == null) HORIZONTAL_PADDING else SELECTOR_TEXT_PADDING
         val availableWidth = (width - padding * 2).coerceAtLeast(1)
@@ -136,12 +143,12 @@ internal class RestartableMarqueeButtonWidget private constructor(
         val textY = y + (height - VANILLA_VISIBLE_TEXT_HEIGHT) / 2
         val color = if (active) 0xFFFFFF else 0xA0A0A0
         if (textWidth <= availableWidth) {
-            context.drawString(textRenderer, text, x + (width - textWidth) / 2, textY, color)
+            context.text(textRenderer, text, x + (width - textWidth) / 2, textY, color)
             return
         }
         if (!hovered) {
             val fitted = fitClientText(textRenderer, text, availableWidth)
-            context.drawString(textRenderer, fitted, x + (width - textRenderer.width(fitted)) / 2, textY, color)
+            context.text(textRenderer, fitted, x + (width - textRenderer.width(fitted)) / 2, textY, color)
             return
         }
 
@@ -149,7 +156,7 @@ internal class RestartableMarqueeButtonWidget private constructor(
         val elapsed = if (hovered) (measuringTimeNow() - hoverStartedAt).coerceAtLeast(Duration.ZERO) else Duration.ZERO
         val scrollX = MarqueeTiming.offset(elapsed, overflow)
         context.enableScissor(x + padding, y, x + width - padding, y + height)
-        context.drawString(textRenderer, text, x + padding - scrollX, textY, color)
+        context.text(textRenderer, text, x + padding - scrollX, textY, color)
         context.disableScissor()
     }
 

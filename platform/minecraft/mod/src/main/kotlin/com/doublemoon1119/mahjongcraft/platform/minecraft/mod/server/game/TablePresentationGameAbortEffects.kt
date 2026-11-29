@@ -24,7 +24,7 @@ import kotlinx.coroutines.withContext
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import kotlin.uuid.Uuid
@@ -136,7 +136,7 @@ class TablePresentationGameAbortEffects(
 
     /** 清除附近仍由該桌管理的暫時實體。桌子已消失時也允許移除舊呈現。 */
     private fun clearPresentation(server: MinecraftServer, tableId: Uuid, location: TableLocation) {
-        val dimension = ResourceLocation.tryParse(location.dimensionId)
+        val dimension = Identifier.tryParse(location.dimensionId)
         if (dimension == null) {
             logger.warn("Could not clear aborted game presentation gameId={}: invalid dimension {}", tableId, location.dimensionId)
             return

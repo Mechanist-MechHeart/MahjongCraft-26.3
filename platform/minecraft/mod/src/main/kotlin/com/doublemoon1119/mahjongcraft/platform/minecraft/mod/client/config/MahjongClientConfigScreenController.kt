@@ -107,17 +107,17 @@ class MahjongClientConfigScreenController(
             open(client, null)
         }
         while (openKeyBinding.consumeClick()) {
-            if (client.screen == null) {
+            if (client.gui.screen() == null) {
                 open(client, null)
             }
         }
         while (historyKeyBinding.consumeClick()) {
-            if (client.screen == null) {
+            if (client.gui.screen() == null) {
                 historyScreenController.openFromCommand()
             }
         }
         while (ruleCatalogueKeyBinding.consumeClick()) {
-            if (client.screen == null) {
+            if (client.gui.screen() == null) {
                 ruleCatalogueScreenController.openGeneral()
             }
         }
@@ -130,7 +130,7 @@ class MahjongClientConfigScreenController(
      * @param parent 返回目標。null 表示關回遊戲。
      */
     private fun open(client: Minecraft, parent: Screen?) {
-        client.setScreen(screen(parent))
+        client.setScreenAndShow(screen(parent))
     }
 
     /**

@@ -51,14 +51,14 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.seating.MahjongSeating
 import com.doublemoon1119.mahjongcraft.platform.minecraft.table.MahjongTableSeatLayout
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.ArrangedTile
 import com.mojang.authlib.GameProfile
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.LivingEntity
 import org.lwjgl.glfw.GLFW
 import java.util.Objects
@@ -70,6 +70,8 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.DurationUnit
 import kotlin.uuid.Uuid
 import kotlin.uuid.toJavaUuid
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.KeyEvent
 
 /**
  * 牌譜回放畫面：把一局的每一筆交易依序擺成牌桌場景，可以播放、暫停、逐筆前後移動、拖曳進度條與換局。
@@ -342,7 +344,7 @@ internal class HistoryReplayScreen(
      * @param mouseY 游標垂直座標。
      * @param delta 幀內插值。
      */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         advancePlayback()
         val now = measuringTimeNow()
@@ -518,7 +520,7 @@ internal class HistoryReplayScreen(
      * @param mouseX 游標水平座標。
      * @param mouseY 游標垂直座標。
      */
-    private fun renderScene(context: GuiGraphics, replay: HistoryBrowseReplayState?, mouseX: Int, mouseY: Int) {
+    private fun renderScene(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?, mouseX: Int, mouseY: Int) {
         val bounds = layout.scene
         context.fill(bounds.x, bounds.y, bounds.right, bounds.bottom, SCENE_BACKGROUND)
         val state = replay?.state
@@ -550,7 +552,7 @@ internal class HistoryReplayScreen(
             val lines = font.split(notice, (bounds.width - NOTICE_PADDING * 2).coerceAtLeast(1))
             val top = bounds.y + (bounds.height - lines.size * LINE_HEIGHT) / 2
             lines.forEachIndexed { index, line ->
-                context.drawCenteredString(font, line, bounds.x + bounds.width / 2, top + index * LINE_HEIGHT, TEXT_COLOR)
+                context.centeredText(font, line, bounds.x + bounds.width / 2, top + index * LINE_HEIGHT, TEXT_COLOR)
             }
             if (retryButton.visible) {
                 retryButton.x = bounds.x + (bounds.width - retryButton.width) / 2
@@ -968,7 +970,7 @@ internal class HistoryReplayScreen(
      * @param sound 聲音步驟。
      */
     private fun playSound(sound: AnimationStep.PlaySound) {
-        val event = ResourceLocation.tryParse(sound.soundId)?.let(BuiltInRegistries.SOUND_EVENT::get) ?: return
+        val event = Identifier.tryParse(sound.soundId)?.let(BuiltInRegistries.SOUND_EVENT::get) ?: return
         minecraft?.soundManager?.play(SimpleSoundInstance.forUI(event, sound.pitch, sound.volume))
     }
 
@@ -979,7 +981,7 @@ internal class HistoryReplayScreen(
      * @param replay 目前回放。
      * @param rows 整局的交易列。
      */
-    private fun renderCaption(context: GuiGraphics, replay: HistoryBrowseReplayState?, rows: List<TransactionRow>) {
+    private fun renderCaption(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?, rows: List<TransactionRow>) {
         val bounds = layout.caption
         replay ?: return
         val row = rows.getOrNull(replay.step - 1)
@@ -996,7 +998,7 @@ internal class HistoryReplayScreen(
         val line = font.substrByWidth(text, available)
         val lineWidth = font.width(line)
         val left = bounds.x + (bounds.width - lineWidth - tileSpace) / 2
-        context.drawString(font, Language.getInstance().getVisualOrder(line), left, bounds.y + (bounds.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, TEXT_COLOR)
+        context.text(font, Language.getInstance().getVisualOrder(line), left, bounds.y + (bounds.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, TEXT_COLOR)
         tile?.let { renderTile(context, it, left + lineWidth + TILE_GAP, bounds.y + (bounds.height - SMALL_TILE_HEIGHT) / 2) }
     }
 
@@ -1010,7 +1012,7 @@ internal class HistoryReplayScreen(
      * @param mouseY 游標垂直座標。
      * @return 游標指著的交易提示。沒有時為 null。
      */
-    private fun renderList(context: GuiGraphics, replay: HistoryBrowseReplayState?, rows: List<TransactionRow>, mouseX: Int, mouseY: Int): List<Component>? {
+    private fun renderList(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?, rows: List<TransactionRow>, mouseX: Int, mouseY: Int): List<Component>? {
         val bounds = layout.list
         replay ?: return null
         val contentHeight = rows.size * ROW_STEP
@@ -1028,17 +1030,17 @@ internal class HistoryReplayScreen(
             val hovered = mouseX >= bounds.x && mouseX < bounds.right && mouseY >= maxOf(top, bounds.y) && mouseY < minOf(top + ROW_HEIGHT, bounds.bottom)
             context.fill(bounds.x, top, bounds.right, top + ROW_HEIGHT, if (hovered) CardBackground.NEUTRAL_HOVER_COLOR else CardBackground.NEUTRAL_COLOR)
             val future = step > replay.step
-            context.drawString(font, font.substrByWidth(row.heading, bounds.width - ROW_PADDING * 2).let(Language.getInstance()::getVisualOrder), bounds.x + ROW_PADDING, top + ROW_PADDING, if (future) FUTURE_HEADING_COLOR else ACCENT_COLOR)
+            context.text(font, font.substrByWidth(row.heading, bounds.width - ROW_PADDING * 2).let(Language.getInstance()::getVisualOrder), bounds.x + ROW_PADDING, top + ROW_PADDING, if (future) FUTURE_HEADING_COLOR else ACCENT_COLOR)
             val tileSpace = if (row.tile != null) SMALL_TILE_WIDTH + TILE_GAP else 0
             val summary = row.summary?.let { font.substrByWidth(it, (bounds.width - ROW_PADDING * 2 - tileSpace).coerceAtLeast(1)) }
             val summaryY = top + ROW_PADDING + LINE_HEIGHT
-            summary?.let { context.drawString(font, Language.getInstance().getVisualOrder(it), bounds.x + ROW_PADDING, summaryY, if (future) FUTURE_TEXT_COLOR else TEXT_COLOR) }
+            summary?.let { context.text(font, Language.getInstance().getVisualOrder(it), bounds.x + ROW_PADDING, summaryY, if (future) FUTURE_TEXT_COLOR else TEXT_COLOR) }
             row.tile?.let { tile ->
                 val tileX = bounds.x + ROW_PADDING + (summary?.let(font::width) ?: 0) + TILE_GAP
                 renderTile(context, tile, tileX, summaryY - (SMALL_TILE_HEIGHT - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2)
             }
             row.marker?.let { context.fill(bounds.right - MARKER_STRIP_WIDTH, top, bounds.right, top + ROW_HEIGHT, OPAQUE or markerColor(it)) }
-            if (step == replay.step) context.renderOutline(bounds.x, top, bounds.width, ROW_HEIGHT, CURRENT_OUTLINE)
+            if (step == replay.step) context.outline(bounds.x, top, bounds.width, ROW_HEIGHT, CURRENT_OUTLINE)
             if (hovered) tooltip = listOfNotNull(row.heading, row.summary)
         }
         context.disableScissor()
@@ -1066,11 +1068,11 @@ internal class HistoryReplayScreen(
      *
      * @param context 繪製上下文。
      */
-    private fun renderSelectorLabels(context: GuiGraphics) {
+    private fun renderSelectorLabels(context: GuiGraphicsExtractor) {
         listOf(MinecraftHistoryScreenKeys.REPLAY_VIEW to layout.viewSelector, MinecraftHistoryScreenKeys.REPLAY_HAND to layout.handSelector).forEach { (key, bounds) ->
             val label = Component.translatable(key)
             val y = bounds.y + (bounds.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2
-            context.drawString(font, label, bounds.x - layout.selectorLabelWidth - LABEL_GAP, y, MUTED_COLOR)
+            context.text(font, label, bounds.x - layout.selectorLabelWidth - LABEL_GAP, y, MUTED_COLOR)
         }
     }
 
@@ -1079,10 +1081,10 @@ internal class HistoryReplayScreen(
      *
      * @param context 繪製上下文。
      */
-    private fun renderSpeedLabel(context: GuiGraphics) {
+    private fun renderSpeedLabel(context: GuiGraphicsExtractor) {
         val speed = layout.speedSelector()
         val speedLabel = Component.translatable(MinecraftHistoryScreenKeys.REPLAY_SPEED)
-        context.drawString(font, speedLabel, speed.x - LABEL_GAP - font.width(speedLabel), speed.y + (speed.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, faded(MUTED_COLOR))
+        context.text(font, speedLabel, speed.x - LABEL_GAP - font.width(speedLabel), speed.y + (speed.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, faded(MUTED_COLOR))
     }
 
     /**
@@ -1095,7 +1097,7 @@ internal class HistoryReplayScreen(
      * @param mouseY 游標垂直座標。
      * @return 游標指著進度條時那一步的說明。沒有時為 null。
      */
-    private fun renderProgress(context: GuiGraphics, replay: HistoryBrowseReplayState?, rows: List<TransactionRow>, mouseX: Int, mouseY: Int): List<Component>? {
+    private fun renderProgress(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?, rows: List<TransactionRow>, mouseX: Int, mouseY: Int): List<Component>? {
         val bounds = layout.progress
         val trackTop = bounds.y + (bounds.height - TRACK_HEIGHT) / 2
         context.fill(bounds.x, trackTop, bounds.right, trackTop + TRACK_HEIGHT, faded(TRACK_COLOR))
@@ -1132,14 +1134,14 @@ internal class HistoryReplayScreen(
      * @param context 繪製上下文。
      * @param replay 目前回放。
      */
-    private fun renderCounter(context: GuiGraphics, replay: HistoryBrowseReplayState?) {
+    private fun renderCounter(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?) {
         val stepCount = replay?.stepCount ?: return
         val text = Component.translatable(MinecraftHistoryScreenKeys.REPLAY_COUNTER, replay.step, stepCount - 1)
         val right = layout.speedSelector().x - LABEL_GAP * 2 - font.width(Component.translatable(MinecraftHistoryScreenKeys.REPLAY_SPEED))
         val available = (right - layout.counterX).coerceAtLeast(0)
         if (available <= 0) return
         val line = font.substrByWidth(text, available)
-        context.drawString(font, Language.getInstance().getVisualOrder(line), layout.counterX, layout.controls.y + (layout.controls.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, faded(TEXT_COLOR))
+        context.text(font, Language.getInstance().getVisualOrder(line), layout.counterX, layout.controls.y + (layout.controls.height - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2, faded(TEXT_COLOR))
     }
 
     /**
@@ -1148,7 +1150,7 @@ internal class HistoryReplayScreen(
      * @param context 繪製上下文。
      * @param replay 目前回放。
      */
-    private fun renderRoundNumber(context: GuiGraphics, replay: HistoryBrowseReplayState?) {
+    private fun renderRoundNumber(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?) {
         val bounds = HistoryPageFrame(windowWidth = width, windowHeight = height).footerSlot(1)
         HistoryPaging.renderRange(
             context = context,
@@ -1167,7 +1169,7 @@ internal class HistoryReplayScreen(
      * @param x 左界。
      * @param y 上界。
      */
-    private fun renderTile(context: GuiGraphics, tile: TileFaceViewDto, x: Int, y: Int) {
+    private fun renderTile(context: GuiGraphicsExtractor, tile: TileFaceViewDto, x: Int, y: Int) {
         val asset = tile.toHistoryAssetKey(registry = session.tileAssets, registries = session.networkRegistries)
         session.tileFaces.renderGui(context, asset, x, y, SMALL_TILE_WIDTH, SMALL_TILE_HEIGHT, appearance = session.tileAppearance())
     }
@@ -1393,7 +1395,10 @@ internal class HistoryReplayScreen(
      * @param button 按鍵。
      * @return 是否處理。
      */
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
         if (button == GLFW.GLFW_MOUSE_BUTTON_RIGHT && zoom > 1f && isOverScene(mouseX, mouseY)) {
             draggingPan = true
@@ -1455,7 +1460,7 @@ internal class HistoryReplayScreen(
      * @param mouseY 游標垂直座標。
      * @return 游標指著的內容提示。沒有時為 null。
      */
-    private fun renderSettlement(context: GuiGraphics, replay: HistoryBrowseReplayState?, mouseX: Int, mouseY: Int): List<Component>? {
+    private fun renderSettlement(context: GuiGraphicsExtractor, replay: HistoryBrowseReplayState?, mouseX: Int, mouseY: Int): List<Component>? {
         val scene = layout.scene
         val bottom = layout.controlBar?.y ?: scene.bottom
         val showing = animation == null && settlementCard.available(replay)
@@ -1526,7 +1531,10 @@ internal class HistoryReplayScreen(
      * @param deltaY 垂直位移。
      * @return 是否處理。
      */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (settlementCard.mouseDragged(mouseY)) return true
         val replay = session.controller.state.value.replay
         when {
@@ -1568,7 +1576,10 @@ internal class HistoryReplayScreen(
      * @param button 按鍵。
      * @return 是否處理。
      */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (settlementCard.mouseReleased()) return true
         val handled = draggingProgress || draggingListBar || draggingScene || draggingPan
         draggingProgress = false
@@ -1611,7 +1622,10 @@ internal class HistoryReplayScreen(
      * @param modifiers 修飾鍵。
      * @return 是否處理。
      */
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    override fun keyPressed(event: KeyEvent): Boolean {
+        val keyCode = event.key()
+        val scanCode = 0
+        val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
         when (keyCode) {
             GLFW.GLFW_KEY_SPACE -> togglePlay()

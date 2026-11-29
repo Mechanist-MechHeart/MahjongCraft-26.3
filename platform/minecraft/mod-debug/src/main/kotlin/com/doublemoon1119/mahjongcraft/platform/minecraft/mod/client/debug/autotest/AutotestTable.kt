@@ -51,7 +51,7 @@ internal object AutotestTable {
  */
 internal suspend fun AutotestContext.tableScreenshots(name: String) {
     check("The decision prompt reaches the client before $name", waitUntilDecisionSynced(), offeredActions())
-    client.setScreen(null)
+    client.setScreenAndShow(null)
     GlobalContext.get().get<PlayerDecisionHudController>().reopen()
     screenshot(name)
     overheadScreenshot("$name-overhead", Vec3.atBottomCenterOf(AutotestTable.POSITION))
@@ -127,7 +127,7 @@ internal suspend fun AutotestContext.ensureGameRunning(): Boolean {
     // 對局在等待期間仍會繼續進行，是否要再開一場只看伺服器上的牌桌是不是已經回到房間。
     val returnedToRoom = koin.get<RoomRepository>().getRoom(tableId) != null
     if (returnedToRoom && !startNextMatchAtAnotherSeat(tableId)) return false
-    client.setScreen(null)
+    client.setScreenAndShow(null)
     if (!check("The player is seated at the table", waitUntil(SYNC_TIMEOUT) { AutotestTable.isSeated(client) })) return false
     val atSeat = waitUntil(SYNC_TIMEOUT) { seatDistance(tableId)?.let { it <= SEAT_TOLERANCE } == true }
     if (!check("The player is at their seat", atSeat, "distance ${seatDistance(tableId)}")) return false

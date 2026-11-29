@@ -136,7 +136,7 @@ import kotlinx.coroutines.launch
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.Vec3
 import java.util.concurrent.ConcurrentHashMap
@@ -1527,7 +1527,7 @@ class ServerThreadGamePresentationPublisher(
      * @return 對應世界。識別碼無效、沒有伺服器或世界未載入時為 null。
      */
     private fun resolveWorld(location: TableLocation): ServerLevel? {
-        val identifier = ResourceLocation.tryParse(location.dimensionId) ?: return null
+        val identifier = Identifier.tryParse(location.dimensionId) ?: return null
         val worldKey = ResourceKey.create(Registries.DIMENSION, identifier)
         return serverHolder.current()?.getLevel(worldKey)
     }

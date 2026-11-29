@@ -3,7 +3,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.handbook
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.fitClientText
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
@@ -44,7 +44,7 @@ internal class HandbookEntryButton(
     /** 上次設定提示框時說明是否被截斷，避免每幀重建提示框。 */
     private var descriptionTruncated: Boolean? = null
 
-    override fun renderWidget(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val originalMessage = message
         try {
             message = Component.empty()
@@ -57,8 +57,8 @@ internal class HandbookEntryButton(
         val textLeft = x + ICON_INSET + ICON_SIZE + ICON_TEXT_GAP
         val textWidth = (x + width - TEXT_RIGHT_INSET - textLeft).coerceAtLeast(1)
         val color = if (active) TITLE_COLOR else DISABLED_COLOR
-        context.drawString(textRenderer, fitClientText(textRenderer, title, textWidth), textLeft, y + TITLE_TOP, color)
-        context.drawString(textRenderer, fitClientText(textRenderer, description, textWidth), textLeft, y + DESCRIPTION_TOP, DESCRIPTION_COLOR)
+        context.text(textRenderer, fitClientText(textRenderer, title, textWidth), textLeft, y + TITLE_TOP, color)
+        context.text(textRenderer, fitClientText(textRenderer, description, textWidth), textLeft, y + DESCRIPTION_TOP, DESCRIPTION_COLOR)
         val truncated = textRenderer.width(description) > textWidth
         if (truncated != descriptionTruncated) {
             descriptionTruncated = truncated

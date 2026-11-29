@@ -29,17 +29,17 @@ import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.BufferUploader
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
 import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import com.mojang.math.Axis
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.model.TridentModel
 import net.minecraft.client.model.geom.ModelLayers
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.AbstractClientPlayer
 import net.minecraft.client.renderer.GameRenderer
 import net.minecraft.client.renderer.LightTexture
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher
 import net.minecraft.client.renderer.entity.LivingEntityRenderer
 import net.minecraft.client.renderer.texture.OverlayTexture
@@ -104,7 +104,7 @@ internal class GuideSceneRenderer : AutoCloseable {
      * @return 滑鼠指著、離鏡頭最近的東西所屬的區塊與它在畫面上的範圍。沒有指著任何區塊時為 null。
      */
     fun render(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         scene: GuideScene,
         left: Int,
         top: Int,
@@ -296,7 +296,7 @@ internal class GuideSceneRenderer : AutoCloseable {
     private fun renderFigures(
         client: Minecraft,
         figures: List<GuideSceneFigure>,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         consumers: MultiBufferSource,
     ) {
         if (figures.isEmpty()) return
@@ -337,7 +337,7 @@ internal class GuideSceneRenderer : AutoCloseable {
         client: Minecraft,
         scene: GuideScene,
         rotation: Matrix4f,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         consumers: MultiBufferSource,
     ) {
         val world = client.level ?: return
@@ -377,7 +377,7 @@ internal class GuideSceneRenderer : AutoCloseable {
     private fun renderWinEffects(
         client: Minecraft,
         effects: List<GuideSceneWinEffect>,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         consumers: MultiBufferSource,
     ) {
         if (effects.isEmpty()) return
@@ -415,7 +415,7 @@ internal class GuideSceneRenderer : AutoCloseable {
      * @param context GUI 繪製上下文，矩陣已套用場景視角。
      * @param consumers 頂點緩衝。
      */
-    private fun renderTile(tile: GuideSceneTile, context: GuiGraphics, consumers: MultiBufferSource) {
+    private fun renderTile(tile: GuideSceneTile, context: GuiGraphicsExtractor, consumers: MultiBufferSource) {
         val matrices = context.pose()
         matrices.pushPose()
         matrices.translate(tile.x, tile.y, tile.z)
@@ -468,7 +468,7 @@ internal class GuideSceneRenderer : AutoCloseable {
     private fun renderOutlines(
         client: Minecraft,
         outlined: List<Pair<GuideSceneTile, Int>>,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         expansion: Float,
     ) {
         if (outlined.isEmpty()) return
@@ -593,7 +593,7 @@ internal class GuideSceneRenderer : AutoCloseable {
     private fun renderEntities(
         client: Minecraft,
         entities: List<GuideSceneEntity>,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         consumers: MultiBufferSource,
     ) {
         if (entities.isEmpty()) return
@@ -639,7 +639,7 @@ internal class GuideSceneRenderer : AutoCloseable {
         figure: GuideSceneEntity,
         seat: Entity,
         dispatcher: EntityRenderDispatcher,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         consumers: MultiBufferSource,
     ) {
         val entity = figure.entity

@@ -2,7 +2,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.fitClientText
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import kotlin.time.Duration
 
@@ -50,7 +50,7 @@ internal object MarqueeText {
      * @param centered 文字放得下或被截斷時是否在範圍內置中。否則靠左。
      */
     fun draw(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         textRenderer: Font,
         text: Component,
         left: Int,
@@ -66,11 +66,11 @@ internal object MarqueeText {
         if (overflow <= 0 || subject == null) {
             val fitted = fitClientText(textRenderer, text, width)
             val x = if (centered) left + (width - textRenderer.width(fitted)) / 2 else left
-            context.drawString(textRenderer, fitted, x, y, color)
+            context.text(textRenderer, fitted, x, y, color)
             return
         }
         context.enableScissor(left, y - 1, left + width, y + textRenderer.lineHeight + 1)
-        context.drawString(textRenderer, text, left - scrollX, y, color)
+        context.text(textRenderer, text, left - scrollX, y, color)
         context.disableScissor()
     }
 }

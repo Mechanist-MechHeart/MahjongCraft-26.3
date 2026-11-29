@@ -172,7 +172,7 @@ class HistoryScreenController internal constructor(
         pending = null
         if (!request.isValid(client.connection, transport.sessionRevision.value)) return
         if (client.level == null || client.player == null || active != null) return
-        if (request.parent != null && client.screen !== request.parent) return
+        if (request.parent != null && client.gui.screen() !== request.parent) return
         val session = HistoryBrowseSession(
             transport = transport,
             archiveStatus = archiveStatus,

@@ -11,7 +11,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import com.doublemoon1119.mahjongcraft.platform.minecraft.player.PlayerPortraitSource
 import net.minecraft.ReportedException
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.world.entity.Entity
 import kotlin.coroutines.cancellation.CancellationException
@@ -148,7 +148,7 @@ internal class ClientAiCharacterPreviews(
      * @param worldEntityId 目前已授權的即時參照。歷史必須為 null。
      * @return 成功繪製模型時為 true，否則由頭像備援。
      */
-    fun renderModel(snapshot: AiCharacterSnapshot?, context: GuiGraphics, area: RoomFigureArea, mouseX: Int, mouseY: Int, worldEntityId: Uuid? = null): Boolean {
+    fun renderModel(snapshot: AiCharacterSnapshot?, context: GuiGraphicsExtractor, area: RoomFigureArea, mouseX: Int, mouseY: Int, worldEntityId: Uuid? = null): Boolean {
         val current = Minecraft.getInstance().level ?: return false
         if (world !== current) return false
         val character = snapshot?.definition

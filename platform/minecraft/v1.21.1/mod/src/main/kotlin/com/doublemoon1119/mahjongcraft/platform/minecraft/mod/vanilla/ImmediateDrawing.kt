@@ -5,7 +5,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla
 import com.mojang.blaze3d.vertex.BufferBuilder
 import com.mojang.blaze3d.vertex.MeshData
 import com.mojang.blaze3d.vertex.Tesselator
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 
 // 這個版本的原版已有同名方法，呼叫時一律使用原版方法；這裡的同名宣告只讓共用程式碼的 import 能夠解析。
 

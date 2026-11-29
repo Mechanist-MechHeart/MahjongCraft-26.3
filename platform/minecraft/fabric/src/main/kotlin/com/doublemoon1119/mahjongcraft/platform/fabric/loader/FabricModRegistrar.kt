@@ -6,14 +6,14 @@ import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup
 import net.minecraft.core.Registry
 import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.CreativeModeTab
 
 /** 以 Fabric 的方式實作 [ModRegistrar]：呼叫當下就寫入登記表。 */
 object FabricModRegistrar : ModRegistrar {
     override fun <R : Any, T : R> register(
         registry: ResourceKey<out Registry<R>>,
-        id: ResourceLocation,
+        id: Identifier,
         factory: () -> T,
     ): RegisteredEntry<T> {
         @Suppress("UNCHECKED_CAST")

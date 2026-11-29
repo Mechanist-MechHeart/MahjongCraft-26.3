@@ -80,12 +80,12 @@ internal class AutotestClientRunner(
         events.onClientTickEnd { client ->
             // Gradle 的自動測試啟動前已寫好選項，不會出現無障礙設定引導；不經過 Gradle 啟動時（例如從 IDE 執行）執行目錄
             // 第一次啟動仍會顯示，略過它並記下已完成，之後直接到主選單。
-            if (!started && client.screen is AccessibilityOnboardingScreen && client.overlay == null) {
+            if (!started && client.gui.screen() is AccessibilityOnboardingScreen && client.overlay == null) {
                 client.options.onboardAccessibility = false
                 client.options.save()
-                client.setScreen(TitleScreen())
+                client.setScreenAndShow(TitleScreen())
             }
-            if (!started && client.screen is TitleScreen && client.overlay == null) {
+            if (!started && client.gui.screen() is TitleScreen && client.overlay == null) {
                 started = true
                 start(client)
             }

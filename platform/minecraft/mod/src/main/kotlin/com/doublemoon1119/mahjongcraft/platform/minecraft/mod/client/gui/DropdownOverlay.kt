@@ -2,7 +2,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftControlTooltipKeys
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.network.chat.Component
 import net.minecraft.network.chat.FormattedText
@@ -119,7 +119,7 @@ internal class DropdownOverlay {
      * @param mouseX 游標的水平座標。
      * @param mouseY 游標的垂直座標。
      */
-    fun render(context: GuiGraphics, textRenderer: Font, windowHeight: Int, mouseX: Int, mouseY: Int) {
+    fun render(context: GuiGraphicsExtractor, textRenderer: Font, windowHeight: Int, mouseX: Int, mouseY: Int) {
         val mouseMoved = mouseX != lastMouseX || mouseY != lastMouseY
         lastMouseX = mouseX
         lastMouseY = mouseY
@@ -130,7 +130,7 @@ internal class DropdownOverlay {
             list.keyboardHighlight = false
             layout.optionIndexAt(mouseX.toDouble(), mouseY.toDouble())?.let { list.highlightedIndex = it }
         }
-        context.pose().pushPose()
+        context.pose().pushMatrix()
         context.pose().translate(0f, 0f, OVERLAY_Z)
         context.fill(layout.left, layout.top, layout.right, layout.bottom, BORDER_COLOR)
         context.fill(layout.left + 1, layout.top + 1, layout.right - 1, layout.bottom - 1, BACKGROUND_COLOR)
@@ -193,7 +193,7 @@ internal class DropdownOverlay {
             marquee = list.footnoteMarquee,
             subject = shown.takeIf { activated },
         )
-        context.pose().popPose()
+        context.pose().popMatrix()
     }
 
     /**

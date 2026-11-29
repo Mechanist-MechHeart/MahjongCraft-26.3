@@ -39,15 +39,15 @@ import com.mojang.math.Axis
 import net.minecraft.client.gui.Font
 import net.minecraft.client.model.geom.ModelLayers
 import net.minecraft.client.model.geom.ModelPart
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.block.BlockRenderDispatcher
 import net.minecraft.client.renderer.entity.EntityRenderer
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.texture.OverlayTexture
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
-import net.minecraft.util.FastColor
+import net.minecraft.resources.Identifier
+import net.minecraft.util.ARGB
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.item.ItemDisplayContext
 import net.minecraft.world.item.ItemStack
@@ -622,7 +622,7 @@ class WinCelebrationShowcaseEntityRenderer(
         matrices.mulPose(Axis.ZP.rotationDegrees(180.0f))
         matrices.scale((ELYTRA_SCALE * scale).toFloat(), (ELYTRA_SCALE * scale).toFloat(), (ELYTRA_SCALE * scale).toFloat())
         val buffer = consumers.getBuffer(RenderType.entityTranslucent(ELYTRA_TEXTURE))
-        elytraRoot.render(matrices, buffer, light, OverlayTexture.NO_OVERLAY, FastColor.ARGB32.color((appearance * visibility * 255).roundToInt().coerceIn(0, 255), 255, 255, 255))
+        elytraRoot.render(matrices, buffer, light, OverlayTexture.NO_OVERLAY, ARGB.ARGB32.color((appearance * visibility * 255).roundToInt().coerceIn(0, 255), 255, 255, 255))
         matrices.popPose()
     }
 
@@ -1175,7 +1175,7 @@ class WinCelebrationShowcaseEntityRenderer(
         matrices: PoseStack,
         consumers: MultiBufferSource,
     ) {
-        val texture = ResourceLocation.tryParse(definition.titleImageResourceId) ?: return
+        val texture = Identifier.tryParse(definition.titleImageResourceId) ?: return
         matrices.pushPose()
         val offset = Vector3f(localCenterX.toFloat(), 0.0f, 0.0f).rotate(billboardRotation)
         val reveal = ((elapsed - TITLE_REVEAL_START_TICK) / (SHOWCASE_START_TICK - TITLE_REVEAL_START_TICK)).coerceIn(0.0, 1.0)
@@ -1286,7 +1286,7 @@ class WinCelebrationShowcaseEntityRenderer(
     }
 
     /** 繪製不使用單一材質。原版規定回傳值不可為空，因此回傳方塊材質圖集。 */
-    override fun getTextureLocation(entity: WinCelebrationShowcaseEntity): ResourceLocation = InventoryMenu.BLOCK_ATLAS
+    override fun getTextureLocation(entity: WinCelebrationShowcaseEntity): Identifier = net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS
 
     /**
      * 胡牌張每次接近晃動最低點時，在固定的空中水面生成兩圈短促波紋。

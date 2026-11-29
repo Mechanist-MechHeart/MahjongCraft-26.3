@@ -1,6 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.crafting.CraftingRecipe
 
 /**
@@ -9,4 +9,4 @@ import net.minecraft.world.item.crafting.CraftingRecipe
  * @property id 配方識別碼。
  * @property recipe 配方。
  */
-data class IdentifiedCraftingRecipe(val id: ResourceLocation, val recipe: CraftingRecipe)
+data class IdentifiedCraftingRecipe(val id: Identifier, val recipe: CraftingRecipe)

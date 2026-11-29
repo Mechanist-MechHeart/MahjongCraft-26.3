@@ -7,7 +7,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationReg
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 
@@ -72,7 +72,7 @@ class TablePropRefreshScheduler(
 
     /** 取得桌子所在的已載入世界。 */
     private fun resolveWorld(server: MinecraftServer, dimensionId: String): ServerLevel? {
-        val id = ResourceLocation.tryParse(dimensionId) ?: return null
+        val id = Identifier.tryParse(dimensionId) ?: return null
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, id))
     }
 }

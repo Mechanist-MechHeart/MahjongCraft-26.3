@@ -7,9 +7,10 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Restart
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenRendering
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScrollState
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import org.lwjgl.glfw.GLFW
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 麻將手冊快捷畫面：一列一個入口，點入口開啟對應的功能頁，功能頁返回時回到這裡。
@@ -60,7 +61,13 @@ internal class HandbookScreen(
         return super.mouseWheelScrolled(mouseX, mouseY, amount)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         val layout = layout()
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && layout.isOverScrollbar(mouseX, mouseY)) {
             if (scroll.beginDrag(mouseY, layout.scrollbar)) init()
@@ -69,7 +76,13 @@ internal class HandbookScreen(
         return super.mouseClicked(mouseX, mouseY, button)
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && scroll.dragging) {
             if (scroll.dragTo(mouseY, layout().scrollbar)) init()
             return true
@@ -77,7 +90,13 @@ internal class HandbookScreen(
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         val handled = button == GLFW.GLFW_MOUSE_BUTTON_LEFT && scroll.dragging
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) scroll.endDrag()
         return handled || super.mouseReleased(mouseX, mouseY, button)
@@ -85,14 +104,14 @@ internal class HandbookScreen(
 
     override fun isPauseScreen(): Boolean = false
 
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         val layout = layout()
         ScreenRendering.title(context, font, fitClientText(font, title, layout.contentWidth), width)
         val bar = layout.scrollbar
         if (bar.maximumScroll > 0) VerticalScrollbar.render(context, layout.scrollbarX, bar)
         if (layout.showsOpenHint) {
-            context.drawCenteredString(
+            context.centeredText(
                 font,
                 fitClientText(font, openHint(), layout.contentWidth),
                 width / 2,

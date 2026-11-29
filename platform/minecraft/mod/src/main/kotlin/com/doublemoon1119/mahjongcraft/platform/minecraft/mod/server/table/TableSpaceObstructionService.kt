@@ -13,7 +13,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableSpaceObstru
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import kotlin.uuid.toJavaUuid
@@ -120,7 +120,7 @@ class TableSpaceObstructionService(
      * @return 桌子所在世界。維度不存在時為 null。
      */
     private fun resolveWorld(server: MinecraftServer, location: TableLocation): ServerLevel? {
-        val id = ResourceLocation.tryParse(location.dimensionId) ?: return null
+        val id = Identifier.tryParse(location.dimensionId) ?: return null
         return server.getLevel(ResourceKey.create(Registries.DIMENSION, id))
     }
 

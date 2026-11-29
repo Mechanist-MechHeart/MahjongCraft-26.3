@@ -1,0 +1,47 @@
+# Minecraft 26.3 的依賴與執行相容範圍；build 腳本中以 mc263 取用。
+#
+# 26.1 起 Minecraft 不再混淆，Fabric 使用非 re-map 的 Loom（net.fabricmc.fabric-loom），
+# 直接以 Mojang 官方名稱編譯，不需要 mappings 或 re-map 任務。
+
+[versions]
+
+# Minecraft
+minecraft = "26.3"
+
+# Fabric：編譯依賴
+fabric-loader = "0.20.1"
+fabric-api = "0.165.0+26.3"
+fabric-language-kotlin = "1.14.2+kotlin.2.4.21"
+
+# Fabric：執行相容範圍（fabric.mod.json 的寫法）
+require-fabric-minecraft = ">=26.3"
+require-fabric-loader = ">=0.20.0"
+require-fabric-api = "*"
+require-fabric-language-kotlin = ">=1.14.2"
+
+# 共用 mixin 只對註解編譯；各載入器在執行時提供 Mixin 與 MixinExtras。
+mixin = "0.17.5+mixin.0.8.7"
+mixinextras = "0.5.4"
+
+# 開發執行時可選載入的 ModMenu（不打包）。
+mod-menu = "21.0.0"
+
+[libraries]
+
+# Minecraft
+minecraft = { group = "com.mojang", name = "minecraft", version.ref = "minecraft" }
+
+# Fabric
+fabric-loader = { group = "net.fabricmc", name = "fabric-loader", version.ref = "fabric-loader" }
+fabric-api = { group = "net.fabricmc.fabric-api", name = "fabric-api", version.ref = "fabric-api" }
+fabric-language-kotlin = { group = "net.fabricmc", name = "fabric-language-kotlin", version.ref = "fabric-language-kotlin" }
+
+# 共用 mixin
+mixin = { group = "net.fabricmc", name = "sponge-mixin", version.ref = "mixin" }
+mixinextras-common = { group = "io.github.llamalad7", name = "mixinextras-common", version.ref = "mixinextras" }
+
+# 開發執行時可選載入的相容測試模組
+mod-menu = { group = "maven.modrinth", name = "modmenu", version.ref = "mod-menu" }
+
+[bundles]
+dev-fabric-modmenu = ["mod-menu"]

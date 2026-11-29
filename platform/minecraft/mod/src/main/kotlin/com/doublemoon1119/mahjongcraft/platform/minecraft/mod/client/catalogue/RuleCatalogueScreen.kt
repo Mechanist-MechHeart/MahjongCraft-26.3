@@ -19,7 +19,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.applyTa
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render.MahjongTileFaceRenderer
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.EditBox
 import net.minecraft.client.gui.components.Tooltip
@@ -28,6 +28,8 @@ import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositione
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.KeyEvent
 
 /**
  * 可切換規則、分類與搜尋的唯讀規則一覽。上方控制區、分類頁籤與底部按鈕固定，只有中間的條目會捲動。
@@ -325,7 +327,7 @@ internal class RuleCatalogueScreen(
      * @param mouseY 游標垂直位置。
      * @param delta 畫面更新比例。
      */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         if (language !== Language.getInstance()) rebuildWidgets()
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
@@ -336,7 +338,7 @@ internal class RuleCatalogueScreen(
         renderScrollbar(context)
         ScreenRendering.tabLine(context, layout.tabStrip(tabCount = categoryOptions().size, scroll = tabScroll))
         layout.sourceLabelY?.let { labelY ->
-            context.drawString(font, sourceLabel(), layout.contentLeft, labelY, SOURCE_LABEL_COLOR)
+            context.text(font, sourceLabel(), layout.contentLeft, labelY, SOURCE_LABEL_COLOR)
         }
         renderWidgets(context, pointerX, pointerY, delta)
         if (contentTooltip.isNotEmpty() && !scroll.isDragging) context.renderComponentTooltip(font, contentTooltip, mouseX, mouseY)
@@ -352,7 +354,7 @@ internal class RuleCatalogueScreen(
      * @return 游標指向的文字或牌面提示。沒有時為空集合。
      */
     private fun renderContent(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
     ): List<Component> {
@@ -368,7 +370,7 @@ internal class RuleCatalogueScreen(
                 val hovered = pointerInside && rect.contains(mouseX.toDouble(), mouseY.toDouble())
                 context.fill(rect.x, rect.y, rect.right, rect.bottom, if (hovered) CARD_HOVER_BACKGROUND else CARD_BACKGROUND)
                 card.lines.forEach { line ->
-                    context.drawString(font, line.text, rect.x + line.x, rect.y + line.y, line.color)
+                    context.text(font, line.text, rect.x + line.x, rect.y + line.y, line.color)
                     val area = CatalogueRect(x = rect.x + line.x, y = rect.y + line.y, width = line.width, height = LINE_HIT_HEIGHT)
                     if (hovered && line.tooltip.isNotEmpty() && area.contains(mouseX.toDouble(), mouseY.toDouble())) tooltip = line.tooltip
                 }
@@ -390,7 +392,7 @@ internal class RuleCatalogueScreen(
         }
         catalogueStatusKey(state.status)?.let { key ->
             font.split(Component.literal(presenter.text(key)), bounds.width).forEachIndexed { index, line ->
-                context.drawString(font, line, bounds.x, bounds.y + RuleCatalogueScreenLayout.GAP + index * LINE_HIT_HEIGHT, STATUS_COLOR)
+                context.text(font, line, bounds.x, bounds.y + RuleCatalogueScreenLayout.GAP + index * LINE_HIT_HEIGHT, STATUS_COLOR)
             }
         }
         context.disableScissor()
@@ -402,7 +404,7 @@ internal class RuleCatalogueScreen(
      *
      * @param context 繪製內容。
      */
-    private fun renderScrollbar(context: GuiGraphics) {
+    private fun renderScrollbar(context: GuiGraphicsExtractor) {
         val bar = layout.scrollbar(contentHeight = contentHeight, scroll = scroll.offset)
         if (bar.maximumScroll == 0) return
         val track = layout.scrollbarBounds
@@ -443,7 +445,10 @@ internal class RuleCatalogueScreen(
      * @param button 滑鼠按鈕。
      * @return 是否處理事件。
      */
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
         if (button == 0 && layout.scrollbarBounds.contains(mouseX, mouseY) && scroll.press(mouseY = mouseY, layout = layout, contentHeight = contentHeight)) {
             return true
@@ -461,7 +466,10 @@ internal class RuleCatalogueScreen(
      * @param deltaY 垂直移動量。
      * @return 是否處理事件。
      */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (button == 0 && scroll.drag(mouseY = mouseY, layout = layout, contentHeight = contentHeight)) return true
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
@@ -475,7 +483,10 @@ internal class RuleCatalogueScreen(
      * @param button 滑鼠按鈕。
      * @return 是否處理事件。
      */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (button == 0 && scroll.release()) return true
         return super.mouseReleased(mouseX, mouseY, button)
     }
@@ -485,7 +496,13 @@ internal class RuleCatalogueScreen(
         if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    override fun keyPressed(event: KeyEvent): Boolean {
+
+        val keyCode = event.key()
+
+        val scanCode = 0
+
+        val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
         return super.keyPressed(keyCode, scanCode, modifiers)
     }
@@ -501,7 +518,7 @@ internal class RuleCatalogueScreen(
     override fun tick() {
         super.tick()
         val client = minecraft ?: return
-        if (!exit.isValid(client)) client.setScreen(null)
+        if (!exit.isValid(client)) client.setScreenAndShow(null)
     }
 
     /** 通知開啟來源規則一覽已被移除。 */

@@ -94,7 +94,7 @@ class GuideScreenController internal constructor(
             if (client.level != null) open(client, returnScreen = null)
         }
         while (openKeyBinding.consumeClick()) {
-            if (client.screen == null) open(client, returnScreen = null)
+            if (client.gui.screen() == null) open(client, returnScreen = null)
         }
     }
 
@@ -105,7 +105,7 @@ class GuideScreenController internal constructor(
      * @param returnScreen 返回時回到的畫面。關回遊戲時為 null。
      */
     private fun open(client: Minecraft, returnScreen: Screen?) {
-        client.setScreen(
+        client.setScreenAndShow(
             GuideScreen(
                 tileFaces = tileFaces,
                 hudPreview = hudPreview,

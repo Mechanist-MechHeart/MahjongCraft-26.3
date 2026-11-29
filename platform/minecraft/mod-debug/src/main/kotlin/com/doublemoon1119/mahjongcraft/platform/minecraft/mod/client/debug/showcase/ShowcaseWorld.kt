@@ -49,6 +49,6 @@ internal object ShowcaseWorld {
     fun leave(client: Minecraft) {
         client.level?.disconnect()
         leaveWorld(client, Component.translatable("menu.savingLevel"))
-        client.setScreen(TitleScreen())
+        client.setScreenAndShow(TitleScreen())
     }
 }

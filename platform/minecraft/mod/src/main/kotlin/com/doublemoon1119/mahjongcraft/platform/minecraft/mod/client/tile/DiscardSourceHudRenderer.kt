@@ -8,7 +8,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.entity.MahjongTile
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftHudKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.DiscardSource
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.world.phys.EntityHitResult
 import kotlin.uuid.toKotlinUuid
@@ -32,7 +32,7 @@ class DiscardSourceHudRenderer(
      *
      * @param context 本幀繪製環境。
      */
-    fun render(context: GuiGraphics) {
+    fun render(context: GuiGraphicsExtractor) {
         if (!configStore.current.presentationVisibility.discardSourceEnabled) return
         val client = Minecraft.getInstance()
         val tile = (client.hitResult as? EntityHitResult)?.entity as? MahjongTileEntity ?: return
@@ -46,7 +46,7 @@ class DiscardSourceHudRenderer(
         val renderer = client.font
         val x = (context.guiWidth() - renderer.width(text)) / 2
         val y = context.guiHeight() / 2 + CROSSHAIR_GAP
-        context.drawString(renderer, text, x, y, TEXT_COLOR)
+        context.text(renderer, text, x, y, TEXT_COLOR)
     }
 
     private companion object {

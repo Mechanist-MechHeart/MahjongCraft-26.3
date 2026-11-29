@@ -178,7 +178,7 @@ internal class AiSeatPlacementService(
      * @param key 翻譯鍵。
      */
     private fun notify(player: ServerPlayer, key: String) {
-        player.displayClientMessage(Component.translatable(key).withStyle(ChatFormatting.YELLOW), false)
+        player.sendSystemMessage(Component.translatable(key).withStyle(ChatFormatting.YELLOW))
     }
 
     /** 與原生實體互動相同的最遠距離。 */

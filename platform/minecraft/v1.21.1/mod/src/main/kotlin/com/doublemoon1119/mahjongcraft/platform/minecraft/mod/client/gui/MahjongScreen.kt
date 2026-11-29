@@ -1,10 +1,10 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
 import com.mojang.blaze3d.systems.RenderSystem
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 
 /**
  * 本 mod 畫面的共同基底，讓畫面以相同的寫法畫背景、畫元件與處理滾輪。
@@ -26,7 +26,7 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param mouseY 滑鼠的垂直位置。
      * @param delta 這一幀的時間進度。
      */
-    protected fun renderScreenBackground(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    protected fun renderScreenBackground(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.renderBackground(context, mouseX, mouseY, delta)
     }
 
@@ -38,7 +38,7 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      *
      * @param context 繪製環境。
      */
-    protected fun renderContentBackground(context: GuiGraphics) {
+    protected fun renderContentBackground(context: GuiGraphicsExtractor) {
         val top = ContentBackground.TOP
         val bottom = ContentBackground.bottom(height)
         val inWorld = minecraft?.level != null
@@ -57,11 +57,11 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param mouseY 交給元件的滑鼠垂直位置。
      * @param delta 這一幀的時間進度。
      */
-    protected fun renderWidgets(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    protected fun renderWidgets(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.render(context, mouseX, mouseY, delta)
     }
 
-    final override fun renderBackground(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) = Unit
+    final override fun renderBackground(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) = Unit
 
     final override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean = mouseWheelScrolled(mouseX, mouseY, scrollY)
 
@@ -77,10 +77,10 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
 
     private companion object {
         /** 原版主選單中清單的底圖。 */
-        val LIST_BACKGROUND: ResourceLocation = ResourceLocation.withDefaultNamespace("textures/gui/menu_list_background.png")
+        val LIST_BACKGROUND: Identifier = Identifier.withDefaultNamespace("textures/gui/menu_list_background.png")
 
         /** 原版遊戲中清單的底圖。 */
-        val INWORLD_LIST_BACKGROUND: ResourceLocation = ResourceLocation.withDefaultNamespace("textures/gui/inworld_menu_list_background.png")
+        val INWORLD_LIST_BACKGROUND: Identifier = Identifier.withDefaultNamespace("textures/gui/inworld_menu_list_background.png")
 
         /** 底圖重複鋪排的單位大小。 */
         const val TILE_SIZE: Int = 32

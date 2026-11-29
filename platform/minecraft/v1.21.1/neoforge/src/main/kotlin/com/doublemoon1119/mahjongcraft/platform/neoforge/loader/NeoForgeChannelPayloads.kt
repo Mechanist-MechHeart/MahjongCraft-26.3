@@ -6,7 +6,7 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.neoforged.bus.api.EventPriority
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent
@@ -25,13 +25,13 @@ internal object NeoForgeChannelPayloads {
     private const val PROTOCOL_VERSION = "1"
 
     /** 宣告的頻道與方向，依宣告順序排列。 */
-    private val declared = ConcurrentHashMap<ResourceLocation, Declaration>()
+    private val declared = ConcurrentHashMap<Identifier, Declaration>()
 
     /** 伺服器收到各頻道封包時的處理。 */
-    private val serverReceivers = ConcurrentHashMap<ResourceLocation, (IPayloadContext, FriendlyByteBuf) -> Unit>()
+    private val serverReceivers = ConcurrentHashMap<Identifier, (IPayloadContext, FriendlyByteBuf) -> Unit>()
 
     /** 用戶端收到各頻道封包時的處理。 */
-    private val clientReceivers = ConcurrentHashMap<ResourceLocation, (FriendlyByteBuf) -> Unit>()
+    private val clientReceivers = ConcurrentHashMap<Identifier, (FriendlyByteBuf) -> Unit>()
 
     /** NeoForge 是否已登記過封包；之後宣告的頻道無法使用。 */
     @Volatile
@@ -53,7 +53,7 @@ internal object NeoForgeChannelPayloads {
      * @param direction 頻道上的封包往哪個方向送。
      * @throws IllegalStateException 頻道已宣告過，或 NeoForge 已登記過封包。
      */
-    fun declare(channelId: ResourceLocation, direction: ChannelDirection) {
+    fun declare(channelId: Identifier, direction: ChannelDirection) {
         check(!registered) { "Channel $channelId is declared after NeoForge registered the payloads" }
         val declaration = Declaration(CustomPacketPayload.Type(channelId), direction)
         check(declared.putIfAbsent(channelId, declaration) == null) { "Channel $channelId is declared twice" }
@@ -65,7 +65,7 @@ internal object NeoForgeChannelPayloads {
      * @param channelId 頻道識別碼。
      * @param receiver 收到封包的情境與封包內容。
      */
-    fun registerServerReceiver(channelId: ResourceLocation, receiver: (IPayloadContext, FriendlyByteBuf) -> Unit) {
+    fun registerServerReceiver(channelId: Identifier, receiver: (IPayloadContext, FriendlyByteBuf) -> Unit) {
         check(serverReceivers.putIfAbsent(channelId, receiver) == null) { "Channel $channelId already has a server receiver" }
     }
 
@@ -75,7 +75,7 @@ internal object NeoForgeChannelPayloads {
      * @param channelId 頻道識別碼。
      * @param receiver 收到的封包內容。
      */
-    fun registerClientReceiver(channelId: ResourceLocation, receiver: (FriendlyByteBuf) -> Unit) {
+    fun registerClientReceiver(channelId: Identifier, receiver: (FriendlyByteBuf) -> Unit) {
         check(clientReceivers.putIfAbsent(channelId, receiver) == null) { "Channel $channelId already has a client receiver" }
     }
 
@@ -86,7 +86,7 @@ internal object NeoForgeChannelPayloads {
      * @param buf 封包內容。讀出後不再使用。
      * @return 封包。
      */
-    fun wrap(channelId: ResourceLocation, buf: FriendlyByteBuf): ChannelPayload = ChannelPayload(
+    fun wrap(channelId: Identifier, buf: FriendlyByteBuf): ChannelPayload = ChannelPayload(
         payloadType = declaration(channelId).type,
         bytes = ByteArray(buf.readableBytes()).also(buf::readBytes),
     )
@@ -123,7 +123,7 @@ internal object NeoForgeChannelPayloads {
      * @return 宣告。
      * @throws IllegalStateException 頻道沒有宣告。
      */
-    private fun declaration(channelId: ResourceLocation): Declaration = checkNotNull(declared[channelId]) { "Channel $channelId is not declared" }
+    private fun declaration(channelId: Identifier): Declaration = checkNotNull(declared[channelId]) { "Channel $channelId is not declared" }
 
     /**
      * 取得頻道的接收者。
@@ -134,7 +134,7 @@ internal object NeoForgeChannelPayloads {
      * @return 接收者。
      * @throws IllegalStateException 頻道沒有接收者。
      */
-    private fun <R : Any> receiverFor(receivers: Map<ResourceLocation, R>, channelId: ResourceLocation): R = checkNotNull(receivers[channelId]) { "Channel $channelId has no receiver" }
+    private fun <R : Any> receiverFor(receivers: Map<Identifier, R>, channelId: Identifier): R = checkNotNull(receivers[channelId]) { "Channel $channelId has no receiver" }
 
     /**
      * 把收到的封包內容包成可讀取的緩衝區。

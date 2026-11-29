@@ -4,7 +4,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ModelLoadin
 import java.util.Map;
 import net.minecraft.client.resources.model.ModelBakery;
 import net.minecraft.client.resources.model.UnbakedModel;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -21,11 +21,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ModelBakery.class)
 public abstract class ModelBakeryMixin {
     /** 原版已讀取的未烘焙模型。 */
-    @Shadow @Final private Map<ResourceLocation, UnbakedModel> unbakedCache;
+    @Shadow @Final private Map<Identifier, UnbakedModel> unbakedCache;
 
     /** 程式提供模型時先放進快取。 */
     @Inject(method = "getModel", at = @At("HEAD"))
-    private void mahjongcraft$provideModel(ResourceLocation id, CallbackInfoReturnable<UnbakedModel> callbackInfo) {
+    private void mahjongcraft$provideModel(Identifier id, CallbackInfoReturnable<UnbakedModel> callbackInfo) {
         if (!unbakedCache.containsKey(id)) {
             UnbakedModel model = ModelLoadings.resolve(id);
             if (model != null) {

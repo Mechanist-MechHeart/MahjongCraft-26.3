@@ -11,7 +11,7 @@ import net.minecraft.client.color.item.ItemColor
 import net.minecraft.client.renderer.entity.EntityRendererProvider
 import net.minecraft.client.renderer.item.ClampedItemPropertyFunction
 import net.minecraft.client.renderer.item.ItemProperties
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.EntityType
 import net.minecraft.world.item.Item
@@ -26,7 +26,7 @@ object FabricClientRegistrar : ClientRegistrar {
         ColorProviderRegistry.ITEM.register(color, *items.toTypedArray())
     }
 
-    override fun registerItemProperty(item: Item, id: ResourceLocation, property: ClampedItemPropertyFunction) {
+    override fun registerItemProperty(item: Item, id: Identifier, property: ClampedItemPropertyFunction) {
         ItemProperties.register(item, id, property)
     }
 

@@ -1,0 +1,22 @@
+schema-version = 1
+
+[[targets]]
+id = "minecraft-v26.3-fabric"
+platform = "minecraft"
+java-toolchain = 25
+java-release = 25
+modules = [
+    "platform/minecraft/common",
+    "platform/minecraft/v26.3/mod",
+    "platform/minecraft/v26.3/fabric",
+]
+
+[targets.attributes]
+minecraft-version = "v26.3"
+loader = "fabric"
+
+# Fabric Language Kotlin 1.14.2 在執行時提供、mod 不附帶的版本。
+[targets.provided-versions]
+kotlin = "2.4.21"
+kotlinx-coroutines = "1.11.0"
+kotlinx-serialization = "1.11.0"

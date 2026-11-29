@@ -12,8 +12,8 @@ bundled-extensions-version = "0.4.0-SNAPSHOT"
 # MahjongCraft core JVM policy
 # toolchain 是執行編譯器與測試的 JDK；release 是產出 bytecode 的最低 Java 版本。
 # Minecraft version-specific modules 改由 gradle/platform/minecraft/<版本>/targets.toml 指定 Java policy。
-core-java-toolchain = "17"
-core-java-release = "17"
+core-java-toolchain = "25"
+core-java-release = "21"
 
 # Kotlin ecosystem
 kotlin = "2.4.20"
@@ -36,7 +36,7 @@ kover = "0.9.11"
 
 # Minecraft build plugins
 # 可建置多個 Minecraft 版本的外掛；各 Minecraft 版本自己的依賴在 gradle/platform/minecraft/<版本>/versions.toml。
-fabric-loom = "1.17.19"
+fabric-loom = "1.18.4"
 moddev = "2.0.148"
 
 [libraries]
@@ -73,6 +73,7 @@ jvm-ktoml-core = { group = "com.akuleshov7", name = "ktoml-core-jvm", version.re
 jvm-kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime-jvm", version.ref = "kotlinx-datetime" }
 
 [plugins]
+fabric-loom-nonremap = { id = "net.fabricmc.fabric-loom", version.ref = "fabric-loom" }
 
 # MahjongCraft convention plugins
 # 由 build-logic included build 提供，因此不宣告外部版本。

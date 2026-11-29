@@ -20,7 +20,7 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
 import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.commands.arguments.IdentifierArgument
 import kotlin.uuid.toKotlinUuid
 
 /**
@@ -67,7 +67,7 @@ class DebugStressCommand(
         .then(literal(CLEAR_SUBCOMMAND).executes(::clear))
 
     /** 情境引數，提供所有情境的 tab 補全。 */
-    private fun scenarioArgument() = argument(SCENARIO_ARGUMENT, ResourceLocationArgument.id())
+    private fun scenarioArgument() = argument(SCENARIO_ARGUMENT, IdentifierArgument.id())
         .suggests { _, builder -> SharedSuggestionProvider.suggest(HeadlessHistoryScenario.entries.map { it.identifier }, builder) }
 
     /**
@@ -113,7 +113,7 @@ class DebugStressCommand(
                 return FAILURE
             }
         }
-        val scenarioId = ResourceLocationArgument.getId(context, SCENARIO_ARGUMENT).toString()
+        val scenarioId = IdentifierArgument.getId(context, SCENARIO_ARGUMENT).toString()
         scope.launch(dispatchers.main) {
             val result = controller.start(source.server, scenarioId, mode, options, source.player?.uuid?.toKotlinUuid())
             when (result) {

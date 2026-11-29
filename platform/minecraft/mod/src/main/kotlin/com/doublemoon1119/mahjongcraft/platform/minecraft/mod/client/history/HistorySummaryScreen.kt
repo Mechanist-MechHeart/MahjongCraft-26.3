@@ -14,7 +14,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenR
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.resources.sounds.SimpleSoundInstance
@@ -25,6 +25,7 @@ import org.lwjgl.glfw.GLFW
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 顯示單場牌譜的基本資訊、排名與各局列表。
@@ -145,7 +146,10 @@ internal class HistorySummaryScreen(
      * @param button 滑鼠按鍵。
      * @return 是否處理此輸入。
      */
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         val detail = detail()
         val bar = layout.scrollbar(contentHeight(detail), scroll)
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && bar.maximumScroll > 0 && layout.isOverScrollbar(mouseX, mouseY)) {
@@ -209,14 +213,17 @@ internal class HistorySummaryScreen(
      * @param button 滑鼠按鍵。
      * @return 是否處理此輸入。
      */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         val handled = dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT
         dragging = false
         return handled || super.mouseReleased(mouseX, mouseY, button)
     }
 
     /** 繪製摘要畫面。 */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
         ScreenRendering.title(context, font, title, width)
@@ -251,7 +258,7 @@ internal class HistorySummaryScreen(
      * @param delta 畫面更新比例。
      * @return 游標所指且可見內容的提示。
      */
-    private fun renderDetail(context: GuiGraphics, detail: HistoryMatchDetailDto, mouseX: Int, mouseY: Int, delta: Float): List<Component>? {
+    private fun renderDetail(context: GuiGraphicsExtractor, detail: HistoryMatchDetailDto, mouseX: Int, mouseY: Int, delta: Float): List<Component>? {
         val offset = scrollOffset(detail)
         val pointerInside = !dragging && layout.containsContent(mouseX.toDouble(), mouseY.toDouble())
         val keyWidth = keyColumnWidth(detail)
@@ -262,11 +269,11 @@ internal class HistorySummaryScreen(
             if (top + row.height < layout.contentTop || top > layout.contentBottom) return@forEach
             val hovered = pointerInside && layout.containsRow(mouseX.toDouble(), mouseY.toDouble(), top, row.height)
             when (row) {
-                is HeadingRow -> context.drawString(font, row.text, layout.left, top + 2, HEADING_COLOR)
+                is HeadingRow -> context.text(font, row.text, layout.left, top + 2, HEADING_COLOR)
                 is FieldRow -> tooltip = renderField(context, row, top, keyWidth, hovered) ?: tooltip
                 is RankHeaderRow -> renderRankHeader(context, top, rankWidth)
                 is ParticipantRow -> tooltip = renderParticipant(context, row, top, rankWidth, hovered, mouseX) ?: tooltip
-                is NoteRow -> context.drawString(font, row.text, layout.left + ROW_INSET, top + 2, NOTE_COLOR)
+                is NoteRow -> context.text(font, row.text, layout.left + ROW_INSET, top + 2, NOTE_COLOR)
                 is RoundRow -> {
                     renderRound(context, row, top, hovered)
                     if (hovered) tooltip = listOf(Component.translatable(MinecraftHistoryScreenKeys.ROUND_OPEN_HINT).withStyle(ChatFormatting.GRAY))
@@ -299,14 +306,14 @@ internal class HistorySummaryScreen(
      * @param hovered 游標是否在這一列上。
      * @return 游標所指時的提示。沒有時為 null。
      */
-    private fun renderField(context: GuiGraphics, row: FieldRow, top: Int, keyWidth: Int, hovered: Boolean): List<Component>? {
+    private fun renderField(context: GuiGraphicsExtractor, row: FieldRow, top: Int, keyWidth: Int, hovered: Boolean): List<Component>? {
         stripe(top, row.height).renderIfStriped(context, row.stripeIndex)
         val textY = top + (row.height - VISIBLE_TEXT_HEIGHT) / 2
-        context.drawString(font, row.key, layout.left + ROW_INSET, textY, KEY_COLOR)
+        context.text(font, row.key, layout.left + ROW_INSET, textY, KEY_COLOR)
         val valueLeft = layout.left + ROW_INSET + keyWidth
         val valueRight = layout.right - ROW_INSET - (actionButton(row.action)?.let { it.width + BUTTON_GAP } ?: 0)
         val shown = HistoryScreenText.trim(row.value.string, (valueRight - valueLeft).coerceAtLeast(1), font::width)
-        context.drawString(font, Component.literal(shown), valueLeft, textY, VALUE_COLOR)
+        context.text(font, Component.literal(shown), valueLeft, textY, VALUE_COLOR)
         if (!hovered) return null
         return when {
             row.tooltip != null -> row.tooltip
@@ -322,12 +329,12 @@ internal class HistorySummaryScreen(
      * @param top 捲動後的列上界。
      * @param rankWidth 名次欄寬度。
      */
-    private fun renderRankHeader(context: GuiGraphics, top: Int, rankWidth: Int) {
+    private fun renderRankHeader(context: GuiGraphicsExtractor, top: Int, rankWidth: Int) {
         val y = top + 2
-        context.drawString(font, Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_RANK_HEADER), layout.left + ROW_INSET, y, KEY_COLOR)
-        context.drawString(font, Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_PLAYER_HEADER), layout.left + ROW_INSET + rankWidth + FACE_WIDTH, y, KEY_COLOR)
+        context.text(font, Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_RANK_HEADER), layout.left + ROW_INSET, y, KEY_COLOR)
+        context.text(font, Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_PLAYER_HEADER), layout.left + ROW_INSET + rankWidth + FACE_WIDTH, y, KEY_COLOR)
         val score = Component.translatable(MinecraftHistoryScreenKeys.SUMMARY_SCORE_HEADER)
-        context.drawString(font, score, layout.right - ROW_INSET - font.width(score), y, KEY_COLOR)
+        context.text(font, score, layout.right - ROW_INSET - font.width(score), y, KEY_COLOR)
     }
 
     /**
@@ -341,18 +348,18 @@ internal class HistorySummaryScreen(
      * @param mouseX 游標水平座標。
      * @return 名稱被截斷且游標停在名稱上時的完整名稱。沒有時為 null。
      */
-    private fun renderParticipant(context: GuiGraphics, row: ParticipantRow, top: Int, rankWidth: Int, hovered: Boolean, mouseX: Int): List<Component>? {
+    private fun renderParticipant(context: GuiGraphicsExtractor, row: ParticipantRow, top: Int, rankWidth: Int, hovered: Boolean, mouseX: Int): List<Component>? {
         stripe(top, row.height).renderIfStriped(context, row.stripeIndex)
         val textY = top + (row.height - VISIBLE_TEXT_HEIGHT) / 2
         val faceX = layout.left + ROW_INSET + rankWidth
         val nameX = faceX + FACE_WIDTH
-        context.drawString(font, row.rank, layout.left + ROW_INSET, textY, KEY_COLOR)
+        context.text(font, row.rank, layout.left + ROW_INSET, textY, KEY_COLOR)
         session.participants.render(row.participant, context, faceX, textY - 1, FACE_SIZE, matchId = detail()?.summary?.matchId)
         val scoreRight = layout.right - ROW_INSET
         val nameWidth = (scoreRight - font.width(row.score) - COLUMN_GAP - nameX).coerceAtLeast(1)
         val name = HistoryScreenText.trim(row.name.string, nameWidth, font::width)
-        context.drawString(font, Component.literal(name), nameX, textY, row.nameColor)
-        context.drawString(font, row.score, scoreRight - font.width(row.score), textY, VALUE_COLOR)
+        context.text(font, Component.literal(name), nameX, textY, row.nameColor)
+        context.text(font, row.score, scoreRight - font.width(row.score), textY, VALUE_COLOR)
         return if (hovered && name != row.name.string && mouseX >= nameX && mouseX < nameX + nameWidth) listOf(row.name) else null
     }
 
@@ -364,16 +371,16 @@ internal class HistorySummaryScreen(
      * @param top 捲動後的列上界。
      * @param hovered 游標是否在這一列上。
      */
-    private fun renderRound(context: GuiGraphics, row: RoundRow, top: Int, hovered: Boolean) {
+    private fun renderRound(context: GuiGraphicsExtractor, row: RoundRow, top: Int, hovered: Boolean) {
         val bottom = top + row.height - ROUND_GAP
         context.fill(layout.left, top, layout.right, bottom, if (hovered) ROUND_HOVER_BACKGROUND else ROUND_BACKGROUND)
-        if (hovered) context.renderOutline(layout.left, top, layout.right - layout.left, bottom - top, OUTLINE_COLOR)
+        if (hovered) context.outline(layout.left, top, layout.right - layout.left, bottom - top, OUTLINE_COLOR)
         val textY = top + (bottom - top - VISIBLE_TEXT_HEIGHT) / 2
-        context.drawString(font, row.label, layout.left + ROW_INSET, textY, VALUE_COLOR)
+        context.text(font, row.label, layout.left + ROW_INSET, textY, VALUE_COLOR)
         val timesLeft = layout.left + ROW_INSET + roundLabelWidth
         val arrowX = layout.right - ROW_INSET - PixelIcon.OPEN_RIGHT.width
         val times = HistoryScreenText.trim(row.times.string, (arrowX - COLUMN_GAP - timesLeft).coerceAtLeast(1), font::width)
-        context.drawString(font, Component.literal(times), timesLeft, textY, NOTE_COLOR)
+        context.text(font, Component.literal(times), timesLeft, textY, NOTE_COLOR)
         PixelIcons.icon(context, PixelIcon.OPEN_RIGHT, arrowX, top + (bottom - top - PixelIcon.OPEN_RIGHT.height) / 2, VALUE_COLOR)
     }
 
@@ -571,7 +578,7 @@ internal class HistorySummaryScreen(
      * @param context 繪製上下文。
      * @param height 內容總高度。
      */
-    private fun renderScrollbar(context: GuiGraphics, height: Int) {
+    private fun renderScrollbar(context: GuiGraphicsExtractor, height: Int) {
         val bar = layout.scrollbar(height, scroll)
         if (bar.maximumScroll <= 0 || layout.contentBottom <= layout.contentTop) return
         VerticalScrollbar.render(context, layout.scrollbarBounds().x, bar)
@@ -587,9 +594,9 @@ internal class HistorySummaryScreen(
      * @param text 已翻譯的訊息。
      * @param color 文字顏色。
      */
-    private fun message(context: GuiGraphics, text: Component, color: Int) {
+    private fun message(context: GuiGraphicsExtractor, text: Component, color: Int) {
         font.split(text, (layout.right - layout.left).coerceAtLeast(1)).forEachIndexed { index, line ->
-            context.drawString(font, line, layout.left, layout.contentTop + MESSAGE_OFFSET + index * font.lineHeight, color)
+            context.text(font, line, layout.left, layout.contentTop + MESSAGE_OFFSET + index * font.lineHeight, color)
         }
     }
 

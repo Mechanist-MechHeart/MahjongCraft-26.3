@@ -1,7 +1,7 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
 import com.doublemoon1119.mahjongcraft.platform.minecraft.config.MinecraftClientConfigScreenKeys
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
@@ -36,7 +36,7 @@ internal class UnsavedChangesConfirmationScreen(
                 .dimensions(left, height / 2 + 24, buttonWidth, 20).build(),
         )
         addRenderableWidget(
-            RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftClientConfigScreenKeys.CONTINUE_EDITING)) { minecraft?.setScreen(previousScreen) }
+            RestartableMarqueeButtonWidget.builder(Component.translatable(MinecraftClientConfigScreenKeys.CONTINUE_EDITING)) { minecraft?.setScreenAndShow(previousScreen) }
                 .dimensions(left, height / 2 + 48, buttonWidth, 20).build(),
         )
     }
@@ -46,14 +46,14 @@ internal class UnsavedChangesConfirmationScreen(
 
     /** Esc 返回前一個畫面，避免無聲放棄變更。 */
     override fun onClose() {
-        minecraft?.setScreen(previousScreen)
+        minecraft?.setScreenAndShow(previousScreen)
     }
 
     /** 繪製確認標題與說明。 */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
-        context.drawCenteredString(font, title, width / 2, height / 2 - 42, FormScreenLayout.TITLE_COLOR)
-        context.drawCenteredString(
+        context.centeredText(font, title, width / 2, height / 2 - 42, FormScreenLayout.TITLE_COLOR)
+        context.centeredText(
             font,
             Component.translatable(MinecraftClientConfigScreenKeys.UNSAVED_CHANGES_MESSAGE),
             width / 2,

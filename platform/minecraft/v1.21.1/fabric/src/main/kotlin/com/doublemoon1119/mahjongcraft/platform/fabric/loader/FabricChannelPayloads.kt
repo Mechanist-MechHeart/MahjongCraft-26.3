@@ -7,7 +7,7 @@ import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.RegistryFriendlyByteBuf
 import net.minecraft.network.codec.StreamCodec
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal object FabricChannelPayloads {
     /** 已宣告的頻道與它的封包型別。 */
-    private val types = ConcurrentHashMap<ResourceLocation, CustomPacketPayload.Type<ChannelPayload>>()
+    private val types = ConcurrentHashMap<Identifier, CustomPacketPayload.Type<ChannelPayload>>()
 
     /**
      * 把頻道登記成指定方向的封包型別。
@@ -26,7 +26,7 @@ internal object FabricChannelPayloads {
      * @param channelId 頻道識別碼。
      * @param direction 封包往哪個方向送。
      */
-    fun declare(channelId: ResourceLocation, direction: ChannelDirection) {
+    fun declare(channelId: Identifier, direction: ChannelDirection) {
         val type = CustomPacketPayload.Type<ChannelPayload>(channelId)
         check(types.putIfAbsent(channelId, type) == null) { "Channel $channelId is declared twice" }
         val codec = StreamCodec.of<RegistryFriendlyByteBuf, ChannelPayload>(
@@ -45,7 +45,7 @@ internal object FabricChannelPayloads {
      * @param channelId 已宣告的頻道識別碼。
      * @return 封包型別。
      */
-    fun type(channelId: ResourceLocation): CustomPacketPayload.Type<ChannelPayload> = checkNotNull(types[channelId]) { "Channel $channelId is not declared" }
+    fun type(channelId: Identifier): CustomPacketPayload.Type<ChannelPayload> = checkNotNull(types[channelId]) { "Channel $channelId is not declared" }
 
     /**
      * 把寫好的封包內容包成這個頻道的封包。
@@ -54,7 +54,7 @@ internal object FabricChannelPayloads {
      * @param buf 封包內容。從目前的讀取位置讀到結尾。
      * @return 封包。
      */
-    fun wrap(channelId: ResourceLocation, buf: FriendlyByteBuf): ChannelPayload = ChannelPayload(
+    fun wrap(channelId: Identifier, buf: FriendlyByteBuf): ChannelPayload = ChannelPayload(
         payloadType = type(channelId),
         bytes = ByteArray(buf.readableBytes()).also(buf::readBytes),
     )

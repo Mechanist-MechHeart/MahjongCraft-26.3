@@ -48,7 +48,7 @@ class MahjongDataStatus {
      */
     fun rejectIfUnavailable(player: ServerPlayer): Boolean {
         if (isMahjongAvailable) return false
-        player.displayClientMessage(Component.translatable(MinecraftMessageKeys.DATA_UNAVAILABLE), true)
+        player.sendOverlayMessage(Component.translatable(MinecraftMessageKeys.DATA_UNAVAILABLE))
         return true
     }
 
@@ -64,7 +64,7 @@ class MahjongDataStatus {
         if (current.isEmpty()) return
         val isHost = player.server.isSingleplayerOwner(player.gameProfile)
         if (!receivesDetailedNotice(player.hasPermissions(DETAILED_NOTICE_PERMISSION_LEVEL), isHost)) return
-        dataProblemMessages(current).forEach { player.displayClientMessage(it, false) }
+        dataProblemMessages(current).forEach { player.sendSystemMessage(it) }
     }
 
     private companion object {

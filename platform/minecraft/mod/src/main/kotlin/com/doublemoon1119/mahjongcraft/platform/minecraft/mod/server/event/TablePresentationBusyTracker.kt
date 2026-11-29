@@ -11,7 +11,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocationReg
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.AABB
 import java.util.concurrent.ConcurrentHashMap
@@ -142,7 +142,7 @@ class TablePresentationBusyTracker(
      * @return 對應世界。維度識別碼無效、沒有伺服器或世界不存在時為 null。
      */
     private fun resolveWorld(location: TableLocation): ServerLevel? {
-        val identifier = ResourceLocation.tryParse(location.dimensionId) ?: return null
+        val identifier = Identifier.tryParse(location.dimensionId) ?: return null
         val worldKey = ResourceKey.create(Registries.DIMENSION, identifier)
         return serverHolder.current()?.getLevel(worldKey)
     }

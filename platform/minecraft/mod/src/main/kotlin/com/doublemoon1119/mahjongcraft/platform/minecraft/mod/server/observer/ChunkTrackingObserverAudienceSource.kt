@@ -9,7 +9,7 @@ import kotlinx.coroutines.withContext
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
 
@@ -34,7 +34,7 @@ class ChunkTrackingObserverAudienceSource(
         val server = serverHolder.current() ?: return@withContext emptyMap()
         buildMap {
             locations.snapshot().forEach { (id, entry) ->
-                val dimension = ResourceLocation.tryParse(entry.location.dimensionId) ?: return@forEach
+                val dimension = Identifier.tryParse(entry.location.dimensionId) ?: return@forEach
                 val world = server.getLevel(ResourceKey.create(Registries.DIMENSION, dimension)) ?: return@forEach
                 val position = BlockPos(entry.location.x, entry.location.y, entry.location.z)
                 val observerIds = TrackingPlayers.of(world, position)

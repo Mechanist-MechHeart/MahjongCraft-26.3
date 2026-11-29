@@ -52,7 +52,7 @@ class TileLabelCommand(
         val enabled = !configStore.current.tileLabelsEnabled
         return when (val result = configStore.setTileLabelsEnabled(enabled)) {
             is MahjongClientConfigUpdateResult.Success -> {
-                Minecraft.getInstance().player?.displayClientMessage(tileLabelsToggledMessage(enabled), false)
+                Minecraft.getInstance().player?.sendSystemMessage(tileLabelsToggledMessage(enabled))
                 COMMAND_SUCCESS
             }
 

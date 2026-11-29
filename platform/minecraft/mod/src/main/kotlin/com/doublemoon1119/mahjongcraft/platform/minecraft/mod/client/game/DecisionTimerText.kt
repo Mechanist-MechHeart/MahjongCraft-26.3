@@ -1,7 +1,7 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.game
 
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import kotlin.math.ceil
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -66,7 +66,7 @@ internal fun decisionTimerWidth(renderer: Font, parts: List<DecisionTimerPart>, 
  * @param centerX 縮放後文字的水平中心。
  * @param scale 文字縮放倍率。
  */
-internal fun GuiGraphics.drawDecisionTimer(
+internal fun GuiGraphicsExtractor.drawDecisionTimer(
     renderer: Font,
     parts: List<DecisionTimerPart>,
     y: Int,

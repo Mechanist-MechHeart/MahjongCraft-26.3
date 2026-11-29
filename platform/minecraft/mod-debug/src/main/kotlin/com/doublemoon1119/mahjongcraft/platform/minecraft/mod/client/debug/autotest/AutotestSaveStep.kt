@@ -24,7 +24,7 @@ internal object AutotestSaveStep : AutotestStep {
         val left = context.waitUntil(1.minutes) { client.level == null && client.singleplayerServer == null }
         if (!context.check("Saved and left the world", left)) return
         AutotestWorld.reenter(client)
-        val entered = context.waitUntil(2.minutes) { client.level != null && client.player != null && client.screen == null && client.overlay == null }
+        val entered = context.waitUntil(2.minutes) { client.level != null && client.player != null && client.gui.screen() == null && client.overlay == null }
         if (!context.check("Entered the world again", entered)) return
         val inGame = context.waitUntil(SYNC_TIMEOUT) { AutotestTable.isSeated(client) }
         if (!context.check("Still seated at the table in a game", inGame)) return

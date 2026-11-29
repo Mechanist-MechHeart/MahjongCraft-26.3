@@ -5,7 +5,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.requestSki
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.skinTextures
 import com.mojang.authlib.GameProfile
 import net.minecraft.client.Minecraft
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.util.LinkedHashMap
 import java.util.LinkedHashSet
 import kotlin.time.Duration.Companion.seconds
@@ -44,9 +44,9 @@ class ClientPlayerProfileResolver {
     }
 
     /** 原生 skin 載入時一併取得的有限披風材質快取。沒有披風的玩家不會出現在這裡。 */
-    private val capes = object : LinkedHashMap<Uuid, ResourceLocation>(SKIN_CACHE_LIMIT, 0.75f, true) {
+    private val capes = object : LinkedHashMap<Uuid, Identifier>(SKIN_CACHE_LIMIT, 0.75f, true) {
         override fun removeEldestEntry(
-            eldest: MutableMap.MutableEntry<Uuid, ResourceLocation>?,
+            eldest: MutableMap.MutableEntry<Uuid, Identifier>?,
         ): Boolean = size > SKIN_CACHE_LIMIT
     }
 
@@ -113,7 +113,7 @@ class ClientPlayerProfileResolver {
      * @param playerId 玩家識別碼。
      * @return 原生皮膚材質。尚未解析或材質不可用時為 null。
      */
-    fun resolvedSkinTexture(playerId: Uuid): ResourceLocation? {
+    fun resolvedSkinTexture(playerId: Uuid): Identifier? {
         val client = Minecraft.getInstance()
         client.connection?.getPlayerInfo(playerId.toJavaUuid())?.let { return it.skinTextures().texture }
         if (!supportsNativePlayerSkinLookup(playerId)) return null
@@ -140,7 +140,7 @@ class ClientPlayerProfileResolver {
      * @param playerId 玩家識別碼。
      * @return 披風材質。玩家沒有披風或皮膚資料尚未取得時為 null。
      */
-    fun resolvedCapeTexture(playerId: Uuid): ResourceLocation? {
+    fun resolvedCapeTexture(playerId: Uuid): Identifier? {
         Minecraft.getInstance().connection?.getPlayerInfo(playerId.toJavaUuid())?.let { return it.skinTextures().cape }
         return synchronized(capes) { capes[playerId] }
     }
@@ -250,7 +250,7 @@ class ClientPlayerProfileResolver {
      * @property texture 皮膚材質。
      * @property model 原版模型名稱：`slim` 或 `default`。
      */
-    private data class LoadedSkin(val texture: ResourceLocation, val model: String)
+    private data class LoadedSkin(val texture: Identifier, val model: String)
 
     private companion object {
         /** 單一客戶端工作階段最多保留的已解析 profile 數量。 */

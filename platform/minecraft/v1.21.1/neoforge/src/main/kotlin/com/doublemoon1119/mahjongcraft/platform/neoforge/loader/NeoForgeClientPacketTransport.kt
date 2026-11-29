@@ -4,7 +4,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientPacke
 import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.network.FriendlyByteBuf
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.neoforged.neoforge.network.PacketDistributor
 
 /**
@@ -13,13 +13,13 @@ import net.neoforged.neoforge.network.PacketDistributor
  * 伺服器沒有協商該頻道時不送出，例如沒有安裝本 mod 的伺服器，理由與伺服器端相同。
  */
 object NeoForgeClientPacketTransport : ClientPacketTransport {
-    override fun sendToServer(channelId: ResourceLocation, buf: FriendlyByteBuf) {
+    override fun sendToServer(channelId: Identifier, buf: FriendlyByteBuf) {
         val connection = Minecraft.getInstance().connection ?: return
         if (!connection.hasChannel(channelId)) return
         PacketDistributor.sendToServer(NeoForgeChannelPayloads.wrap(channelId, buf))
     }
 
-    override fun registerClientReceiver(channelId: ResourceLocation, receiver: (ClientPacketListener, FriendlyByteBuf) -> Unit) {
+    override fun registerClientReceiver(channelId: Identifier, receiver: (ClientPacketListener, FriendlyByteBuf) -> Unit) {
         NeoForgeChannelPayloads.registerClientReceiver(channelId) { buf ->
             // 收到封包時一定在遊戲中，用戶端一定有連線。
             receiver(checkNotNull(Minecraft.getInstance().connection), buf)

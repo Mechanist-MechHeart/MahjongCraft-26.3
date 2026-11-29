@@ -6,12 +6,12 @@ import com.mojang.blaze3d.systems.RenderSystem
 object ModelViewMatrix {
     /** 保存目前的矩陣，之後以 [pop] 還原。 */
     fun push() {
-        RenderSystem.getModelViewStack().pushMatrix()
+        RenderSystem.getModelViewStack().pushPose()
     }
 
     /** 還原最近一次 [push] 保存的矩陣。 */
     fun pop() {
-        RenderSystem.getModelViewStack().popMatrix()
+        RenderSystem.getModelViewStack().popPose()
     }
 
     /** 把目前的矩陣設為單位矩陣。 */

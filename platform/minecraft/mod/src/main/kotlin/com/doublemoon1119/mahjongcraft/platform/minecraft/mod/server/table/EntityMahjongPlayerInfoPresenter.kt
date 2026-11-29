@@ -13,7 +13,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.table.TableLocation
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.phys.AABB
 import kotlin.uuid.Uuid
@@ -75,7 +75,7 @@ class EntityMahjongPlayerInfoPresenter(private val serverHolder: ServerHolder, p
      * @return 對應世界。無法解析或尚未載入時為 null。
      */
     private fun resolveWorld(location: TableLocation): ServerLevel? {
-        val identifier = ResourceLocation.tryParse(location.dimensionId) ?: return null
+        val identifier = Identifier.tryParse(location.dimensionId) ?: return null
         return serverHolder.current()?.getLevel(ResourceKey.create(Registries.DIMENSION, identifier))
     }
 

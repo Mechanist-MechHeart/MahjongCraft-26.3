@@ -4,11 +4,11 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.metadata.MinecraftModM
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientEvents
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.client.renderer.RenderStateShard
-import net.minecraft.client.renderer.RenderType
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.ShaderInstance
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -30,7 +30,7 @@ object SceneEntityTranslucency {
     private var shader: ShaderInstance? = null
 
     /** 各貼圖的半透明圖層。 */
-    private val renderTypes = ConcurrentHashMap<ResourceLocation, RenderType>()
+    private val renderTypes = ConcurrentHashMap<Identifier, RenderType>()
 
     /** 自訂著色器是否已經載入。尚未載入或載入失敗時，半透明圖層改用原版的畫法。 */
     val isShaderLoaded: Boolean get() = shader != null
@@ -84,7 +84,7 @@ object SceneEntityTranslucency {
      * @return 半透明圖層。
      */
     @JvmStatic
-    fun renderType(texture: ResourceLocation): RenderType = if (shader == null) {
+    fun renderType(texture: Identifier): RenderType = if (shader == null) {
         RenderType.itemEntityTranslucentCull(texture)
     } else {
         renderTypes.computeIfAbsent(texture, ::createRenderType)
@@ -96,7 +96,7 @@ object SceneEntityTranslucency {
      * @param texture 此圖層使用的貼圖。
      * @return 使用此貼圖的半透明圖層。
      */
-    private fun createRenderType(texture: ResourceLocation): RenderType = RenderType.create(
+    private fun createRenderType(texture: Identifier): RenderType = RenderType.create(
         "mahjongcraft_scene_entity_translucent",
         DefaultVertexFormat.NEW_ENTITY,
         VertexFormat.Mode.QUADS,

@@ -1,6 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.forge.loader
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraftforge.network.NetworkRegistry
 import net.minecraftforge.network.event.EventNetworkChannel
 import java.util.concurrent.ConcurrentHashMap
@@ -15,14 +15,14 @@ internal object ForgeNetworkChannels {
     private const val PROTOCOL_VERSION = "1"
 
     /** 已建立的頻道。 */
-    private val channels = ConcurrentHashMap<ResourceLocation, EventNetworkChannel>()
+    private val channels = ConcurrentHashMap<Identifier, EventNetworkChannel>()
 
     /**
      * 建立頻道。同一個頻道只建立一次。
      *
      * @param channelId 頻道識別碼。
      */
-    fun declare(channelId: ResourceLocation) {
+    fun declare(channelId: Identifier) {
         channels.computeIfAbsent(channelId) { id ->
             NetworkRegistry.newEventChannel(
                 id,
@@ -40,5 +40,5 @@ internal object ForgeNetworkChannels {
      * @return 頻道。
      * @throws IllegalStateException 頻道尚未建立。
      */
-    fun channel(channelId: ResourceLocation): EventNetworkChannel = checkNotNull(channels[channelId]) { "Channel $channelId is not declared" }
+    fun channel(channelId: Identifier): EventNetworkChannel = checkNotNull(channels[channelId]) { "Channel $channelId is not declared" }
 }

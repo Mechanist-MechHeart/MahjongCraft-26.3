@@ -20,11 +20,12 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.room.GameConfigPresent
 import com.doublemoon1119.mahjongcraft.platform.minecraft.room.GameConfigVariantResolver
 import com.doublemoon1119.mahjongcraft.platform.minecraft.room.ResolvedGameConfigPresentation
 import net.minecraft.ChatFormatting
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.network.chat.Component
 import org.lwjgl.glfw.GLFW
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 顯示牌譜對局開局時的規則設定。版面與房間設定頁相同，以分類頁籤切換，每一列左邊是欄位名稱、右邊是設定值，
@@ -262,7 +263,10 @@ internal class HistoryRuleSettingsScreen(
      * @param button 滑鼠按鍵。
      * @return 是否處理此輸入。
      */
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         val layout = layout
         val bar = layout.scrollbar(fieldCount = currentFields().size, scrollIndex = scrollIndex)
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && bar.maximumScroll > 0 && layout.isOverScrollbar(mouseX, mouseY)) {
@@ -284,7 +288,10 @@ internal class HistoryRuleSettingsScreen(
      * @param deltaY 垂直位移。
      * @return 是否處理此輸入。
      */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             scrollIndex = layout.scrollbar(fieldCount = currentFields().size, scrollIndex = scrollIndex).scrollIndexFor(mouseY, grabOffset)
             return true
@@ -300,14 +307,17 @@ internal class HistoryRuleSettingsScreen(
      * @param button 滑鼠按鍵。
      * @return 是否處理此輸入。
      */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         val handled = dragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT
         dragging = false
         return handled || super.mouseReleased(mouseX, mouseY, button)
     }
 
     /** 繪製規則名稱、唯讀說明、分類頁籤與目前分類的欄位。 */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         if (presentation() !== builtFor) rebuildWidgets()
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
@@ -341,20 +351,20 @@ internal class HistoryRuleSettingsScreen(
      * @param context 繪製上下文。
      * @param layout 目前版面。
      */
-    private fun renderHeader(context: GuiGraphics, layout: FormScreenLayout) {
+    private fun renderHeader(context: GuiGraphicsExtractor, layout: FormScreenLayout) {
         val ruleId = session.controller.state.value.summary?.detail?.summary?.ruleId ?: resolved?.ruleModuleId
         val ruleName = HistoryScreenText.rule(ruleId, session.ruleNames)
         val variant = resolved?.takeIf { it.definition?.variants?.isNotEmpty() == true }?.variant
         val name = variant?.let { ruleName.copy().append(VARIANT_SEPARATOR).append(Component.translatable(it.nameTranslationKey)) } ?: ruleName
         val nameText = HistoryScreenText.trim(name.string, layout.contentWidth, font::width)
-        context.drawString(font, Component.literal(nameText), layout.contentLeft, layout.headerTop, RULE_NAME_COLOR)
+        context.text(font, Component.literal(nameText), layout.contentLeft, layout.headerTop, RULE_NAME_COLOR)
         val idLeft = layout.contentLeft + font.width(nameText) + ID_GAP
         if (ruleId != null && ruleId != name.string && idLeft < layout.contentRight) {
             val idText = HistoryScreenText.trim(ruleId, layout.contentRight - idLeft, font::width)
-            context.drawString(font, Component.literal(idText), idLeft, layout.headerTop, SECONDARY_COLOR)
+            context.text(font, Component.literal(idText), idLeft, layout.headerTop, SECONDARY_COLOR)
         }
         val note = HistoryScreenText.trim(Component.translatable(MinecraftHistoryScreenKeys.RULE_SETTINGS_READ_ONLY).string, layout.contentWidth, font::width)
-        context.drawString(font, Component.literal(note), layout.contentLeft, layout.headerTop + HEADER_LINE_HEIGHT, NOTE_COLOR)
+        context.text(font, Component.literal(note), layout.contentLeft, layout.headerTop + HEADER_LINE_HEIGHT, NOTE_COLOR)
     }
 
     /**
@@ -365,8 +375,8 @@ internal class HistoryRuleSettingsScreen(
      * @param text 說明文字。
      * @param color 文字顏色。
      */
-    private fun statusText(context: GuiGraphics, layout: FormScreenLayout, text: Component, color: Int) {
-        context.drawCenteredString(font, text, width / 2, layout.fieldsTop + STATUS_OFFSET, color)
+    private fun statusText(context: GuiGraphicsExtractor, layout: FormScreenLayout, text: Component, color: Int) {
+        context.centeredText(font, text, width / 2, layout.fieldsTop + STATUS_OFFSET, color)
     }
 
     /**
@@ -378,7 +388,7 @@ internal class HistoryRuleSettingsScreen(
      * @param mouseY 游標垂直座標。
      * @return 游標所指欄位的提示。沒有時為 null。
      */
-    private fun renderFields(context: GuiGraphics, layout: FormScreenLayout, mouseX: Int, mouseY: Int): List<Component>? {
+    private fun renderFields(context: GuiGraphicsExtractor, layout: FormScreenLayout, mouseX: Int, mouseY: Int): List<Component>? {
         val presentation = builtFor ?: return null
         val fields = currentFields()
         scrollIndex = scrollIndex.coerceIn(0, maximumScroll())
@@ -390,12 +400,12 @@ internal class HistoryRuleSettingsScreen(
             val stripe = layout.fieldStripe(visibleIndex)
             stripe.renderIfStriped(context, index)
             val label = HistoryScreenText.trim(Component.translatable(field.nameTranslationKey).string, layout.labelWidth, font::width)
-            context.drawString(font, Component.literal(label), layout.contentLeft, layout.fieldLabelY(rowTop), LABEL_COLOR)
+            context.text(font, Component.literal(label), layout.contentLeft, layout.fieldLabelY(rowTop), LABEL_COLOR)
             val value = presentation.valuesByFieldId[field.id]
             val valueText = value?.let { gameConfigPresentationText(it, field.editor) } ?: Component.translatable(MinecraftHistoryScreenKeys.RULE_SETTINGS_UNAVAILABLE)
             val shown = HistoryScreenText.trim(valueText.string, layout.controlWidth, font::width)
             val valueY = layout.fieldControlY(rowTop) + (FormScreenLayout.BUTTON_HEIGHT - FormScreenLayout.VISIBLE_TEXT_HEIGHT) / 2
-            context.drawString(font, Component.literal(shown), layout.contentRight - font.width(shown), valueY, VALUE_COLOR)
+            context.text(font, Component.literal(shown), layout.contentRight - font.width(shown), valueY, VALUE_COLOR)
             if (mouseX >= layout.contentLeft && mouseX < layout.contentRight && mouseY >= stripe.top && mouseY < stripe.bottom) {
                 tooltip = fieldTooltip(field, value)
             }

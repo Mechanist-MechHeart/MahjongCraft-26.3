@@ -6,7 +6,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.history.MinecraftHisto
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScrollbarLayout
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import kotlin.math.max
 
@@ -77,7 +77,7 @@ internal class HistoryReplaySettlementCard(
      * @param mouseY 游標垂直座標。
      * @return 游標指著的內容提示。沒有時為 null。
      */
-    fun render(context: GuiGraphics, scene: HistoryScreenLayout.Bounds, bottom: Int, replay: HistoryBrowseReplayState?, mouseX: Int, mouseY: Int): List<Component>? {
+    fun render(context: GuiGraphicsExtractor, scene: HistoryScreenLayout.Bounds, bottom: Int, replay: HistoryBrowseReplayState?, mouseX: Int, mouseY: Int): List<Component>? {
         bounds = null
         replay ?: return null
         val index = latestSettlementIndex(replay)
@@ -98,7 +98,7 @@ internal class HistoryReplaySettlementCard(
         val card = HistoryScreenLayout.Bounds(x = scene.x + (scene.width - width) / 2, y = bottom - MARGIN - height, width = width, height = height)
         bounds = card
         context.fill(card.x, card.y, card.right, card.bottom, BACKGROUND)
-        context.drawString(textRenderer, Component.translatable(MinecraftHistoryScreenKeys.REPLAY_SETTLEMENT), card.x + PADDING, card.y + PADDING, HistoryCardStyle.ACCENT_COLOR)
+        context.text(textRenderer, Component.translatable(MinecraftHistoryScreenKeys.REPLAY_SETTLEMENT), card.x + PADDING, card.y + PADDING, HistoryCardStyle.ACCENT_COLOR)
         val contentTop = card.y + PADDING + TITLE_HEIGHT
         val viewHeight = card.bottom - PADDING - contentTop
         scroll = scroll.coerceIn(0.0, max(0, contentHeight - viewHeight).toDouble())

@@ -6,18 +6,18 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientEvent
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.WorldRenderFinishedHook
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.client.Camera
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.network.protocol.game.ServerboundInteractPacket
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.InteractionHand
@@ -58,7 +58,7 @@ object NeoForgeClientEvents : ClientEvents {
     private val pendingReloadListeners = mutableListOf<(ResourceManager) -> Unit>()
 
     /** 等待畫面圖層登記事件、要畫在聊天欄之前的畫面。 */
-    private val pendingHudBeforeChat = mutableListOf<(GuiGraphics) -> Unit>()
+    private val pendingHudBeforeChat = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
 
     /** 每次資源重載都要重新建立的核心著色器。 */
     private val coreShaders = CopyOnWriteArrayList<CoreShader>()
@@ -70,7 +70,7 @@ object NeoForgeClientEvents : ClientEvents {
      * @property format 頂點格式。
      * @property onLoaded 著色器建立後的處理。
      */
-    private class CoreShader(val id: ResourceLocation, val format: VertexFormat, val onLoaded: (ShaderInstance) -> Unit)
+    private class CoreShader(val id: Identifier, val format: VertexFormat, val onLoaded: (ShaderInstance) -> Unit)
 
     /**
      * 接上本 mod 的事件匯流排。
@@ -170,7 +170,7 @@ object NeoForgeClientEvents : ClientEvents {
     }
 
     /** 以 NeoForge 的畫面圖層畫在原版聊天欄圖層的正下方。 */
-    override fun onHudRenderBeforeChat(listener: (GuiGraphics) -> Unit) {
+    override fun onHudRenderBeforeChat(listener: (GuiGraphicsExtractor) -> Unit) {
         pendingHudBeforeChat += listener
     }
 
@@ -182,11 +182,11 @@ object NeoForgeClientEvents : ClientEvents {
         }
     }
 
-    override fun onRegisterCoreShader(id: ResourceLocation, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit) {
+    override fun onRegisterCoreShader(id: Identifier, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit) {
         coreShaders += CoreShader(id, format, onLoaded)
     }
 
-    override fun onClientResourceReload(id: ResourceLocation, listener: (ResourceManager) -> Unit) {
+    override fun onClientResourceReload(id: Identifier, listener: (ResourceManager) -> Unit) {
         pendingReloadListeners += listener
     }
 

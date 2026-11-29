@@ -89,7 +89,7 @@ class MahjongHandbookScreenController(
             if (client.level != null) open(client)
         }
         while (openKeyBinding.consumeClick()) {
-            if (client.screen == null) open(client)
+            if (client.gui.screen() == null) open(client)
         }
     }
 
@@ -99,7 +99,7 @@ class MahjongHandbookScreenController(
      * @param client 要開啟畫面的客戶端。
      */
     private fun open(client: Minecraft) {
-        client.setScreen(HandbookScreen(entries = entries(), openHint = ::openHint))
+        client.setScreenAndShow(HandbookScreen(entries = entries(), openHint = ::openHint))
     }
 
     /** 依顯示順序排列的入口。 */

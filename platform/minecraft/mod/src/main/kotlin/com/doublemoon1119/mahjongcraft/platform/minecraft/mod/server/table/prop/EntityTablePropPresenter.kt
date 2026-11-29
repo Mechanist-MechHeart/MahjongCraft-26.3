@@ -21,7 +21,7 @@ import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.network.chat.Component
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.world.entity.Entity
 import kotlin.uuid.Uuid
@@ -170,7 +170,7 @@ class EntityTablePropPresenter(
         if (previousFailure != diagnostic) logger.warn("Cleared rule props for table {} rule {}: {}", presentation.tableId, presentation.ruleModuleId, diagnostic)
         if (previousFailure == null) {
             world.players().filter { it.distanceToSqr(presentation.tableLocation.x.toDouble(), presentation.tableLocation.y.toDouble(), presentation.tableLocation.z.toDouble()) <= 32.0 * 32.0 }.forEach {
-                it.displayClientMessage(Component.translatable(MinecraftMessageKeys.TABLE_RULE_PROPS_UNAVAILABLE).withStyle(ChatFormatting.YELLOW), false)
+                it.sendSystemMessage(Component.translatable(MinecraftMessageKeys.TABLE_RULE_PROPS_UNAVAILABLE).withStyle(ChatFormatting.YELLOW))
             }
         }
         return TablePropPresentationResult.SPAWN_FAILED
@@ -215,7 +215,7 @@ class EntityTablePropPresenter(
      * @return 對應的已載入伺服器世界。無法解析時為 null。
      */
     private fun resolveWorld(location: TableLocation): ServerLevel? {
-        val identifier = ResourceLocation.tryParse(location.dimensionId) ?: return null
+        val identifier = Identifier.tryParse(location.dimensionId) ?: return null
         val worldKey = ResourceKey.create(Registries.DIMENSION, identifier)
         return serverHolder.current()?.getLevel(worldKey)
     }

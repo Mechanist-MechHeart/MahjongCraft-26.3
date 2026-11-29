@@ -32,12 +32,12 @@ import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.vertex.PoseStack
 import kotlinx.coroutines.CancellationException
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.renderer.LightTexture
-import net.minecraft.client.renderer.MultiBufferSource
-import net.minecraft.client.renderer.RenderType
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
+import net.minecraft.client.renderer.rendertype.RenderType
 import net.minecraft.client.renderer.texture.OverlayTexture
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.entity.player.PlayerModelPart
 import kotlin.math.roundToInt
 import kotlin.uuid.Uuid
@@ -66,7 +66,7 @@ class PlayerPortraitRenderer internal constructor(
     private val warnedProviderIds = mutableSetOf<String>()
 
     /** 已解析的牌面貼圖快取，避免每次繪製都查詢資源管理器。 */
-    private val tileTextures = mutableMapOf<String, ResourceLocation>()
+    private val tileTextures = mutableMapOf<String, Identifier>()
 
     /** 資源重載或斷線時清除材質解析與診斷，讓已恢復資源能重新使用。 */
     fun clearResources() {
@@ -141,7 +141,7 @@ class PlayerPortraitRenderer internal constructor(
      * @param worldEntityId 同一授權快照中的即時實體 UUID。
      * @return 已直接畫出模型時為 true。
      */
-    internal fun renderActorModel(snapshot: AiCharacterSnapshot?, id: String?, context: GuiGraphics, area: RoomFigureArea, mouseX: Int, mouseY: Int, worldEntityId: Uuid?): Boolean {
+    internal fun renderActorModel(snapshot: AiCharacterSnapshot?, id: String?, context: GuiGraphicsExtractor, area: RoomFigureArea, mouseX: Int, mouseY: Int, worldEntityId: Uuid?): Boolean {
         if (id != null && snapshot?.definition?.preview?.capabilityId != id) return false
         return previews.renderModel(snapshot, context, area, mouseX, mouseY, worldEntityId)
     }
@@ -200,11 +200,11 @@ class PlayerPortraitRenderer internal constructor(
     fun renderGui(
         playerId: Uuid,
         isAi: Boolean,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         x: Int,
         y: Int,
         size: Int,
-        skinTexture: ResourceLocation? = null,
+        skinTexture: Identifier? = null,
     ) {
         renderPortraitWithFallback(
             resolved = runPresentationAttempt { resolvePortrait(playerId, isAi, characters.findPlayer(playerId)) },
@@ -231,7 +231,7 @@ class PlayerPortraitRenderer internal constructor(
      * @param y 左上角垂直位置。
      * @param size 頭像邊長。
      */
-    fun renderExcludedGui(tableId: Uuid, playerId: Uuid, isAi: Boolean, context: GuiGraphics, x: Int, y: Int, size: Int) {
+    fun renderExcludedGui(tableId: Uuid, playerId: Uuid, isAi: Boolean, context: GuiGraphicsExtractor, x: Int, y: Int, size: Int) {
         val snapshot = characters.find(tableId)?.excludedPlayers?.get(playerId)
         renderPortraitWithFallback(
             resolved = runPresentationAttempt { resolvePortrait(playerId, isAi, snapshot) },
@@ -259,11 +259,11 @@ class PlayerPortraitRenderer internal constructor(
         playerId: Uuid,
         matchId: Uuid,
         isAi: Boolean,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         x: Int,
         y: Int,
         size: Int,
-        skinTexture: ResourceLocation? = null,
+        skinTexture: Identifier? = null,
     ) {
         renderPortraitWithFallback(
             resolved = runPresentationAttempt { resolvePortrait(playerId, isAi, characters.history(matchId, playerId)) },
@@ -293,11 +293,11 @@ class PlayerPortraitRenderer internal constructor(
     private fun renderGuiSource(
         source: PlayerPortraitSource,
         playerId: Uuid,
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         x: Int,
         y: Int,
         size: Int,
-        skinTexture: ResourceLocation?,
+        skinTexture: Identifier?,
     ) {
         when (source) {
             PlayerPortraitSource.PlayerSkinFace -> {
@@ -408,7 +408,7 @@ class PlayerPortraitRenderer internal constructor(
      * @param consumers 提供貼圖頂點緩衝。
      */
     private fun renderRegion(
-        texture: ResourceLocation,
+        texture: Identifier,
         x: Float,
         y: Float,
         width: Float,
@@ -447,7 +447,7 @@ class PlayerPortraitRenderer internal constructor(
      * @param assetKey 牌面資產 key。
      * @return 可用的貼圖識別碼。
      */
-    private fun resolveTileTexture(assetKey: String): ResourceLocation = tileTextures.getOrPut(assetKey) {
+    private fun resolveTileTexture(assetKey: String): Identifier = tileTextures.getOrPut(assetKey) {
         val requested = resourceId(tileTextureResourceId(assetKey, tileAssetRegistry))
         if (Minecraft.getInstance().resourceManager.getResource(requested).isPresent) {
             requested

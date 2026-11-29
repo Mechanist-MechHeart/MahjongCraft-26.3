@@ -2,7 +2,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader
 
 import net.minecraft.core.Registry
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.world.item.CreativeModeTab
 
 /**
@@ -22,7 +22,7 @@ interface ModRegistrar {
      */
     fun <R : Any, T : R> register(
         registry: ResourceKey<out Registry<R>>,
-        id: ResourceLocation,
+        id: Identifier,
         factory: () -> T,
     ): RegisteredEntry<T>
 

@@ -4,7 +4,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ChannelDire
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.PacketTransport
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.game.ClientboundCustomPayloadPacket
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerPlayer
 import net.minecraftforge.eventbus.api.SubscribeEvent
@@ -12,15 +12,15 @@ import net.minecraftforge.network.NetworkEvent
 
 /** 以 Forge 的事件頻道實作 [PacketTransport]。封包以原版的自訂資料封包傳送。 */
 object ForgePacketTransport : PacketTransport {
-    override fun declareChannel(channelId: ResourceLocation, direction: ChannelDirection) {
+    override fun declareChannel(channelId: Identifier, direction: ChannelDirection) {
         ForgeNetworkChannels.declare(channelId)
     }
 
-    override fun sendToPlayer(player: ServerPlayer, channelId: ResourceLocation, buf: FriendlyByteBuf) {
+    override fun sendToPlayer(player: ServerPlayer, channelId: Identifier, buf: FriendlyByteBuf) {
         player.connection.send(ClientboundCustomPayloadPacket(channelId, buf))
     }
 
-    override fun registerServerReceiver(channelId: ResourceLocation, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit) {
+    override fun registerServerReceiver(channelId: Identifier, receiver: (MinecraftServer, ServerPlayer, FriendlyByteBuf) -> Unit) {
         ForgeNetworkChannels.channel(channelId).registerObject(ServerPayloadListener(receiver))
     }
 }

@@ -18,7 +18,7 @@ internal object AutotestScreensStep : AutotestStep {
     override val id: String = "screens"
 
     override suspend fun run(context: AutotestContext) {
-        context.client.setScreen(null)
+        context.client.setScreenAndShow(null)
         val koin = GlobalContext.get()
         val screens = listOf(
             TourScreen("handbook", "HandbookScreen") { koin.get<MahjongHandbookScreenController>().openFromCommand() },
@@ -43,15 +43,15 @@ internal object AutotestScreensStep : AutotestStep {
         if (!check("The HUD layout editor opens", waitForScreen("MahjongHudLayoutEditorScreen"))) return
         waitTicks(SCREEN_SETTLE_TICKS)
         screenshot("hud-layout-editor")
-        checkNotNull(client.screen).onClose()
+        checkNotNull(client.gui.screen()).onClose()
         if (!check("The HUD layout editor returns to the config screen", waitForScreen("MahjongClientConfigScreen"))) return
         if (!check("A setting is changed", pressButton(MinecraftClientConfigScreenKeys.ENABLED))) return
-        checkNotNull(client.screen).onClose()
+        checkNotNull(client.gui.screen()).onClose()
         if (!check("Closing with a change asks about unsaved changes", waitForScreen("UnsavedChangesConfirmationScreen"))) return
         waitTicks(SCREEN_SETTLE_TICKS)
         screenshot("unsaved-changes")
         if (!check("The change is discarded", pressButton(MinecraftClientConfigScreenKeys.DISCARD_CHANGES))) return
-        check("Discarding closes the config screen", waitUntil(SCREEN_TIMEOUT) { client.screen == null }, "screen ${client.screen?.javaClass?.simpleName}")
+        check("Discarding closes the config screen", waitUntil(SCREEN_TIMEOUT) { client.gui.screen() == null }, "screen ${client.gui.screen()?.javaClass?.simpleName}")
     }
 
     /**
@@ -62,16 +62,16 @@ internal object AutotestScreensStep : AutotestStep {
      */
     private suspend fun AutotestContext.tour(screen: TourScreen): Boolean {
         screen.open()
-        val opened = waitUntil(SCREEN_TIMEOUT) { client.screen?.javaClass?.simpleName == screen.className }
-        if (!check("The ${screen.name} screen opens", opened, "screen ${client.screen?.javaClass?.simpleName}")) return false
+        val opened = waitUntil(SCREEN_TIMEOUT) { client.gui.screen()?.javaClass?.simpleName == screen.className }
+        if (!check("The ${screen.name} screen opens", opened, "screen ${client.gui.screen()?.javaClass?.simpleName}")) return false
         waitTicks(SCREEN_SETTLE_TICKS)
         screenshot("${screen.name}-opened")
-        val current = checkNotNull(client.screen)
+        val current = checkNotNull(client.gui.screen())
         scrollScreen(current, current.width / 2.0, current.height / 2.0, SCROLL_DELTA)
         waitTicks(SCREEN_SETTLE_TICKS)
         screenshot("${screen.name}-scrolled")
         current.onClose()
-        return check("The ${screen.name} screen closes back to the game", waitUntil(SCREEN_TIMEOUT) { client.screen == null }, "screen ${client.screen?.javaClass?.simpleName}")
+        return check("The ${screen.name} screen closes back to the game", waitUntil(SCREEN_TIMEOUT) { client.gui.screen() == null }, "screen ${client.gui.screen()?.javaClass?.simpleName}")
     }
 
     /**

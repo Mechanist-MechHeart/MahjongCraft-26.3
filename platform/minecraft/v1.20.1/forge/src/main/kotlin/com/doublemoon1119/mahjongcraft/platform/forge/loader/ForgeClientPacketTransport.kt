@@ -5,18 +5,18 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.ClientPacketListener
 import net.minecraft.network.FriendlyByteBuf
 import net.minecraft.network.protocol.game.ServerboundCustomPayloadPacket
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraftforge.eventbus.api.SubscribeEvent
 import net.minecraftforge.network.NetworkEvent
 
 /** 以 Forge 的事件頻道實作 [ClientPacketTransport]。封包以原版的自訂資料封包傳送。 */
 object ForgeClientPacketTransport : ClientPacketTransport {
     /** 沒有連線時不送出。 */
-    override fun sendToServer(channelId: ResourceLocation, buf: FriendlyByteBuf) {
+    override fun sendToServer(channelId: Identifier, buf: FriendlyByteBuf) {
         Minecraft.getInstance().connection?.send(ServerboundCustomPayloadPacket(channelId, buf))
     }
 
-    override fun registerClientReceiver(channelId: ResourceLocation, receiver: (ClientPacketListener, FriendlyByteBuf) -> Unit) {
+    override fun registerClientReceiver(channelId: Identifier, receiver: (ClientPacketListener, FriendlyByteBuf) -> Unit) {
         ForgeNetworkChannels.channel(channelId).registerObject(ClientPayloadListener(receiver))
     }
 }

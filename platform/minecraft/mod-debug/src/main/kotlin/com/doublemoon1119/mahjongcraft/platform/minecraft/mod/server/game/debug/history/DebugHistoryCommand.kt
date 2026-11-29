@@ -21,7 +21,7 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
 import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.network.chat.Component
 import java.util.concurrent.CompletableFuture
 import kotlin.uuid.Uuid
@@ -45,14 +45,14 @@ class DebugHistoryCommand(
         .then(
             literal(GENERATE_SUBCOMMAND)
                 .then(
-                    argument(SCENARIO_ARGUMENT, ResourceLocationArgument.id())
+                    argument(SCENARIO_ARGUMENT, IdentifierArgument.id())
                         .suggests(::suggestScenarios)
                         .then(argument(COUNT_ARGUMENT, IntegerArgumentType.integer(MIN_COUNT, MAX_COUNT)).executes(::generate)),
                 ),
         )
         .then(
             literal(FIXTURE_SUBCOMMAND).then(
-                argument(FIXTURE_ARGUMENT, ResourceLocationArgument.id())
+                argument(FIXTURE_ARGUMENT, IdentifierArgument.id())
                     .suggests(::suggestFixtures)
                     .executes(::fixture),
             ),
@@ -67,7 +67,7 @@ class DebugHistoryCommand(
      * @return 指令已接受的結果碼。實際工作於協程中執行。
      */
     private fun generate(context: CommandContext<CommandSourceStack>): Int {
-        val scenario = ResourceLocationArgument.getId(context, SCENARIO_ARGUMENT).toString()
+        val scenario = IdentifierArgument.getId(context, SCENARIO_ARGUMENT).toString()
         val count = IntegerArgumentType.getInteger(context, COUNT_ARGUMENT)
         return startAndReply(context.source) { session -> controller.start(scenario, count, session) }
     }
@@ -79,7 +79,7 @@ class DebugHistoryCommand(
      * @return 指令已接受的結果碼。實際工作於協程中執行。
      */
     private fun fixture(context: CommandContext<CommandSourceStack>): Int {
-        val fixture = ResourceLocationArgument.getId(context, FIXTURE_ARGUMENT).toString()
+        val fixture = IdentifierArgument.getId(context, FIXTURE_ARGUMENT).toString()
         return startAndReply(context.source) { session -> controller.startFixture(fixture, session) }
     }
 

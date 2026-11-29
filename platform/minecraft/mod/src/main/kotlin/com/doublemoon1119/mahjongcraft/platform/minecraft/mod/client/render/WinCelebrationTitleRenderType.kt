@@ -1,10 +1,10 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.render
 
 import com.mojang.blaze3d.vertex.DefaultVertexFormat
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.client.renderer.RenderStateShard
-import net.minecraft.client.renderer.RenderType
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.client.renderer.rendertype.RenderType
+import net.minecraft.resources.Identifier
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
  */
 internal object WinCelebrationTitleRenderType {
     /** 以貼圖識別碼為鍵的 render layer 快取。 */
-    private val layers = ConcurrentHashMap<ResourceLocation, RenderType>()
+    private val layers = ConcurrentHashMap<Identifier, RenderType>()
 
     /**
      * 取得或建立指定貼圖共用的標題 render layer。
@@ -23,7 +23,7 @@ internal object WinCelebrationTitleRenderType {
      * @param texture 標題圖片的資源識別碼。
      * @return 對應的快取 render layer。
      */
-    fun get(texture: ResourceLocation): RenderType = layers.computeIfAbsent(texture, ::create)
+    fun get(texture: Identifier): RenderType = layers.computeIfAbsent(texture, ::create)
 
     /**
      * 建立供該標題貼圖使用的透明、無方向光 render layer。
@@ -31,7 +31,7 @@ internal object WinCelebrationTitleRenderType {
      * @param texture 標題圖片的資源識別碼。
      * @return 啟用透明混合並寫入深度的 render layer。
      */
-    private fun create(texture: ResourceLocation): RenderType {
+    private fun create(texture: Identifier): RenderType {
         val phases = RenderType.CompositeState.builder()
             .setTextureState(RenderStateShard.TextureStateShard(texture, false, false))
             .setShaderState(RenderStateShard.POSITION_COLOR_TEX_LIGHTMAP_SHADER)

@@ -2,7 +2,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
 import net.minecraft.Util
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.narration.NarrationElementOutput
@@ -56,7 +56,7 @@ internal abstract class MahjongButton(
      * @param mouseY 滑鼠 Y 座標。
      * @param delta 這一幀在目前遊戲刻中的進度。
      */
-    protected open fun renderContents(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    protected open fun renderContents(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.renderWidget(context, mouseX, mouseY, delta)
     }
 
@@ -68,7 +68,7 @@ internal abstract class MahjongButton(
      */
     protected open fun adjustTooltipPositioner(base: ClientTooltipPositioner): ClientTooltipPositioner = base
 
-    final override fun renderWidget(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    final override fun renderWidget(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderContents(context, mouseX, mouseY, delta)
         refreshTooltip()
     }

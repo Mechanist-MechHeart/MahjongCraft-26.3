@@ -14,7 +14,7 @@ import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
 import net.minecraft.commands.SharedSuggestionProvider
-import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.network.chat.Component
 import java.util.concurrent.CompletableFuture
 import kotlin.uuid.Uuid
@@ -39,14 +39,14 @@ class DebugScenarioCommand(
         .then(literal(LIST_SUBCOMMAND).executes(::listScenarios))
         .then(
             literal(LOAD_SUBCOMMAND).then(
-                argument(SCENARIO_ID_ARGUMENT, ResourceLocationArgument.id())
+                argument(SCENARIO_ID_ARGUMENT, IdentifierArgument.id())
                     .suggests(::suggestScenarioIds)
                     .executes(::loadScenario),
             ),
         )
         .then(
             literal(STRESS_SUBCOMMAND).then(
-                argument(SCENARIO_ID_ARGUMENT, ResourceLocationArgument.id())
+                argument(SCENARIO_ID_ARGUMENT, IdentifierArgument.id())
                     .suggests(::suggestScenarioIds)
                     .then(
                         argument(PRESENTATION_COUNT_ARGUMENT, IntegerArgumentType.integer(MIN_PRESENTATION_COUNT, MAX_PRESENTATION_COUNT))
@@ -105,7 +105,7 @@ class DebugScenarioCommand(
             source.sendFailure(Component.literal("This debug scenario requires a player"))
             return FAILURE
         }
-        val scenarioId = ResourceLocationArgument.getId(context, SCENARIO_ID_ARGUMENT).toString()
+        val scenarioId = IdentifierArgument.getId(context, SCENARIO_ID_ARGUMENT).toString()
         scope.launch {
             val result = operation(player.uuid.toKotlinUuid(), scenarioId)
             withContext(dispatchers.main) {

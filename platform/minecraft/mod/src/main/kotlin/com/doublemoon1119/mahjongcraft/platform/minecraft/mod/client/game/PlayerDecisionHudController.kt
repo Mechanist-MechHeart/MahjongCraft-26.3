@@ -29,7 +29,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftMessageK
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileAssetRegistry
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.toAssetKey
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 import net.minecraft.world.InteractionResult
 import net.minecraft.world.phys.EntityHitResult
@@ -124,9 +124,9 @@ class PlayerDecisionHudController(
     fun reopen() {
         val client = Minecraft.getInstance()
         val prompt = promptStore.prompt ?: return
-        if (!prompt.isInteractive || client.screen != null || submissionTracker.isPending()) return
+        if (!prompt.isInteractive || client.gui.screen() != null || submissionTracker.isPending()) return
         dismissedDecisionKey = null
-        client.setScreen(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
+        client.setScreenAndShow(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
     }
 
     /**
@@ -150,7 +150,7 @@ class PlayerDecisionHudController(
      * @param orientation 牌面朝向。
      */
     fun renderTileFace(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         assetKey: String,
         x: Int,
         y: Int,
@@ -187,7 +187,7 @@ class PlayerDecisionHudController(
         val request = tileSelection.beginAction(action)
         promptStore.beginTileSelection(prompt.decisionKey, action.token)
         dismissedDecisionKey = prompt.decisionKey
-        Minecraft.getInstance().setScreen(null)
+        Minecraft.getInstance().setScreenAndShow(null)
         if (request != null) sendBeginTileSelection(prompt, request)
     }
 
@@ -199,7 +199,7 @@ class PlayerDecisionHudController(
     fun beginDirectDiscard(prompt: PlayerDecisionPromptDto) {
         tileSelection.beginDirectDiscard(prompt.decisionKey)
         dismissedDecisionKey = prompt.decisionKey
-        Minecraft.getInstance().setScreen(null)
+        Minecraft.getInstance().setScreenAndShow(null)
     }
 
     /** 只有已明確選擇普通出牌時，右鍵才可傳到實體牌——選牌情境由 [toggleTile] 先行攔截。 */
@@ -217,7 +217,7 @@ class PlayerDecisionHudController(
     fun beginRuleDecisionTileSelection(prompt: PlayerDecisionPromptDto) {
         val request = tileSelection.beginRuleDecision(prompt)
         dismissedDecisionKey = prompt.decisionKey
-        Minecraft.getInstance().setScreen(null)
+        Minecraft.getInstance().setScreenAndShow(null)
         if (request != null) sendBeginTileSelection(prompt, request)
     }
 
@@ -368,7 +368,7 @@ class PlayerDecisionHudController(
         syncSelectionHighlights(client)
         val prompt = promptStore.prompt
         if (prompt == null) {
-            if (client.screen is PlayerDecisionScreen) client.setScreen(null)
+            if (client.gui.screen() is PlayerDecisionScreen) client.setScreenAndShow(null)
             submissionTracker.applyAuthoritativeDecision(null, promptStore.updateSequence)
             dismissedDecisionKey = null
             openedDecisionKey = null
@@ -380,16 +380,16 @@ class PlayerDecisionHudController(
         if (pendingForOtherDecision) clearLocalDecisionState()
         applySubmissionTimeout(client)
         tileSelection.syncTo(prompt.decisionKey, promptStore.isTileSelectionActive())
-        val openScreen = client.screen as? PlayerDecisionScreen
+        val openScreen = client.gui.screen() as? PlayerDecisionScreen
         if (openScreen != null && openScreen.decisionKey != prompt.decisionKey) {
-            client.setScreen(null)
+            client.setScreenAndShow(null)
             openedDecisionKey = null
             tileSelection.clearSelections()
         }
-        if (!prompt.isInteractive || client.screen != null || prompt.decisionKey == openedDecisionKey) return
+        if (!prompt.isInteractive || client.gui.screen() != null || prompt.decisionKey == openedDecisionKey) return
         openedDecisionKey = prompt.decisionKey
         dismissedDecisionKey = null
-        client.setScreen(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
+        client.setScreenAndShow(PlayerDecisionScreen(prompt, timerStore.state?.phase?.isReaction == true, this))
     }
 
     /**
@@ -403,8 +403,8 @@ class PlayerDecisionHudController(
             TimeoutEffect.RESYNCING -> MinecraftMessageKeys.DECISION_CONFIRMATION_RESYNCING
             TimeoutEffect.UNLOCKED -> MinecraftMessageKeys.DECISION_CONFIRMATION_RETRY
         }
-        client.player?.displayClientMessage(Component.translatable(messageKey), true)
-        (client.screen as? PlayerDecisionScreen)?.refreshSubmissionState()
+        client.player?.sendOverlayMessage(Component.translatable(messageKey))
+        (client.gui.screen() as? PlayerDecisionScreen)?.refreshSubmissionState()
     }
 
     /** 清除只屬於上一個 decision 的本機互動狀態。 */
@@ -435,15 +435,15 @@ class PlayerDecisionHudController(
      *
      * @param context 本幀繪製環境。
      */
-    private fun renderBeforeChat(context: GuiGraphics) {
+    private fun renderBeforeChat(context: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
         if (client.options.hideGui) return
-        if (client.screen is MahjongHudLayoutEditorScreen) return
+        if (client.gui.screen() is MahjongHudLayoutEditorScreen) return
         automaticControlStatusHudRenderer.render(context)
-        if (client.screen !is PlayerDecisionScreen) {
+        if (client.gui.screen() !is PlayerDecisionScreen) {
             renderCompactDecisionHud(context)
         }
-        if (client.screen == null) {
+        if (client.gui.screen() == null) {
             renderHandAnalysis(context, promptStore.prompt, client.hitResult)
             discardSourceHudRenderer.render(context)
         }
@@ -454,7 +454,7 @@ class PlayerDecisionHudController(
      *
      * @param context 本幀繪製環境。
      */
-    private fun renderCompactDecisionHud(context: GuiGraphics) {
+    private fun renderCompactDecisionHud(context: GuiGraphicsExtractor) {
         val client = Minecraft.getInstance()
         if (!configStore.current.presentationVisibility.compactPromptEnabled) return
         if (client.options.hideGui) return
@@ -487,7 +487,7 @@ class PlayerDecisionHudController(
      * @param ratioY 垂直位置比例。
      */
     internal fun renderCompactHud(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         content: CompactDecisionHudContent,
         timerParts: List<DecisionTimerPart>,
         ratioX: Double,
@@ -513,7 +513,7 @@ class PlayerDecisionHudController(
                     detail = tileSelectionDetailText(content.progress),
                 )
                 descriptionLines.forEachIndexed { index, line ->
-                    context.drawCenteredString(renderer, line, layout.centerX, layout.descriptionLineTop(index), COMPACT_HUD_DETAIL_COLOR)
+                    context.centeredText(renderer, line, layout.centerX, layout.descriptionLineTop(index), COMPACT_HUD_DETAIL_COLOR)
                 }
             }
             CompactDecisionHudContent.ReopenReminder -> renderCompactLines(
@@ -588,10 +588,10 @@ class PlayerDecisionHudController(
      * @param title 第一行提示。
      * @param detail 第二行提示。
      */
-    private fun renderCompactLines(context: GuiGraphics, layout: CompactDecisionHudLayout, title: Component, detail: Component) {
+    private fun renderCompactLines(context: GuiGraphicsExtractor, layout: CompactDecisionHudLayout, title: Component, detail: Component) {
         val renderer = Minecraft.getInstance().font
-        context.drawCenteredString(renderer, title, layout.centerX, layout.groupTop, COMPACT_HUD_TITLE_COLOR)
-        context.drawCenteredString(renderer, detail, layout.centerX, layout.detailTextTop, COMPACT_HUD_DETAIL_COLOR)
+        context.centeredText(renderer, title, layout.centerX, layout.groupTop, COMPACT_HUD_TITLE_COLOR)
+        context.centeredText(renderer, detail, layout.centerX, layout.detailTextTop, COMPACT_HUD_DETAIL_COLOR)
     }
 
     /**
@@ -611,7 +611,7 @@ class PlayerDecisionHudController(
      * @param scale 文字縮放。單獨顯示的精簡倒數放大以便辨識，操作面板標題列內與標題同尺寸。
      */
     fun renderTimerOverlay(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         y: Int,
         centerX: Int = context.guiWidth() / 2,
         scale: Float = TIMER_SCALE,
@@ -646,7 +646,7 @@ class PlayerDecisionHudController(
      * @param prompt 目前決策提示，沒有時為 null。
      * @param hit 準星命中結果，沒有時為 null。
      */
-    private fun renderHandAnalysis(context: GuiGraphics, prompt: PlayerDecisionPromptDto?, hit: HitResult?) {
+    private fun renderHandAnalysis(context: GuiGraphicsExtractor, prompt: PlayerDecisionPromptDto?, hit: HitResult?) {
         if (!configStore.current.presentationVisibility.discardAnalysisEnabled) return
         val pointedTile = (hit as? EntityHitResult)?.entity as? MahjongTileEntity
         val client = Minecraft.getInstance()
@@ -711,7 +711,7 @@ class PlayerDecisionHudController(
      * @param content 手牌分析內容。
      * @param ratioY 垂直位置比例。
      */
-    internal fun renderAnalysisPanel(context: GuiGraphics, content: DiscardAnalysisContent, ratioY: Double) {
+    internal fun renderAnalysisPanel(context: GuiGraphicsExtractor, content: DiscardAnalysisContent, ratioY: Double) {
         val renderer = Minecraft.getInstance().font
         val layout = analysisLayout(context.guiWidth(), context.guiHeight(), content, ratioY)
         context.fill(
@@ -722,7 +722,7 @@ class PlayerDecisionHudController(
             ANALYSIS_PANEL_BACKGROUND,
         )
         content.statusTexts.forEachIndexed { index, text ->
-            context.drawCenteredString(renderer, text, layout.panelCenterX, layout.statusTextTop(index), ANALYSIS_STATUS_COLOR)
+            context.centeredText(renderer, text, layout.panelCenterX, layout.statusTextTop(index), ANALYSIS_STATUS_COLOR)
         }
         if (content.statusTexts.isNotEmpty()) {
             context.fill(
@@ -737,9 +737,9 @@ class PlayerDecisionHudController(
             val bounds = layout.tileBounds(index)
             tileFaceRenderer.renderGui(context, cell.tile.toDomain().toAssetKey(tileAssetRegistry), bounds.x, bounds.y, bounds.width, bounds.height)
             val centerX = layout.cellCenterX(index)
-            context.drawCenteredString(renderer, cell.countText, centerX, layout.countTextTop(index), cell.countColor)
+            context.centeredText(renderer, cell.countText, centerX, layout.countTextTop(index), cell.countColor)
             cell.availabilityText?.let { text ->
-                context.drawCenteredString(renderer, text, centerX, layout.availabilityTextTop(index), ANALYSIS_AVAILABILITY_COLOR)
+                context.centeredText(renderer, text, centerX, layout.availabilityTextTop(index), ANALYSIS_AVAILABILITY_COLOR)
             }
         }
     }

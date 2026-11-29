@@ -1,6 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui
 
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.network.chat.Component
 
@@ -22,7 +22,7 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param mouseY 滑鼠的垂直位置。
      * @param delta 這一幀的時間進度。
      */
-    protected fun renderScreenBackground(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    protected fun renderScreenBackground(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderBackground(context)
     }
 
@@ -35,7 +35,7 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param context 繪製環境。
      */
     @Suppress("UnusedParameter")
-    protected fun renderContentBackground(context: GuiGraphics) = Unit
+    protected fun renderContentBackground(context: GuiGraphicsExtractor) = Unit
 
     /**
      * 畫出加入這個畫面的按鈕等元件，不畫背景。
@@ -45,7 +45,7 @@ abstract class MahjongScreen(title: Component) : Screen(title) {
      * @param mouseY 交給元件的滑鼠垂直位置。
      * @param delta 這一幀的時間進度。
      */
-    protected fun renderWidgets(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    protected fun renderWidgets(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         super.render(context, mouseX, mouseY, delta)
     }
 

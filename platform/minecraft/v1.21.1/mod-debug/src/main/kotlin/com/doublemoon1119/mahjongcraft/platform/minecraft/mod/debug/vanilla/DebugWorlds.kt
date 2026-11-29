@@ -38,7 +38,7 @@ fun createFreshWorld(
  * @param returnScreen 取消或失敗時回到的畫面。
  */
 fun openExistingWorld(client: Minecraft, levelId: String, returnScreen: Screen) {
-    client.createWorldOpenFlows().openWorld(levelId) { client.setScreen(returnScreen) }
+    client.createWorldOpenFlows().openWorld(levelId) { client.setScreenAndShow(returnScreen) }
 }
 
 /**

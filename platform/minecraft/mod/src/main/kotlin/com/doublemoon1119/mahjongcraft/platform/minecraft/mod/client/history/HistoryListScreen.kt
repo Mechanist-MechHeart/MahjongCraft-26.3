@@ -18,13 +18,15 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenR
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.KeyEvent
 
 /**
  * 歷史對局分頁列表。查詢生命週期由共用瀏覽 session 管理。
@@ -169,7 +171,13 @@ internal class HistoryListScreen(
         return true
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
         val scrollbar = layout.scrollbar(contentHeight(displayEntries()), scroll)
         if (button == 0 && scrollbar.maximumScroll > 0 && layout.isOverScrollbar(mouseX, mouseY)) {
@@ -190,7 +198,13 @@ internal class HistoryListScreen(
         return super.mouseClicked(mouseX, mouseY, button)
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (scrollDragging && button == 0) {
             updateDragScroll(mouseY)
@@ -199,13 +213,25 @@ internal class HistoryListScreen(
         return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         val handled = scrollDragging && button == 0
         scrollDragging = false
         return handled || super.mouseReleased(mouseX, mouseY, button)
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    override fun keyPressed(event: KeyEvent): Boolean {
+
+        val keyCode = event.key()
+
+        val scanCode = 0
+
+        val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
         return super.keyPressed(keyCode, scanCode, modifiers)
     }
@@ -352,7 +378,7 @@ internal class HistoryListScreen(
         session.controller.updateQuery(query.copy(sortDirection = direction).normalized())
     }
 
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         val pointerX = dropdown.pointer(mouseX)
         val pointerY = dropdown.pointer(mouseY)
         renderScreenBackground(context, mouseX, mouseY, delta)
@@ -412,25 +438,25 @@ internal class HistoryListScreen(
         nextButton?.tooltip = Tooltip.create(HistoryPaging.buttonTooltip(MinecraftHistoryScreenKeys.HINT_NEXT_PAGE, MinecraftHistoryScreenKeys.HINT_LAST_PAGE, queryHint))
         retryButton?.tooltip = queryHint?.let(Tooltip::create)
         HistoryScreenText.archiveStatus(archiveStatus)?.let { message ->
-            context.drawCenteredString(font, message, width / 2, layout.statusY, 0xffff55)
+            context.centeredText(font, message, width / 2, layout.statusY, 0xffff55)
         }
-        context.drawString(font, showLabel(), layout.showLabelX, layout.labelY, LABEL_COLOR)
-        context.drawString(font, sortLabel(), layout.sortLabelX, layout.labelY, LABEL_COLOR)
+        context.text(font, showLabel(), layout.showLabelX, layout.labelY, LABEL_COLOR)
+        context.text(font, sortLabel(), layout.sortLabelX, layout.labelY, LABEL_COLOR)
         context.enableScissor(layout.contentLeft, layout.contentTop, layout.contentRight, layout.contentBottom)
         when (val status = list.status) {
-            HistoryBrowseStatus.Idle -> context.drawCenteredString(font, Component.translatable(MinecraftHistoryScreenKeys.LOADING), width / 2, layout.contentTop + 12, 0xffffff)
+            HistoryBrowseStatus.Idle -> context.centeredText(font, Component.translatable(MinecraftHistoryScreenKeys.LOADING), width / 2, layout.contentTop + 12, 0xffffff)
             HistoryBrowseStatus.Loading -> {
                 if (displayEntries.isNotEmpty()) renderEntries(context, displayEntries, pointerX, pointerY)
-                context.drawCenteredString(font, Component.translatable(MinecraftHistoryScreenKeys.LOADING), width / 2, layout.contentTop + 12, 0xffffff)
+                context.centeredText(font, Component.translatable(MinecraftHistoryScreenKeys.LOADING), width / 2, layout.contentTop + 12, 0xffffff)
             }
             HistoryBrowseStatus.Ready -> if (displayEntries.isEmpty()) {
-                context.drawCenteredString(font, Component.translatable(MinecraftHistoryScreenKeys.EMPTY), width / 2, layout.contentTop + 12, 0xffffff)
+                context.centeredText(font, Component.translatable(MinecraftHistoryScreenKeys.EMPTY), width / 2, layout.contentTop + 12, 0xffffff)
             } else {
                 renderEntries(context, displayEntries, pointerX, pointerY)
             }
             is HistoryBrowseStatus.Failed -> {
                 if (displayEntries.isNotEmpty()) renderEntries(context, displayEntries, pointerX, pointerY)
-                context.drawCenteredString(font, Component.translatable(status.reason.translationKey), width / 2, layout.contentTop + 12, 0xff6666)
+                context.centeredText(font, Component.translatable(status.reason.translationKey), width / 2, layout.contentTop + 12, 0xff6666)
             }
         }
         context.disableScissor()
@@ -457,7 +483,7 @@ internal class HistoryListScreen(
      * @param mouseX 游標水平座標。
      * @param mouseY 游標垂直座標。
      */
-    private fun renderEntries(context: GuiGraphics, entries: List<HistoryMatchSummaryDto>, mouseX: Int, mouseY: Int) {
+    private fun renderEntries(context: GuiGraphicsExtractor, entries: List<HistoryMatchSummaryDto>, mouseX: Int, mouseY: Int) {
         var hover: List<Component>? = null
         var y = layout.contentTop - scroll.toInt()
         entries.forEach { entry ->
@@ -478,10 +504,10 @@ internal class HistoryListScreen(
                 val measurement = cardMeasurements.getValue(entry)
                 val metadata = measurement.lines
                 metadata.forEachIndexed { index, line ->
-                    context.drawString(font, line, bounds.x + CARD_PADDING, y + 4 + index * 10, 0xdddddd)
+                    context.text(font, line, bounds.x + CARD_PADDING, y + 4 + index * 10, 0xdddddd)
                 }
                 measurement.inlineDate?.let { date ->
-                    context.drawString(font, Component.literal(date), bounds.right - CARD_PADDING - font.width(date), y + 4, 0xaaaaaa)
+                    context.text(font, Component.literal(date), bounds.right - CARD_PADDING - font.width(date), y + 4, 0xaaaaaa)
                 }
                 val participantTop = y + 6 + metadata.size * 10
                 val results = entry.results.associateBy { it.playerId }
@@ -502,13 +528,13 @@ internal class HistoryListScreen(
                         bottom = rowY - 2 + PARTICIPANT_ROW_HEIGHT,
                     ).renderIfStriped(context, index)
                     val result = results[participant.playerId]
-                    context.drawString(font, Component.literal(result?.finalRank?.toString() ?: "—"), rankX, rowY + 1, 0xcccccc)
+                    context.text(font, Component.literal(result?.finalRank?.toString() ?: "—"), rankX, rowY + 1, 0xcccccc)
                     session.participants.render(participant, context, faceX, rowY, 10, matchId = entry.matchId)
                     val nameWidth = (scoreRight - scoreWidth - 12 - nameX).coerceAtLeast(1)
                     val name = HistoryScreenText.trim(session.participants.name(participant, entry.participants, entry.matchId).string, nameWidth, font::width)
-                    context.drawString(font, Component.literal(name), nameX, rowY + 1, if (participant.playerId == ownId) 0x8ed5df else 0xffffff)
+                    context.text(font, Component.literal(name), nameX, rowY + 1, if (participant.playerId == ownId) 0x8ed5df else 0xffffff)
                     val score = result?.finalScore?.toString() ?: "—"
-                    context.drawString(font, Component.literal(score), scoreRight - font.width(score), rowY + 1, 0xdddddd)
+                    context.text(font, Component.literal(score), scoreRight - font.width(score), rowY + 1, 0xdddddd)
                 }
             }
             y += cardHeight
@@ -522,7 +548,7 @@ internal class HistoryListScreen(
      * @param context 畫面繪製上下文。
      * @param entries 目前顯示的對局摘要。
      */
-    private fun renderScrollbar(context: GuiGraphics, entries: List<HistoryMatchSummaryDto>) {
+    private fun renderScrollbar(context: GuiGraphicsExtractor, entries: List<HistoryMatchSummaryDto>) {
         val scrollbar = layout.scrollbar(contentHeight(entries), scroll)
         if (scrollbar.maximumScroll == 0 || !layout.hasContent) return
         VerticalScrollbar.render(context, layout.scrollbarBounds.x, scrollbar)

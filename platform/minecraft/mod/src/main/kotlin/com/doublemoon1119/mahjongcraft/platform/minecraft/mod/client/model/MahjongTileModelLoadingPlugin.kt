@@ -9,7 +9,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.MinecraftTileSetA
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.allTileAssetKeys
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.tileModelResourceId
 import net.minecraft.client.resources.model.UnbakedModel
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import org.koin.core.context.GlobalContext
 import java.util.concurrent.CompletableFuture
@@ -30,7 +30,7 @@ object MahjongTileModelLoadingPlugin : ModelLoading<FixedMahjongTileModelPrepare
         executor: Executor,
     ): CompletableFuture<FixedMahjongTileModelPreparedData> = FixedMahjongTileModelLoadingPlugin.load(resourceManager, executor)
 
-    override fun additionalModels(data: FixedMahjongTileModelPreparedData): Collection<ResourceLocation> {
+    override fun additionalModels(data: FixedMahjongTileModelPreparedData): Collection<Identifier> {
         preparedData = data
         val registry = GlobalContext.get().get<MinecraftTileAssetRegistry>()
         return buildList {
@@ -43,7 +43,7 @@ object MahjongTileModelLoadingPlugin : ModelLoading<FixedMahjongTileModelPrepare
     }
 
     /** 只接管本次準備的 synthetic ID。其他模型交回原本的載入流程。 */
-    override fun resolveModel(data: FixedMahjongTileModelPreparedData, id: ResourceLocation): UnbakedModel? = data.variant(id)?.toUnbakedModel()
+    override fun resolveModel(data: FixedMahjongTileModelPreparedData, id: Identifier): UnbakedModel? = data.variant(id)?.toUnbakedModel()
 
     /**
      * 取得本次資源重載真正可用的牌組外觀。完整外觀缺少必要資源時回退到內建預設。

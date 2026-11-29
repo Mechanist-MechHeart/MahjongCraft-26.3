@@ -3,7 +3,7 @@ package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.mixin.client;
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.HudBeforeChatHook;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GuiMixin {
     @Inject(method = "renderChat", at = @At("HEAD"))
     private void mahjongcraft$renderPassiveHudBeforeChat(
-        GuiGraphics context,
+        GuiGraphicsExtractor context,
         DeltaTracker deltaTracker,
         CallbackInfo callbackInfo
     ) {

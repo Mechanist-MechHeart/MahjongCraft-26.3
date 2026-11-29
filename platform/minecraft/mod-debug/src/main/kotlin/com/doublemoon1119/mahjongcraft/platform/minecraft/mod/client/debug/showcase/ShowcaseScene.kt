@@ -223,7 +223,7 @@ internal class ShowcaseScene(private val context: AutotestContext) {
     private suspend fun enterWorld(): Boolean {
         val client = context.client
         ShowcaseWorld.createAndEnter(client)
-        val entered = context.waitUntil(ENTER_TIMEOUT) { client.level != null && client.player != null && client.screen == null && client.overlay == null }
+        val entered = context.waitUntil(ENTER_TIMEOUT) { client.level != null && client.player != null && client.gui.screen() == null && client.overlay == null }
         if (!context.check("Entered the showcase world", entered)) return false
         if (!SETUP_COMMANDS.all { context.runCheckedCommand(it) }) return false
         val level = checkNotNull(client.level)
@@ -409,7 +409,7 @@ internal class ShowcaseScene(private val context: AutotestContext) {
         if (!context.check("Placed a wooden table", placed)) return false
         if (!context.clearInventory()) return false
         client.gameMode?.useItemOn(player, InteractionHand.MAIN_HAND, BlockHitResult(Vec3.atCenterOf(site), Direction.UP, site, false))
-        val opened = context.waitUntil(SYNC_TIMEOUT) { client.screen is RoomScreen }
+        val opened = context.waitUntil(SYNC_TIMEOUT) { client.gui.screen() is RoomScreen }
         if (!opened) {
             val serverBlock = context.onServer { server ->
                 val level = server.overworld()
@@ -418,11 +418,11 @@ internal class ShowcaseScene(private val context: AutotestContext) {
                 "${BuiltInRegistries.BLOCK.getKey(level.getBlockState(site).block)} ($parts table parts, block entity ${level.getBlockEntity(site) != null})"
             }
             val serverPlayer = context.onServer { server -> server.playerList.getPlayer(player.uuid)?.position()?.toString() }
-            val detail = "server block $serverBlock, server player $serverPlayer, screen ${client.screen?.javaClass?.simpleName}"
+            val detail = "server block $serverBlock, server player $serverPlayer, screen ${client.gui.screen()?.javaClass?.simpleName}"
             context.check("Right-clicking the table opens the room screen", passed = false, detail = detail)
             return false
         }
-        val tableId = (client.screen as? RoomScreen)?.tableId ?: error("The room screen closed before its table ID was read")
+        val tableId = (client.gui.screen() as? RoomScreen)?.tableId ?: error("The room screen closed before its table ID was read")
         AutotestTable.tableId = tableId
 
         val koin = GlobalContext.get()
@@ -438,7 +438,7 @@ internal class ShowcaseScene(private val context: AutotestContext) {
         if (!startWithFixedSeat(site, tableId, checkNotNull(states.roomSnapshot(tableId)).playerIds)) return false
         val started = context.waitUntil(SYNC_TIMEOUT) { states.tableOccupancy(tableId)?.occupancy == TableOccupancyDto.GAME }
         if (!context.check("Started a game", started)) return false
-        client.setScreen(null)
+        client.setScreenAndShow(null)
         if (!context.check("The deal finishes", context.ensureGameRunning())) return false
         val level = checkNotNull(client.level)
         val stools = Direction.Plane.HORIZONTAL.map { site.relative(it, SEAT_DISTANCE) }
@@ -598,7 +598,7 @@ internal class ShowcaseScene(private val context: AutotestContext) {
         }
         context.check("Terrain in view of the $name camera is built", built)
         // 有等玩家操作時，操作畫面會自己打開；它是畫面而不是介面，隱藏介面時不會一起隱藏。
-        client.setScreen(null)
+        client.setScreenAndShow(null)
         context.waitTicks(SETTLE_TICKS)
     }
 

@@ -7,7 +7,7 @@ import net.minecraft.client.Minecraft
 import net.minecraft.client.multiplayer.PlayerInfo
 import net.minecraft.client.resources.DefaultPlayerSkin
 import net.minecraft.client.resources.SkinManager
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import java.util.UUID
 
 /**
@@ -34,7 +34,7 @@ fun defaultSkinTextures(playerId: UUID): SkinTextures = SkinTextures(DefaultPlay
  * @param onSkin 皮膚載入結束時呼叫，帶入皮膚材質與手臂款式。沒有取得皮膚時材質為 null。
  * @param onCape 取得披風時呼叫。玩家沒有披風時不呼叫。
  */
-fun requestSkinTextures(profile: GameProfile, onSkin: (ResourceLocation?, String) -> Unit, onCape: (ResourceLocation) -> Unit) {
+fun requestSkinTextures(profile: GameProfile, onSkin: (Identifier?, String) -> Unit, onCape: (Identifier) -> Unit) {
     Minecraft.getInstance().skinManager.registerSkins(
         profile,
         SkinManager.SkinTextureCallback { type, texture, profileTexture ->

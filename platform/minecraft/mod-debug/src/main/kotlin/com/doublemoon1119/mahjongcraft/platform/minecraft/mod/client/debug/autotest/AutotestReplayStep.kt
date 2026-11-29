@@ -25,7 +25,7 @@ internal object AutotestReplayStep : AutotestStep {
 
     override suspend fun run(context: AutotestContext) {
         val matchIds = HistoryFixtures.ALL.associateWith { fixture -> context.generate(fixture) ?: return }
-        context.client.setScreen(null)
+        context.client.setScreenAndShow(null)
         if (!context.openAllMatches(matchIds.values)) return
         context.screenshot("list")
         val ponRiichi = matchIds.getValue(HistoryFixtures.RIICHI_PON_RIICHI_IPPATSU_TSUMO)
@@ -141,7 +141,7 @@ internal object AutotestReplayStep : AutotestStep {
         val visibility = automation().automationOpenReplayVisibility()
         if (!check("The replay visibility settings open", visibility)) return false
         screenshot("$name-visibility")
-        client.screen?.onClose()
+        client.gui.screen()?.onClose()
         val returned = waitUntil(LOAD_TIMEOUT) { automation().automationSnapshot()?.page == HistoryScreenAutomationPage.ROUND_REPLAY }
         if (!check("The replay returns from its visibility settings", returned)) return false
         // 遊戲面板預設隱藏；打開本局資訊與每一家的玩家資訊截一張，再恢復預設值。
@@ -180,7 +180,7 @@ internal object AutotestReplayStep : AutotestStep {
      *
      * @return 說明文字。
      */
-    private fun AutotestContext.describe(): String = "screen ${client.screen?.javaClass?.simpleName}, state ${automation().automationSnapshot()?.copy(replayTransactions = emptyList())}"
+    private fun AutotestContext.describe(): String = "screen ${client.gui.screen()?.javaClass?.simpleName}, state ${automation().automationSnapshot()?.copy(replayTransactions = emptyList())}"
 
     /**
      * 回放中全部事件的種類，放在找不到步驟時的細節中。

@@ -27,19 +27,20 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.TileDisplayNameRe
 import com.doublemoon1119.mahjongcraft.platform.minecraft.tile.toAssetKey
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen
 import net.minecraft.locale.Language
 import net.minecraft.network.chat.Component
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.util.FormattedCharSequence
 import net.minecraft.world.item.ItemStack
 import org.lwjgl.glfw.GLFW
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.uuid.toKotlinUuid
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 「如何開始」畫面：三個頁籤分別說明準備與開局、對局操作與麻將基礎，內容區可以捲動。
@@ -259,7 +260,7 @@ internal class GuideScreen(
      * @param mouseY 游標垂直位置。
      * @param delta 畫面更新比例。
      */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         if (language !== Language.getInstance()) rebuildWidgets()
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
@@ -293,7 +294,7 @@ internal class GuideScreen(
      * @return 游標指向的場景區塊或配方物品的提示。沒有時為 null。
      */
     private fun renderContent(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         mouseX: Int,
         mouseY: Int,
         delta: Float,
@@ -365,7 +366,7 @@ internal class GuideScreen(
      * @param originY 內容原點套用捲動後的垂直位置。
      */
     private fun renderLabel(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         label: GuideElement.Label,
         originX: Int,
         originY: Int,
@@ -385,7 +386,7 @@ internal class GuideScreen(
         }
         lines.forEachIndexed { line, text ->
             val x = if (label.centered) originX + label.x + (label.width - font.width(text)) / 2 else originX + label.x
-            context.drawString(font, text, x, originY + label.y + line * GuideContentLayout.LINE_HEIGHT, color)
+            context.text(font, text, x, originY + label.y + line * GuideContentLayout.LINE_HEIGHT, color)
         }
     }
 
@@ -401,7 +402,7 @@ internal class GuideScreen(
      * @return 游標指向的物品提示。沒有時為 null。
      */
     private fun renderRecipe(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         recipe: GuideRecipeLayout,
         originX: Int,
         originY: Int,
@@ -421,7 +422,7 @@ internal class GuideScreen(
             GuideRecipeLayout.PANEL_WIDTH,
             GuideRecipeLayout.PANEL_BORDER_HEIGHT,
         )
-        context.drawString(
+        context.text(
             font,
             Component.translatable(MinecraftGuideScreenKeys.SETUP_RECIPE),
             originX + recipe.titleX,
@@ -439,8 +440,8 @@ internal class GuideScreen(
         if (renderItem(context, current.output, originX + recipe.outputX, originY + recipe.outputY, mouseX, mouseY)) hovered = current.output
         val centerX = originX + recipe.centerX
         val name = fitClientText(font, current.output.hoverName, recipe.width)
-        context.drawCenteredString(font, name, centerX, originY + recipe.nameY, ScreenRendering.TEXT_COLOR)
-        context.drawCenteredString(
+        context.centeredText(font, name, centerX, originY + recipe.nameY, ScreenRendering.TEXT_COLOR)
+        context.centeredText(
             font,
             "${recipeIndex + 1}/${recipes.size}",
             centerX,
@@ -463,7 +464,7 @@ internal class GuideScreen(
      * @return 游標指著有物品的格子時為 true。
      */
     private fun renderItem(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         stack: ItemStack?,
         x: Int,
         y: Int,
@@ -501,7 +502,13 @@ internal class GuideScreen(
         return super.mouseWheelScrolled(mouseX, mouseY, amount)
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT &&
             layout.onScrollbar(mouseX, mouseY) &&
             scroll.press(mouseY = mouseY, layout = layout, contentHeight = content.height)
@@ -528,7 +535,13 @@ internal class GuideScreen(
         return false
     }
 
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (button != GLFW.GLFW_MOUSE_BUTTON_LEFT) return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
         if (scroll.drag(mouseY = mouseY, layout = layout, contentHeight = content.height)) return true
         val index = draggingScene ?: return super.mouseDragged(mouseX, mouseY, button, deltaX, deltaY)
@@ -536,7 +549,13 @@ internal class GuideScreen(
         return true
     }
 
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             val wasDraggingScene = draggingScene != null
             draggingScene = null
@@ -547,7 +566,7 @@ internal class GuideScreen(
 
     /** 返回原畫面，或從按鍵與指令開啟時關回遊戲。 */
     override fun onClose() {
-        minecraft?.setScreen(returnScreen)
+        minecraft?.setScreenAndShow(returnScreen)
     }
 
     /** 釋放場景繪製使用的資源。 */
@@ -591,7 +610,7 @@ internal class GuideScreen(
         const val OUTSIDE = Int.MIN_VALUE / 2
 
         /** 原版工作台介面圖。 */
-        val CRAFTING_TABLE_TEXTURE: ResourceLocation = resourceId("textures/gui/container/crafting_table.png")
+        val CRAFTING_TABLE_TEXTURE: Identifier = resourceId("textures/gui/container/crafting_table.png")
 
         /** 原版容器標題的文字顏色。 */
         const val CONTAINER_TITLE_COLOR = 0x404040

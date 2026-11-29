@@ -52,7 +52,7 @@ import kotlinx.coroutines.launch
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
-import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.network.chat.Component
 import java.util.UUID
 import java.util.concurrent.CompletableFuture
@@ -219,13 +219,13 @@ class DebugDecisionCommand(
                 .then(literal(CONFIRM_ARGUMENT).executes { submitRuleDecision(it.source, RuleDecisionSubmission.Confirmed) })
                 .then(
                     literal(CHOICE_ARGUMENT).then(
-                        argument(OPTION_ID_ARGUMENT, ResourceLocationArgument.id())
+                        argument(OPTION_ID_ARGUMENT, IdentifierArgument.id())
                             .suggests(::suggestRuleDecisionOptions)
                             .executes { context ->
                                 submitRuleDecision(
                                     source = context.source,
                                     submission = RuleDecisionSubmission.Choice(
-                                        optionId = ResourceLocationArgument.getId(context, OPTION_ID_ARGUMENT).toString(),
+                                        optionId = IdentifierArgument.getId(context, OPTION_ID_ARGUMENT).toString(),
                                     ),
                                 )
                             },

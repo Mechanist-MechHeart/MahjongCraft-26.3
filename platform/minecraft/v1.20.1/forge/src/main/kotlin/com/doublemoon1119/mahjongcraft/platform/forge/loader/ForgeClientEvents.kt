@@ -4,18 +4,18 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientComma
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.ClientEvents
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.loader.WorldRenderFinishedHook
 import com.mojang.blaze3d.vertex.PoseStack
-import com.mojang.blaze3d.vertex.VertexFormat
+import com.mojang.renderpearl.api.vertex.VertexFormat
 import net.minecraft.client.Camera
 import net.minecraft.client.KeyMapping
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.multiplayer.ClientLevel
 import net.minecraft.client.player.LocalPlayer
-import net.minecraft.client.renderer.MultiBufferSource
+import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.MultiBufferSource
 import net.minecraft.client.renderer.ShaderInstance
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.network.protocol.game.ServerboundInteractPacket
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener
 import net.minecraft.world.InteractionHand
@@ -65,10 +65,10 @@ object ForgeClientEvents : ClientEvents {
      * @property format 著色器接收的頂點格式。
      * @property onLoaded 收到建立好的著色器。
      */
-    private class CoreShader(val id: ResourceLocation, val format: VertexFormat, val onLoaded: (ShaderInstance) -> Unit)
+    private class CoreShader(val id: Identifier, val format: VertexFormat, val onLoaded: (ShaderInstance) -> Unit)
 
     /** 等待 Forge 畫面疊加層登記事件、要畫在聊天欄之前的 HUD。 */
-    private val pendingHudBeforeChat = mutableListOf<(GuiGraphics) -> Unit>()
+    private val pendingHudBeforeChat = mutableListOf<(GuiGraphicsExtractor) -> Unit>()
 
     /**
      * 接上本 mod 的事件匯流排，在 Forge 的登記事件中加入保留的按鍵與資源重載監聽。
@@ -168,7 +168,7 @@ object ForgeClientEvents : ClientEvents {
     }
 
     /** Forge 不以原版 `Gui.render` 繪製遊戲畫面，改以排在聊天欄下面的疊加層提供這個時間點。 */
-    override fun onHudRenderBeforeChat(listener: (GuiGraphics) -> Unit) {
+    override fun onHudRenderBeforeChat(listener: (GuiGraphicsExtractor) -> Unit) {
         pendingHudBeforeChat += listener
     }
 
@@ -182,11 +182,11 @@ object ForgeClientEvents : ClientEvents {
     }
 
     /** Forge 的資源重載監聽不需要識別碼，[id] 不使用。 */
-    override fun onRegisterCoreShader(id: ResourceLocation, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit) {
+    override fun onRegisterCoreShader(id: Identifier, format: VertexFormat, onLoaded: (ShaderInstance) -> Unit) {
         coreShaders += CoreShader(id, format, onLoaded)
     }
 
-    override fun onClientResourceReload(id: ResourceLocation, listener: (ResourceManager) -> Unit) {
+    override fun onClientResourceReload(id: Identifier, listener: (ResourceManager) -> Unit) {
         pendingReloadListeners += listener
     }
 

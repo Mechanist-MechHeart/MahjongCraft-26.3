@@ -5,7 +5,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.renderEnti
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.renderEntityLikeInventory
 import com.mojang.blaze3d.platform.Lighting
 import net.minecraft.client.Minecraft
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.player.Player
@@ -22,7 +22,7 @@ internal object GuiEntityModelRenderer {
      * @param mouseY 游標垂直位置。
      * @return 尺寸有效並完成繪製時為 true。
      */
-    fun render(entity: Entity, context: GuiGraphics, area: RoomFigureArea, mouseX: Int, mouseY: Int): Boolean {
+    fun render(entity: Entity, context: GuiGraphicsExtractor, area: RoomFigureArea, mouseX: Int, mouseY: Int): Boolean {
         if (area.width <= 0 || !entity.bbHeight.isFinite() || !entity.bbWidth.isFinite() || entity.bbHeight <= 0f || entity.bbWidth <= 0f || entity.bbHeight > 128f || entity.bbWidth > 128f) return false
         val view = RoomModelPreviewLayout.forCard(area, mouseX, mouseY)
         val scale = if (entity is Player) view.scale else (view.scale * minOf(1f, RoomFigureArea.MODEL_EXTENT / maxOf(entity.bbHeight, entity.bbWidth))).toInt().coerceAtLeast(1)

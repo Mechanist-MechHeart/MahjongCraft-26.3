@@ -50,7 +50,7 @@ internal object AutotestWorld {
     fun saveAndQuit(client: Minecraft) {
         client.level?.disconnect()
         leaveWorld(client, Component.translatable("menu.savingLevel"))
-        client.setScreen(TitleScreen())
+        client.setScreenAndShow(TitleScreen())
     }
 
     /**

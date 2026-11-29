@@ -73,7 +73,7 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import net.minecraft.commands.CommandSourceStack
 import net.minecraft.commands.Commands.argument
 import net.minecraft.commands.Commands.literal
-import net.minecraft.commands.arguments.ResourceLocationArgument
+import net.minecraft.commands.arguments.IdentifierArgument
 import net.minecraft.core.BlockPos
 import net.minecraft.network.chat.Component
 import net.minecraft.world.entity.Entity
@@ -198,13 +198,13 @@ class DebugPresentationCommand(
                     .suggests(::suggestShowcasePhases)
                     .executes { context -> previewShowcasePhase(context.source, StringArgumentType.getString(context, PHASE_NAME_ARGUMENT), DEFAULT_SHOWCASE_CUE) }
                     .then(
-                        argument(CUE_ARGUMENT, ResourceLocationArgument.id())
+                        argument(CUE_ARGUMENT, IdentifierArgument.id())
                             .suggests(::suggestSingleShowcaseCue)
                             .executes { context ->
                                 previewShowcasePhase(
                                     source = context.source,
                                     phase = StringArgumentType.getString(context, PHASE_NAME_ARGUMENT),
-                                    cue = ResourceLocationArgument.getId(context, CUE_ARGUMENT).toString(),
+                                    cue = IdentifierArgument.getId(context, CUE_ARGUMENT).toString(),
                                 )
                             },
                     ),
@@ -221,10 +221,10 @@ class DebugPresentationCommand(
         .then(buildRiichiExhaustiveDrawSettlementCommand())
         .then(
             literal(ABORTIVE_ARGUMENT).then(
-                argument(REASON_ARGUMENT, ResourceLocationArgument.id())
+                argument(REASON_ARGUMENT, IdentifierArgument.id())
                     .suggests(::suggestAbortiveDrawReasons)
                     .executes { context ->
-                        previewSettlement(context.source, ResourceLocationArgument.getId(context, REASON_ARGUMENT).toString(), 0)
+                        previewSettlement(context.source, IdentifierArgument.getId(context, REASON_ARGUMENT).toString(), 0)
                     },
             ),
         )
@@ -446,9 +446,9 @@ class DebugPresentationCommand(
             )
         } else {
             node.then(
-                argument(CUE_ARGUMENT, ResourceLocationArgument.id())
+                argument(CUE_ARGUMENT, IdentifierArgument.id())
                     .suggests(::suggestSingleShowcaseCue)
-                    .executes { ctx -> onExecute(ctx.source, ResourceLocationArgument.getId(ctx, CUE_ARGUMENT).toString()) },
+                    .executes { ctx -> onExecute(ctx.source, IdentifierArgument.getId(ctx, CUE_ARGUMENT).toString()) },
             )
         }
     }

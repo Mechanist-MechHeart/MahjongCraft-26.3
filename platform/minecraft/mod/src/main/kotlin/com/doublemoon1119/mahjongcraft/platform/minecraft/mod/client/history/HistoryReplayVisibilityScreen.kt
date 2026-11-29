@@ -9,12 +9,14 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Mahjong
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.RestartableMarqueeButtonWidget
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.ScreenRendering
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.VerticalScrollbar
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Tooltip
 import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner
 import net.minecraft.network.chat.Component
 import net.minecraft.util.FormattedCharSequence
 import org.lwjgl.glfw.GLFW
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.KeyEvent
 
 /**
  * 開啟可見性畫面時回放場景的座位與視角。
@@ -253,13 +255,13 @@ internal class HistoryReplayVisibilityScreen(
         else -> null
     }
 
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         renderScreenBackground(context, mouseX, mouseY, delta)
         renderContentBackground(context)
         ScreenRendering.title(context, font, title, width)
         val layout = layout
         val viewText = Component.translatable(MinecraftHistoryScreenKeys.REPLAY_VISIBILITY_CURRENT_VIEW, this.context.viewLabel)
-        context.drawCenteredString(font, viewText, width / 2, layout.headerTop, SUBTITLE_COLOR)
+        context.centeredText(font, viewText, width / 2, layout.headerTop, SUBTITLE_COLOR)
         var truncatedLabel: Component? = null
         rows.forEachIndexed { index, row ->
             val visibleIndex = index - scrollIndex
@@ -314,7 +316,13 @@ internal class HistoryReplayVisibilityScreen(
         placeRows()
     }
 
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+
+        val mouseX = event.x()
+
+        val mouseY = event.y()
+
+        val button = event.button()
         if (dropdown.mouseClicked(font, height, mouseX, mouseY, button)) return true
         val layout = layout
         val scrollbar = layout.scrollbar(fieldCount = rows.size, scrollIndex = scrollIndex)
@@ -328,7 +336,10 @@ internal class HistoryReplayVisibilityScreen(
     }
 
     /** 清單展開時不將拖曳傳遞至背景控制項。拖曳捲軸時逐列捲動。 */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (scrollDragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             scrollTo(layout.scrollbar(fieldCount = rows.size, scrollIndex = scrollIndex).scrollIndexFor(mouseY, scrollGrabOffset))
@@ -338,7 +349,10 @@ internal class HistoryReplayVisibilityScreen(
     }
 
     /** 清單展開時不將放開滑鼠事件傳遞至背景控制項。放開左鍵時結束拖曳。 */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (dropdown.isOpen) return true
         if (scrollDragging && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
             scrollDragging = false
@@ -352,7 +366,13 @@ internal class HistoryReplayVisibilityScreen(
         if (!dropdown.isOpen) super.setTooltipForNextRenderPass(lines, positioner, focused)
     }
 
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+    override fun keyPressed(event: KeyEvent): Boolean {
+
+        val keyCode = event.key()
+
+        val scanCode = 0
+
+        val modifiers = event.modifiers()
         if (dropdown.keyPressed(font, height, keyCode)) return true
         if (keyCode == GLFW.GLFW_KEY_ESCAPE) {
             onClose()

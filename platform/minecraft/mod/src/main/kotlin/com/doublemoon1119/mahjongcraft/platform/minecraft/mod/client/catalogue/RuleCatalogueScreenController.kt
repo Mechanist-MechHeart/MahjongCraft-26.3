@@ -67,7 +67,7 @@ class RuleCatalogueScreenController internal constructor(
      * @param categoryId 開啟時要選擇的分類，例如 [BuiltInRuleCatalogueCategoryIds.BASICS]。所選規則沒有這個分類或為 null 時選擇全部分類。
      */
     fun openFrom(returnScreen: Screen, categoryId: String?) {
-        Minecraft.getInstance().setScreen(
+        Minecraft.getInstance().setScreenAndShow(
             createScreen(
                 context = RuleCatalogueBrowseContext(),
                 exit = ReturnRuleCatalogueToScreen(returnScreen),
@@ -118,7 +118,7 @@ class RuleCatalogueScreenController internal constructor(
         val request = pending ?: return
         pending = null
         if (!request.isValid(client)) return
-        client.setScreen(createScreen(context = RuleCatalogueBrowseContext(), exit = CloseRuleCatalogueToGame))
+        client.setScreenAndShow(createScreen(context = RuleCatalogueBrowseContext(), exit = CloseRuleCatalogueToGame))
     }
 }
 

@@ -13,7 +13,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import net.minecraft.core.registries.BuiltInRegistries
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.crafting.Ingredient
@@ -111,7 +111,7 @@ internal object AutotestResourcesStep : AutotestStep {
      * @param context 步驟環境。
      * @param recipeIngredients 伺服器載入的配方與它的材料格。
      */
-    private fun checkRecipeIngredients(context: AutotestContext, recipeIngredients: Map<ResourceLocation, List<Ingredient>>) {
+    private fun checkRecipeIngredients(context: AutotestContext, recipeIngredients: Map<Identifier, List<Ingredient>>) {
         val modRecipes = recipeIngredients.filterKeys { it.namespace == NAMESPACE }
         val unusable = modRecipes.mapNotNull { (id, ingredients) ->
             val emptySlots = ingredients.count { ingredient -> !ingredient.isEmpty && ingredient.items.none { !it.`is`(Items.BARRIER) } }
@@ -131,7 +131,7 @@ internal object AutotestResourcesStep : AutotestStep {
      * @param folder 這類資料的資料夾。
      * @return 資料的識別碼。
      */
-    private fun dataFileIds(resources: ResourceManager, folder: String): List<ResourceLocation> = resources.listResources(folder) { it.namespace == NAMESPACE && it.path.endsWith(JSON_SUFFIX) }.keys
+    private fun dataFileIds(resources: ResourceManager, folder: String): List<Identifier> = resources.listResources(folder) { it.namespace == NAMESPACE && it.path.endsWith(JSON_SUFFIX) }.keys
         .map { resourceId(NAMESPACE, it.path.removePrefix("$folder/").removeSuffix(JSON_SUFFIX)) }
 
     /**
@@ -142,8 +142,8 @@ internal object AutotestResourcesStep : AutotestStep {
      * @param files 資料包中的檔案。
      * @param isLoaded 伺服器是否載入了這筆資料。
      */
-    private fun checkDataFiles(context: AutotestContext, label: String, files: List<ResourceLocation>, isLoaded: (ResourceLocation) -> Boolean) {
-        val missing = files.filterNot(isLoaded).map(ResourceLocation::toString)
+    private fun checkDataFiles(context: AutotestContext, label: String, files: List<Identifier>, isLoaded: (Identifier) -> Boolean) {
+        val missing = files.filterNot(isLoaded).map(Identifier::toString)
         context.check(
             name = "All ${files.size} $label are loaded",
             passed = files.isNotEmpty() && missing.isEmpty(),

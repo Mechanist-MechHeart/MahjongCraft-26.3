@@ -1,6 +1,6 @@
 package com.doublemoon1119.mahjongcraft.platform.minecraft.mod.debug.vanilla
 
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.MinecraftServer
 import net.minecraft.world.item.crafting.Ingredient
 
@@ -10,4 +10,4 @@ import net.minecraft.world.item.crafting.Ingredient
  * @param server 目前伺服器。
  * @return 配方識別碼對應它的材料格。
  */
-fun loadedRecipeIngredients(server: MinecraftServer): Map<ResourceLocation, List<Ingredient>> = server.recipeManager.recipes.associate { holder -> holder.id() to holder.value().ingredients.toList() }
+fun loadedRecipeIngredients(server: MinecraftServer): Map<Identifier, List<Ingredient>> = server.recipeManager.recipes.associate { holder -> holder.id() to holder.value().ingredients.toList() }

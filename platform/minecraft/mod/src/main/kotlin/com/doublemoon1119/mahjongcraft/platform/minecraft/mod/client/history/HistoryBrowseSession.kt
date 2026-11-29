@@ -395,7 +395,7 @@ internal class HistoryBrowseSession(
      */
     fun backToReplay(replay: HistoryReplayScreen) {
         if (closed) {
-            Minecraft.getInstance().setScreen(null)
+            Minecraft.getInstance().setScreenAndShow(null)
             return
         }
         navigate(replay)
@@ -421,7 +421,7 @@ internal class HistoryBrowseSession(
      */
     fun backFromRuleCatalogue(settings: Screen) {
         if (closed) {
-            Minecraft.getInstance().setScreen(null)
+            Minecraft.getInstance().setScreenAndShow(null)
             return
         }
         navigate(settings)
@@ -456,7 +456,7 @@ internal class HistoryBrowseSession(
     fun close() {
         if (closed) return
         dispose()
-        Minecraft.getInstance().setScreen(parent)
+        Minecraft.getInstance().setScreenAndShow(parent)
     }
 
     /**
@@ -488,9 +488,9 @@ internal class HistoryBrowseSession(
         }
         if (!closed && controller.state.value.closed) {
             val client = Minecraft.getInstance()
-            val ownsScreen = client.screen === screen
+            val ownsScreen = client.gui.screen() === screen
             dispose()
-            if (ownsScreen) client.setScreen(null)
+            if (ownsScreen) client.setScreenAndShow(null)
         }
     }
 
@@ -502,7 +502,7 @@ internal class HistoryBrowseSession(
     private fun navigate(next: Screen) {
         navigating = true
         try {
-            Minecraft.getInstance().setScreen(next)
+            Minecraft.getInstance().setScreenAndShow(next)
             screen = next
         } finally {
             navigating = false

@@ -37,7 +37,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.rule.RuleModuleDisplay
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftControlTooltipKeys
 import net.minecraft.ChatFormatting
 import net.minecraft.client.gui.Font
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.components.Renderable
 import net.minecraft.client.gui.components.Tooltip
@@ -196,13 +196,13 @@ internal class RoomSettingsPage(
      * @param mouseY 游標的垂直座標。
      * @return 被截斷且正被游標指向的標籤全文。沒有時為 null。
      */
-    fun renderContent(context: GuiGraphics, mouseX: Int, mouseY: Int): Component? {
+    fun renderContent(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int): Component? {
         val textRenderer = host.textRenderer
         val layout = layout()
         val config = draft.config ?: host.currentConfig() ?: return null
         val definition = configResolver.resolve(config).definition
         if (definition == null) {
-            context.drawCenteredString(
+            context.centeredText(
                 textRenderer,
                 Component.translatable(MinecraftRoomScreenKeys.READ_ONLY),
                 host.screen.width / 2,
@@ -212,8 +212,8 @@ internal class RoomSettingsPage(
             return null
         }
         layout.ruleRow?.let { row ->
-            context.drawString(textRenderer, ruleLabel(), row.ruleLabelX, row.labelY, ScreenRendering.TEXT_COLOR)
-            context.drawString(textRenderer, variantLabel(), row.variantLabelX, row.labelY, ScreenRendering.TEXT_COLOR)
+            context.text(textRenderer, ruleLabel(), row.ruleLabelX, row.labelY, ScreenRendering.TEXT_COLOR)
+            context.text(textRenderer, variantLabel(), row.variantLabelX, row.labelY, ScreenRendering.TEXT_COLOR)
             ScreenRendering.divider(context, layout, row.dividerY)
         }
         ScreenRendering.tabLine(context, tabStrip(layout, definition.categories.size))

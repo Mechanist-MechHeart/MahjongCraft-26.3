@@ -61,7 +61,7 @@ import kotlinx.serialization.encodeToString
 import net.minecraft.core.BlockPos
 import net.minecraft.core.registries.Registries
 import net.minecraft.resources.ResourceKey
-import net.minecraft.resources.ResourceLocation
+import net.minecraft.resources.Identifier
 import net.minecraft.server.level.ServerPlayer
 import kotlin.uuid.Uuid
 import kotlin.uuid.toKotlinUuid
@@ -641,7 +641,7 @@ class MahjongTableRoomService internal constructor(
      */
     private fun isTableSpaceObstructed(tableId: Uuid): Boolean {
         val location = tableLocationRegistry.get(tableId)?.location ?: return false
-        val dimension = ResourceLocation.tryParse(location.dimensionId) ?: return false
+        val dimension = Identifier.tryParse(location.dimensionId) ?: return false
         val world = serverHolder.current()?.getLevel(ResourceKey.create(Registries.DIMENSION, dimension)) ?: return false
         val cells = TableSpaceObstructionScanner.obstructedCells(world, BlockPos(location.x, location.y, location.z))
         return !cells.isNullOrEmpty()

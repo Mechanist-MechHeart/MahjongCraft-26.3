@@ -9,10 +9,11 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.Restart
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.drawWrappedDescription
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.client.gui.wrapDescription
 import com.doublemoon1119.mahjongcraft.platform.minecraft.text.MinecraftHudKeys
-import net.minecraft.client.gui.GuiGraphics
+import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.Button
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil
 import net.minecraft.network.chat.Component
+import net.minecraft.client.input.MouseButtonEvent
 
 /**
  * 透明且不暫停遊戲的權威操作選擇介面。
@@ -144,7 +145,7 @@ internal class PlayerDecisionScreen(
     /** Esc 只暫時收起，不提交 Pass。 */
     override fun onClose() {
         controller.dismiss(prompt.decisionKey)
-        minecraft?.setScreen(null)
+        minecraft?.setScreenAndShow(null)
     }
 
     /** 操作區內的滾輪一律轉為水平捲動。 */
@@ -162,7 +163,10 @@ internal class PlayerDecisionScreen(
     }
 
     /** Scrollbar thumb 可直接點擊或開始拖曳。卡片按鈕只在裁切 viewport 內接收輸入。 */
-    override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         val layout = layout()
         if (
             layout.hasOverflow &&
@@ -190,7 +194,10 @@ internal class PlayerDecisionScreen(
     }
 
     /** 拖曳 thumb 時依 track 的可移動比例更新內容 offset。 */
-    override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, deltaX: Double, deltaY: Double): Boolean {
+    override fun mouseDragged(event: MouseButtonEvent, deltaX: Double, deltaY: Double): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (draggingScrollbar && button == 0) {
             horizontalScroll = layout().scrollFromDrag(scrollbarDragStartScroll, mouseX - scrollbarDragStartX)
             return true
@@ -199,7 +206,10 @@ internal class PlayerDecisionScreen(
     }
 
     /** 放開左鍵後結束 scrollbar 拖曳。 */
-    override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+    override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        val mouseX = event.x()
+        val mouseY = event.y()
+        val button = event.button()
         if (button == 0 && draggingScrollbar) {
             draggingScrollbar = false
             return true
@@ -210,7 +220,7 @@ internal class PlayerDecisionScreen(
     }
 
     /** 繪製操作面板、按鈕、倒數與卡片說明。 */
-    override fun render(context: GuiGraphics, mouseX: Int, mouseY: Int, delta: Float) {
+    override fun extractRenderState(context: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, delta: Float) {
         reservedTimerWidth = maxOf(reservedTimerWidth, controller.timerOverlayWidth(HEADER_TIMER_SCALE) ?: 0)
         val content = panelContent()
         val measured = measurePanel(content)
@@ -251,7 +261,7 @@ internal class PlayerDecisionScreen(
      * @param mouseY 游標垂直座標。
      */
     private fun renderDescriptionTooltip(
-        context: GuiGraphics,
+        context: GuiGraphicsExtractor,
         layout: DecisionCardLayout,
         placements: List<DecisionBounds>,
         mouseX: Int,
@@ -279,7 +289,7 @@ internal class PlayerDecisionScreen(
         val height = lineCount * font.lineHeight
         val position = layout.descriptionTooltipPosition(card = placements[index], width = width, height = height)
         TooltipRenderUtil.renderTooltipBackground(context, position.x, position.y, width, height, DESCRIPTION_TOOLTIP_Z)
-        context.pose().pushPose()
+        context.pose().pushMatrix()
         context.pose().translate(0f, 0f, DESCRIPTION_TOOLTIP_Z.toFloat())
         drawWrappedDescription(
             context = context,
@@ -293,7 +303,7 @@ internal class PlayerDecisionScreen(
             marquee = descriptionMarquee,
             subject = index,
         )
-        context.pose().popPose()
+        context.pose().popMatrix()
     }
 
     /** 目前畫面寬度下的面板內容。觸發文字依畫面寬度換行。 */
@@ -335,7 +345,7 @@ internal class PlayerDecisionScreen(
      * @param x 牌面左界。
      * @param y 牌面上界。
      */
-    private fun drawTile(context: GuiGraphics, assetKey: String, x: Int, y: Int) {
+    private fun drawTile(context: GuiGraphicsExtractor, assetKey: String, x: Int, y: Int) {
         controller.renderTileFace(
             context = context,
             assetKey = assetKey,
