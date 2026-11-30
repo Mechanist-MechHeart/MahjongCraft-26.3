@@ -12,6 +12,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.registerIt
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import com.doublemoon1119.mahjongcraft.platform.minecraft.ruler.MahjongRulerColor
 import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
 import net.minecraft.world.item.Item
 
 /** MahjongCraft 一般物品的集中登記點。各物品在 [register] 登記完成後才能讀取。 */
@@ -59,25 +60,31 @@ object ModItems {
      */
     fun register(registrar: ModRegistrar) {
         registerItemStackFields(registrar)
-        mahjongDiceEntry = registrar.registerItem("mahjong_dice") { MahjongDiceItem(Item.Properties()) }
-        mahjongTileEntry = registrar.registerItem("mahjong_tile") { MahjongTileItem(Item.Properties()) }
-        mahjongHandbookEntry = registrar.registerItem("mahjong_handbook") { MahjongHandbookItem(Item.Properties()) }
-        mahjongScoringStickEntry = registrar.registerItem("mahjong_scoring_stick") { MahjongScoringStickItem(Item.Properties()) }
+        mahjongDiceEntry = registrar.registerItem("mahjong_dice") { properties -> MahjongDiceItem(properties) }
+        mahjongTileEntry = registrar.registerItem("mahjong_tile") { properties -> MahjongTileItem(properties) }
+        mahjongHandbookEntry = registrar.registerItem("mahjong_handbook") { properties -> MahjongHandbookItem(properties) }
+        mahjongScoringStickEntry = registrar.registerItem("mahjong_scoring_stick") { properties -> MahjongScoringStickItem(properties) }
         mahjongRulerEntries = MahjongRulerColor.entries.associateWith { color ->
-            registrar.registerItem(color.itemPath) { MahjongRulerItem(color, Item.Properties()) }
+            registrar.registerItem(color.itemPath) { properties -> MahjongRulerItem(color, properties) }
         }
     }
 
     /**
      * 以 MahjongCraft 命名空間登記一個 item。
      *
+     * 26.3 的 `Item` 在建構時就會讀取自己的識別碼，因此先把識別碼設進 `Item.Properties` 再建立 item。
+     *
      * @param path item 的登記路徑。
-     * @param factory 建立 item 的函式。
+     * @param factory 依已帶識別碼的設定建立 item 的函式。
      * @return 登記完成後可讀取 item 的項目。
      */
-    private fun ModRegistrar.registerItem(path: String, factory: () -> Item): RegisteredEntry<Item> = register(
-        registry = Registries.ITEM,
-        id = resourceId(MinecraftModMetadata.MOD_ID, path),
-        factory = factory,
-    )
+    private fun ModRegistrar.registerItem(path: String, factory: (Item.Properties) -> Item): RegisteredEntry<Item> {
+        val id = resourceId(MinecraftModMetadata.MOD_ID, path)
+        val properties = Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
+        return register(
+            registry = Registries.ITEM,
+            id = id,
+            factory = { factory(properties) },
+        )
+    }
 }

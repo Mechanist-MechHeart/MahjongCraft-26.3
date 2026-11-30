@@ -12,6 +12,7 @@ import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.server.seating.Mah
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.copyBlockProperties
 import com.doublemoon1119.mahjongcraft.platform.minecraft.mod.vanilla.resourceId
 import net.minecraft.core.registries.Registries
+import net.minecraft.resources.ResourceKey
 import net.minecraft.world.item.BlockItem
 import net.minecraft.world.item.DyeColor
 import net.minecraft.world.item.Item
@@ -165,7 +166,9 @@ object ModBlocks {
     private fun ModRegistrar.registerWithItem(path: String, factory: () -> Block): RegisteredEntry<Block> {
         val id = resourceId(MinecraftModMetadata.MOD_ID, path)
         val block = register(registry = Registries.BLOCK, id = id, factory = factory)
-        register(registry = Registries.ITEM, id = id) { BlockItem(block.get(), Item.Properties()) }
+        // 26.3 的 Item 在建構時就要知道自己的識別碼。
+        val properties = Item.Properties().setId(ResourceKey.create(Registries.ITEM, id))
+        register(registry = Registries.ITEM, id = id) { BlockItem(block.get(), properties) }
         return block
     }
 }
