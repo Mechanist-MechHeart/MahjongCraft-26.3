@@ -16,6 +16,8 @@ loaders.
 > everything here comes from that project, with the Minecraft 26.3 target finished on top.
 > Please report issues in the upstream tracker unless they are specific to this port,
 > and prefer the upstream project for anything other than testing this port.
+>
+> 中文说明（安装步骤、26.3 移植现状与已知差异）：[README.zh-CN.md](README.zh-CN.md)
 
 The project is under active development. This documentation describes the code that exists today and
 does not promise future rules, platforms, interfaces, or release schedules.
